@@ -1,0 +1,7 @@
+{
+  "startItems": [[21201, 2000000], [21202, 500000]],
+  "startLev": 1,
+  "startCrystalLev": 1,
+  "payCost": true,
+  "resetRefund": 1
+}

@@ -1,0 +1,6 @@
+*.apk
+*.00*
+node.exe
+web/
+node_modules/
+ui_shots/

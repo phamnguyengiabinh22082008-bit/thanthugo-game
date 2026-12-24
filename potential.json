@@ -1,0 +1,8 @@
+{
+  "startItems": [[10056, 20000000]],
+  "payCost": true,
+  "checkStar": false,
+  "checkPotential": true,
+  "resetRefund": 0,
+  "pushFirst": true
+}

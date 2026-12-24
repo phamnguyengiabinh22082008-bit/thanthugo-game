@@ -1,0 +1,40 @@
+{
+  "_ghi_chu": "Bình sửa file này rồi chạy lại CHAY.bat. startBerries = số trái cây MỖI LOẠI (15 loại) tặng 1 lần lúc chưa có trái cây nào (0 = không tặng). startItems = [id, số lượng] vật phẩm tặng kèm (10012 tinh hoa, 10013-10016 phân bón xanh/tím/cam/đỏ, 10017 thuốc tẩy luyện). raiseSteps = số lần bón để đầy 1 dòng thuộc tính. commonRatio = trái cây thường (không bón được) ra bao nhiêu % giới hạn. ignoreRoleLev = true thì bỏ qua yêu cầu cấp nhân vật khi đột phá (nhân vật đang Lv.100, bậc 4 cần 105). giftVersion/giftItems = quà bổ sung tặng 1 lần cho save cũ lẫn mới (hiện: 20 Hộp Phân Bón Berry id 10153 – mở ra chọn 1 trong 4 phân bón xanh/tím/cam/đỏ x10/6/4/2). Muốn tặng thêm lần nữa: tăng giftVersion và sửa giftItems.",
+  "startBerries": 8,
+  "startItems": [
+    [
+      10012,
+      200000
+    ],
+    [
+      10013,
+      99
+    ],
+    [
+      10014,
+      99
+    ],
+    [
+      10015,
+      99
+    ],
+    [
+      10016,
+      99
+    ],
+    [
+      10017,
+      99
+    ]
+  ],
+  "raiseSteps": 10,
+  "commonRatio": 0.5,
+  "ignoreRoleLev": true,
+  "giftVersion": 1,
+  "giftItems": [
+    [
+      10153,
+      20
+    ]
+  ]
+}

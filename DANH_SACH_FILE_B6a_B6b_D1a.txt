@@ -1,0 +1,14 @@
+B6a_B6b_D1a_19122026.zip – giải nén chép đè vào thư mục game (cạnh server.js), chạy lại CHAY.bat.
+
+MỚI:
+  battle.json          hệ số trận (D1a) – Bình chỉnh
+  berry_fx.js          đọc kỹ năng bị động quả (B6b)
+  berry_passive.json   dữ liệu bị động 15 quả x 5 sao (sinh từ config)
+  gen_passive.py       tạo lại berry_passive.json từ config.zip (không bắt buộc)
+  test_k1.js, test_k1_net.js   test (node test_k1.js / node test_k1_net.js)
+ĐỔI:
+  battle.js            D1a: tốc độ thật, P/S, bạo, đỡ, phá giáp, hút máu, tăng/giảm sát thương, kho hiệu ứng registerFx
+  berry.js             B6a: sửa cờ raise, quà bổ sung, battleData
+  berry.json           thêm giftVersion/giftItems (20 Hộp Phân Bón)
+  handlers.js          chỉ thêm ĐÚNG 1 DÒNG (sau dòng "BR=BRM.make({bag,role,heroOf,G});"):
+B.registerFx('berry',(m,camp)=>{const l=camp===1&&lineup.find(x=>x.pos===m.pos),h=l&&heroOf(l.uid);return h?BR.battleData(h):[];});

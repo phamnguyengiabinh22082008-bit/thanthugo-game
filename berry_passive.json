@@ -1,0 +1,1353 @@
+{
+ "_ghi_chu": "Sinh từ skill_passivity_json (config) bằng gen_passive.py. Mỗi quả bị động: trigger + effect (dữ liệu cho D2b). Số lấy từ mô tả config; cơ chế chạy trong trận do D2b làm. Quả 70001-70003 là chỉ số cộng cố định trong trận.",
+ "berry": {
+  "70001": {
+   "name": "木子果",
+   "init_star": 0,
+   "levels": {
+    "0": {
+     "skill_id": 42001,
+     "name": "血量上升",
+     "desc": "战斗中增加自身500血量",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 1,
+      "value": 500.0
+     }
+    },
+    "1": {
+     "skill_id": 42001,
+     "name": "血量上升",
+     "desc": "战斗中增加自身500血量",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 1,
+      "value": 500.0
+     }
+    },
+    "2": {
+     "skill_id": 42001,
+     "name": "血量上升",
+     "desc": "战斗中增加自身500血量",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 1,
+      "value": 500.0
+     }
+    },
+    "3": {
+     "skill_id": 42001,
+     "name": "血量上升",
+     "desc": "战斗中增加自身500血量",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 1,
+      "value": 500.0
+     }
+    },
+    "4": {
+     "skill_id": 42001,
+     "name": "血量上升",
+     "desc": "战斗中增加自身500血量",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 1,
+      "value": 500.0
+     }
+    },
+    "5": {
+     "skill_id": 42001,
+     "name": "血量上升",
+     "desc": "战斗中增加自身500血量",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 1,
+      "value": 500.0
+     }
+    }
+   }
+  },
+  "70002": {
+   "name": "岳竹果",
+   "init_star": 0,
+   "levels": {
+    "0": {
+     "skill_id": 42002,
+     "name": "物攻上升",
+     "desc": "战斗中增加自身100物攻",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 2,
+      "value": 100.0
+     }
+    },
+    "1": {
+     "skill_id": 42002,
+     "name": "物攻上升",
+     "desc": "战斗中增加自身100物攻",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 2,
+      "value": 100.0
+     }
+    },
+    "2": {
+     "skill_id": 42002,
+     "name": "物攻上升",
+     "desc": "战斗中增加自身100物攻",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 2,
+      "value": 100.0
+     }
+    },
+    "3": {
+     "skill_id": 42002,
+     "name": "物攻上升",
+     "desc": "战斗中增加自身100物攻",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 2,
+      "value": 100.0
+     }
+    },
+    "4": {
+     "skill_id": 42002,
+     "name": "物攻上升",
+     "desc": "战斗中增加自身100物攻",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 2,
+      "value": 100.0
+     }
+    },
+    "5": {
+     "skill_id": 42002,
+     "name": "物攻上升",
+     "desc": "战斗中增加自身100物攻",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 2,
+      "value": 100.0
+     }
+    }
+   }
+  },
+  "70003": {
+   "name": "橙橙果",
+   "init_star": 0,
+   "levels": {
+    "0": {
+     "skill_id": 42003,
+     "name": "特攻上升",
+     "desc": "战斗中增加自身100特攻",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 35,
+      "value": 100.0
+     }
+    },
+    "1": {
+     "skill_id": 42003,
+     "name": "特攻上升",
+     "desc": "战斗中增加自身100特攻",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 35,
+      "value": 100.0
+     }
+    },
+    "2": {
+     "skill_id": 42003,
+     "name": "特攻上升",
+     "desc": "战斗中增加自身100特攻",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 35,
+      "value": 100.0
+     }
+    },
+    "3": {
+     "skill_id": 42003,
+     "name": "特攻上升",
+     "desc": "战斗中增加自身100特攻",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 35,
+      "value": 100.0
+     }
+    },
+    "4": {
+     "skill_id": 42003,
+     "name": "特攻上升",
+     "desc": "战斗中增加自身100特攻",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 35,
+      "value": 100.0
+     }
+    },
+    "5": {
+     "skill_id": 42003,
+     "name": "特攻上升",
+     "desc": "战斗中增加自身100特攻",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "stat",
+      "stat": 35,
+      "value": 100.0
+     }
+    }
+   }
+  },
+  "70004": {
+   "name": "佛柑果",
+   "init_star": 1,
+   "levels": {
+    "1": {
+     "skill_id": 42011,
+     "name": "健美1",
+     "desc": "从战斗的第3回合起，每回合增加自身2.5%攻击，最多5层",
+     "ttype": 2,
+     "cd": 0,
+     "trigger": {
+      "type": "round_from",
+      "round": 3
+     },
+     "effect": {
+      "type": "stat_stack",
+      "stat": [
+       2,
+       35
+      ],
+      "pct": 2.5,
+      "maxStack": 5
+     }
+    },
+    "2": {
+     "skill_id": 42012,
+     "name": "健美2",
+     "desc": "从战斗的第3回合起，每回合增加自身4%攻击，最多5层",
+     "ttype": 2,
+     "cd": 0,
+     "trigger": {
+      "type": "round_from",
+      "round": 3
+     },
+     "effect": {
+      "type": "stat_stack",
+      "stat": [
+       2,
+       35
+      ],
+      "pct": 4.0,
+      "maxStack": 5
+     }
+    },
+    "3": {
+     "skill_id": 42013,
+     "name": "健美3",
+     "desc": "从战斗的第3回合起，每回合增加自身6%攻击，最多5层",
+     "ttype": 2,
+     "cd": 0,
+     "trigger": {
+      "type": "round_from",
+      "round": 3
+     },
+     "effect": {
+      "type": "stat_stack",
+      "stat": [
+       2,
+       35
+      ],
+      "pct": 6.0,
+      "maxStack": 5
+     }
+    },
+    "4": {
+     "skill_id": 42014,
+     "name": "健美4",
+     "desc": "从战斗的第3回合起，每回合增加自身8%攻击，最多5层",
+     "ttype": 2,
+     "cd": 0,
+     "trigger": {
+      "type": "round_from",
+      "round": 3
+     },
+     "effect": {
+      "type": "stat_stack",
+      "stat": [
+       2,
+       35
+      ],
+      "pct": 8.0,
+      "maxStack": 5
+     }
+    },
+    "5": {
+     "skill_id": 42015,
+     "name": "健美5",
+     "desc": "从战斗的第3回合起，每回合增加自身10%攻击，最多5层",
+     "ttype": 2,
+     "cd": 0,
+     "trigger": {
+      "type": "round_from",
+      "round": 3
+     },
+     "effect": {
+      "type": "stat_stack",
+      "stat": [
+       2,
+       35
+      ],
+      "pct": 10.0,
+      "maxStack": 5
+     }
+    }
+   }
+  },
+  "70005": {
+   "name": "蕉香果",
+   "init_star": 1,
+   "levels": {
+    "1": {
+     "skill_id": 42021,
+     "name": "祈愿1",
+     "desc": "受到攻击后血量低于10%时，每回合回复自身5%血量，持续2回合",
+     "ttype": 18,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 10.0
+     },
+     "effect": {
+      "type": "hot",
+      "pctHp": 5.0,
+      "rounds": 2
+     }
+    },
+    "2": {
+     "skill_id": 42022,
+     "name": "祈愿2",
+     "desc": "受到攻击后血量低于15%时，每回合回复自身6%血量，持续2回合",
+     "ttype": 20,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 15.0
+     },
+     "effect": {
+      "type": "hot",
+      "pctHp": 6.0,
+      "rounds": 2
+     }
+    },
+    "3": {
+     "skill_id": 42023,
+     "name": "祈愿3",
+     "desc": "受到攻击后血量低于20%时，每回合回复自身6%血量，持续3回合",
+     "ttype": 21,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 20.0
+     },
+     "effect": {
+      "type": "hot",
+      "pctHp": 6.0,
+      "rounds": 3
+     }
+    },
+    "4": {
+     "skill_id": 42024,
+     "name": "祈愿4",
+     "desc": "受到攻击后血量低于22%时，每回合回复自身8%血量，持续3回合",
+     "ttype": 22,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 22.0
+     },
+     "effect": {
+      "type": "hot",
+      "pctHp": 8.0,
+      "rounds": 3
+     }
+    },
+    "5": {
+     "skill_id": 42025,
+     "name": "祈愿5",
+     "desc": "受到攻击后血量低于25%时，每回合回复自身10%血量，持续3回合",
+     "ttype": 23,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 25.0
+     },
+     "effect": {
+      "type": "hot",
+      "pctHp": 10.0,
+      "rounds": 3
+     }
+    }
+   }
+  },
+  "70006": {
+   "name": "无花果",
+   "init_star": 1,
+   "levels": {
+    "1": {
+     "skill_id": 42031,
+     "name": "帮助1",
+     "desc": "受到攻击后阵亡时，为所有友军回复血量，回复量为自己特攻的50%",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "heal_allies",
+      "pctSpAtk": 50.0
+     }
+    },
+    "2": {
+     "skill_id": 42032,
+     "name": "帮助2",
+     "desc": "受到攻击后阵亡时，为所有友军回复血量，回复量为自己特攻的60%",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "heal_allies",
+      "pctSpAtk": 60.0
+     }
+    },
+    "3": {
+     "skill_id": 42033,
+     "name": "帮助3",
+     "desc": "受到攻击后阵亡时，为所有友军回复血量，回复量为自己特攻的80%",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "heal_allies",
+      "pctSpAtk": 80.0
+     }
+    },
+    "4": {
+     "skill_id": 42034,
+     "name": "帮助4",
+     "desc": "受到攻击后阵亡时，为所有友军回复血量，回复量为自己特攻的100%",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "heal_allies",
+      "pctSpAtk": 100.0
+     }
+    },
+    "5": {
+     "skill_id": 42035,
+     "name": "帮助5",
+     "desc": "受到攻击后阵亡时，为所有友军回复血量，回复量为自己特攻的120%",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "heal_allies",
+      "pctSpAtk": 120.0
+     }
+    }
+   }
+  },
+  "70007": {
+   "name": "桃桃果",
+   "init_star": 1,
+   "levels": {
+    "1": {
+     "skill_id": 42051,
+     "name": "影子分身1",
+     "desc": "战斗第4回合起，每6回合获得一次闪避buff，在1回合内最多闪避1次伤害",
+     "ttype": 2,
+     "cd": 6,
+     "trigger": {
+      "type": "round_every",
+      "from": 4,
+      "every": 6
+     },
+     "effect": {
+      "type": "dodge_buff",
+      "charges": 1,
+      "rounds": 1
+     }
+    },
+    "2": {
+     "skill_id": 42052,
+     "name": "影子分身2",
+     "desc": "战斗第4回合起，每5回合获得一次闪避buff，在1回合内最多闪避1次伤害",
+     "ttype": 2,
+     "cd": 5,
+     "trigger": {
+      "type": "round_every",
+      "from": 4,
+      "every": 5
+     },
+     "effect": {
+      "type": "dodge_buff",
+      "charges": 1,
+      "rounds": 1
+     }
+    },
+    "3": {
+     "skill_id": 42053,
+     "name": "影子分身3",
+     "desc": "战斗第4回合起，每4回合获得一次闪避buff，在1回合内最多闪避1次伤害",
+     "ttype": 2,
+     "cd": 4,
+     "trigger": {
+      "type": "round_every",
+      "from": 4,
+      "every": 4
+     },
+     "effect": {
+      "type": "dodge_buff",
+      "charges": 1,
+      "rounds": 1
+     }
+    },
+    "4": {
+     "skill_id": 42054,
+     "name": "影子分身4",
+     "desc": "战斗第4回合起，每3回合获得一次闪避buff，在1回合内最多闪避1次伤害",
+     "ttype": 2,
+     "cd": 3,
+     "trigger": {
+      "type": "round_every",
+      "from": 4,
+      "every": 3
+     },
+     "effect": {
+      "type": "dodge_buff",
+      "charges": 1,
+      "rounds": 1
+     }
+    },
+    "5": {
+     "skill_id": 42055,
+     "name": "影子分身5",
+     "desc": "战斗第4回合起，每3回合获得一次闪避buff，在1回合内最多闪避2次伤害",
+     "ttype": 2,
+     "cd": 3,
+     "trigger": {
+      "type": "round_every",
+      "from": 4,
+      "every": 3
+     },
+     "effect": {
+      "type": "dodge_buff",
+      "charges": 2,
+      "rounds": 1
+     }
+    }
+   }
+  },
+  "70008": {
+   "name": "龙火果",
+   "init_star": 1,
+   "levels": {
+    "1": {
+     "skill_id": 42041,
+     "name": "生命汲取1",
+     "desc": "获得吸血buff，将自己造成伤害值的8%转化为血量恢复",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "lifesteal_open",
+      "lifesteal": 8.0
+     }
+    },
+    "2": {
+     "skill_id": 42042,
+     "name": "生命汲取2",
+     "desc": "获得吸血buff，将自己造成伤害值的12%转化为血量恢复",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "lifesteal_open",
+      "lifesteal": 12.0
+     }
+    },
+    "3": {
+     "skill_id": 42043,
+     "name": "生命汲取3",
+     "desc": "获得吸血buff，将自己造成伤害值的12%转化为血量恢复；开场3回合内获得8%增伤",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "lifesteal_open",
+      "lifesteal": 12.0,
+      "openRounds": 3,
+      "openDmgBoost": 8.0
+     }
+    },
+    "4": {
+     "skill_id": 42044,
+     "name": "生命汲取4",
+     "desc": "获得吸血buff，将自己造成伤害值的16%转化为血量恢复；开场3回合内获得12%增伤",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "lifesteal_open",
+      "lifesteal": 16.0,
+      "openRounds": 3,
+      "openDmgBoost": 12.0
+     }
+    },
+    "5": {
+     "skill_id": 42045,
+     "name": "生命汲取5",
+     "desc": "获得吸血buff，将自己造成伤害值的20%转化为血量恢复；开场3回合内获得15%增伤",
+     "ttype": 2,
+     "cd": 99,
+     "trigger": {
+      "type": "always"
+     },
+     "effect": {
+      "type": "lifesteal_open",
+      "lifesteal": 20.0,
+      "openRounds": 3,
+      "openDmgBoost": 15.0
+     }
+    }
+   }
+  },
+  "70009": {
+   "name": "奇秘果",
+   "init_star": 1,
+   "levels": {
+    "1": {
+     "skill_id": 42061,
+     "name": "反击1",
+     "desc": "受到攻击后血量低于15%时，获得反伤buff，对攻击者造成自身物攻50%的伤害，持续2回合",
+     "ttype": 20,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 15.0,
+      "once": false
+     },
+     "effect": {
+      "type": "thorns",
+      "pctPAtk": 50.0,
+      "rounds": 2
+     }
+    },
+    "2": {
+     "skill_id": 42062,
+     "name": "反击2",
+     "desc": "受到攻击后血量低于15%时，获得反伤buff，对攻击者造成自身物攻60%的伤害，持续2回合",
+     "ttype": 20,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 15.0,
+      "once": false
+     },
+     "effect": {
+      "type": "thorns",
+      "pctPAtk": 60.0,
+      "rounds": 2
+     }
+    },
+    "3": {
+     "skill_id": 42063,
+     "name": "反击3",
+     "desc": "受到攻击后血量低于20%时，获得反伤buff，对攻击者造成自身物攻70%的伤害，持续2回合",
+     "ttype": 21,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 20.0,
+      "once": false
+     },
+     "effect": {
+      "type": "thorns",
+      "pctPAtk": 70.0,
+      "rounds": 2
+     }
+    },
+    "4": {
+     "skill_id": 42064,
+     "name": "反击4",
+     "desc": "受到攻击后血量低于25%时，获得反伤buff，对攻击者造成自身物攻80%的伤害，持续2回合",
+     "ttype": 23,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 25.0,
+      "once": false
+     },
+     "effect": {
+      "type": "thorns",
+      "pctPAtk": 80.0,
+      "rounds": 2
+     }
+    },
+    "5": {
+     "skill_id": 42065,
+     "name": "反击5",
+     "desc": "受到攻击后血量低于25%时，获得反伤buff，对攻击者造成自身物攻100%的伤害，持续2回合",
+     "ttype": 23,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 25.0,
+      "once": false
+     },
+     "effect": {
+      "type": "thorns",
+      "pctPAtk": 100.0,
+      "rounds": 2
+     }
+    }
+   }
+  },
+  "70010": {
+   "name": "柠檬果",
+   "init_star": 1,
+   "levels": {
+    "1": {
+     "skill_id": 42071,
+     "name": "广域防守1",
+     "desc": "受到攻击后阵亡时，为存活友军增加护盾，抵挡自身特攻80%的伤害；持续2回合，不可叠加",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "shield_allies",
+      "pctSpAtk": 80.0,
+      "rounds": 2,
+      "stack": false
+     }
+    },
+    "2": {
+     "skill_id": 42072,
+     "name": "广域防守2",
+     "desc": "受到攻击后阵亡时，为存活友军增加护盾，抵挡自身特攻90%的伤害；持续2回合，不可叠加",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "shield_allies",
+      "pctSpAtk": 90.0,
+      "rounds": 2,
+      "stack": false
+     }
+    },
+    "3": {
+     "skill_id": 42073,
+     "name": "广域防守3",
+     "desc": "受到攻击后阵亡时，为存活友军增加护盾，抵挡自身特攻100%的伤害；持续3回合，不可叠加",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "shield_allies",
+      "pctSpAtk": 100.0,
+      "rounds": 3,
+      "stack": false
+     }
+    },
+    "4": {
+     "skill_id": 42074,
+     "name": "广域防守4",
+     "desc": "受到攻击后阵亡时，为存活友军增加护盾，抵挡自身特攻120%的伤害；并施加回复buff，每回合回复友军3%血量；持续3回合，不可叠加",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "shield_allies",
+      "pctSpAtk": 120.0,
+      "rounds": 3,
+      "stack": false,
+      "hotPctHp": 3.0
+     }
+    },
+    "5": {
+     "skill_id": 42075,
+     "name": "广域防守5",
+     "desc": "受到攻击后阵亡时，为存活友军增加护盾，抵挡自身特攻150%的伤害；并施加回复buff，每回合回复友军3%血量；持续3回合，不可叠加",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "shield_allies",
+      "pctSpAtk": 150.0,
+      "rounds": 3,
+      "stack": false,
+      "hotPctHp": 3.0
+     }
+    }
+   }
+  },
+  "70011": {
+   "name": "番茄果",
+   "init_star": 1,
+   "levels": {
+    "1": {
+     "skill_id": 42081,
+     "name": "祈愿1",
+     "desc": "受到攻击后血量低于10%时，恢复自身10%血量；只能触发1次",
+     "ttype": 18,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 10.0,
+      "once": true
+     },
+     "effect": {
+      "type": "heal_self",
+      "pctHp": 10.0
+     }
+    },
+    "2": {
+     "skill_id": 42082,
+     "name": "祈愿2",
+     "desc": "受到攻击后血量低于15%时，恢复自身12%血量；只能触发1次",
+     "ttype": 20,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 15.0,
+      "once": true
+     },
+     "effect": {
+      "type": "heal_self",
+      "pctHp": 12.0
+     }
+    },
+    "3": {
+     "skill_id": 42083,
+     "name": "祈愿3",
+     "desc": "受到攻击后血量低于20%时，恢复自身15%血量；只能触发1次",
+     "ttype": 21,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 20.0,
+      "once": true
+     },
+     "effect": {
+      "type": "heal_self",
+      "pctHp": 15.0
+     }
+    },
+    "4": {
+     "skill_id": 42084,
+     "name": "祈愿4",
+     "desc": "受到攻击后血量低于22%时，恢复自身18%血量；只能触发1次",
+     "ttype": 22,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 22.0,
+      "once": true
+     },
+     "effect": {
+      "type": "heal_self",
+      "pctHp": 18.0
+     }
+    },
+    "5": {
+     "skill_id": 42085,
+     "name": "祈愿5",
+     "desc": "受到攻击后血量低于25%时，恢复自身20%血量；只能触发1次",
+     "ttype": 23,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 25.0,
+      "once": true
+     },
+     "effect": {
+      "type": "heal_self",
+      "pctHp": 20.0
+     }
+    }
+   }
+  },
+  "70012": {
+   "name": "梨木果",
+   "init_star": 1,
+   "levels": {
+    "1": {
+     "skill_id": 42091,
+     "name": "焕然一新1",
+     "desc": "受到攻击后血量低于10%时，清除自身所有debuff；免疫所有debuff，并提升20%减伤，持续2回合",
+     "ttype": 18,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 10.0
+     },
+     "effect": {
+      "type": "dispel_immune",
+      "dmgReduce": 20.0,
+      "rounds": 2
+     }
+    },
+    "2": {
+     "skill_id": 42092,
+     "name": "焕然一新2",
+     "desc": "受到攻击后血量低于15%时，清除自身所有debuff；免疫所有debuff，并提升25%减伤，持续2回合",
+     "ttype": 20,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 15.0
+     },
+     "effect": {
+      "type": "dispel_immune",
+      "dmgReduce": 25.0,
+      "rounds": 2
+     }
+    },
+    "3": {
+     "skill_id": 42093,
+     "name": "焕然一新3",
+     "desc": "受到攻击后血量低于15%时，清除自身所有debuff；免疫所有debuff，并提升30%减伤，持续2回合",
+     "ttype": 20,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 15.0
+     },
+     "effect": {
+      "type": "dispel_immune",
+      "dmgReduce": 30.0,
+      "rounds": 2
+     }
+    },
+    "4": {
+     "skill_id": 42094,
+     "name": "焕然一新4",
+     "desc": "受到攻击后血量低于20%时，清除自身所有debuff；免疫所有debuff，并提升35%减伤，持续2回合",
+     "ttype": 21,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 20.0
+     },
+     "effect": {
+      "type": "dispel_immune",
+      "dmgReduce": 35.0,
+      "rounds": 2
+     }
+    },
+    "5": {
+     "skill_id": 42095,
+     "name": "焕然一新5",
+     "desc": "受到攻击后血量低于20%时，清除自身所有debuff；免疫所有debuff，并提升35%减伤，持续3回合",
+     "ttype": 21,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 20.0
+     },
+     "effect": {
+      "type": "dispel_immune",
+      "dmgReduce": 35.0,
+      "rounds": 3
+     }
+    }
+   }
+  },
+  "70013": {
+   "name": "樱子果",
+   "init_star": 1,
+   "levels": {
+    "1": {
+     "skill_id": 42101,
+     "name": "治愈铃声1",
+     "desc": "受到攻击后阵亡时，清除攻击最高的友军所有debuff；并增加20%攻击，持续2回合，不可叠加",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "dispel_atk_buff",
+      "targets": 1,
+      "atkPct": 20.0,
+      "rounds": 2,
+      "stack": false
+     }
+    },
+    "2": {
+     "skill_id": 42102,
+     "name": "治愈铃声2",
+     "desc": "受到攻击后阵亡时，清除攻击最高的友军所有debuff；并增加25%攻击，持续2回合，不可叠加",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "dispel_atk_buff",
+      "targets": 1,
+      "atkPct": 25.0,
+      "rounds": 2,
+      "stack": false
+     }
+    },
+    "3": {
+     "skill_id": 42103,
+     "name": "治愈铃声3",
+     "desc": "受到攻击后阵亡时，清除攻击最高的友军所有debuff；并增加30%攻击，持续2回合，不可叠加",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "dispel_atk_buff",
+      "targets": 1,
+      "atkPct": 30.0,
+      "rounds": 2,
+      "stack": false
+     }
+    },
+    "4": {
+     "skill_id": 42104,
+     "name": "治愈铃声4",
+     "desc": "受到攻击后阵亡时，清除2个最高攻击的友军所有debuff；并增加30%攻击，持续2回合，不可叠加",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "dispel_atk_buff",
+      "targets": 2,
+      "atkPct": 30.0,
+      "rounds": 2,
+      "stack": false
+     }
+    },
+    "5": {
+     "skill_id": 42105,
+     "name": "治愈铃声5",
+     "desc": "受到攻击后阵亡时，清除2个最高攻击的友军所有debuff；并增加30%攻击，持续3回合，不可叠加",
+     "ttype": 12,
+     "cd": 99,
+     "trigger": {
+      "type": "on_death"
+     },
+     "effect": {
+      "type": "dispel_atk_buff",
+      "targets": 2,
+      "atkPct": 30.0,
+      "rounds": 3,
+      "stack": false
+     }
+    }
+   }
+  },
+  "70014": {
+   "name": "刺角果",
+   "init_star": 1,
+   "levels": {
+    "1": {
+     "skill_id": 42111,
+     "name": "聚气1",
+     "desc": "受到攻击后血量低于10%时，增加自身50%暴击和5%暴击强度，持续3回合",
+     "ttype": 18,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 10.0
+     },
+     "effect": {
+      "type": "crit_buff",
+      "crit": 50.0,
+      "critInt": 5.0,
+      "rounds": 3
+     }
+    },
+    "2": {
+     "skill_id": 42112,
+     "name": "聚气2",
+     "desc": "受到攻击后血量低于10%时，增加自身60%暴击和10%暴击强度，持续3回合",
+     "ttype": 18,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 10.0
+     },
+     "effect": {
+      "type": "crit_buff",
+      "crit": 60.0,
+      "critInt": 10.0,
+      "rounds": 3
+     }
+    },
+    "3": {
+     "skill_id": 42113,
+     "name": "聚气3",
+     "desc": "受到攻击后血量低于12%时，增加自身70%暴击和20%暴击强度，持续3回合",
+     "ttype": 19,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 12.0
+     },
+     "effect": {
+      "type": "crit_buff",
+      "crit": 70.0,
+      "critInt": 20.0,
+      "rounds": 3
+     }
+    },
+    "4": {
+     "skill_id": 42114,
+     "name": "聚气4",
+     "desc": "受到攻击后血量低于15%时，增加自身85%暴击和28%暴击强度，持续3回合",
+     "ttype": 20,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 15.0
+     },
+     "effect": {
+      "type": "crit_buff",
+      "crit": 85.0,
+      "critInt": 28.0,
+      "rounds": 3
+     }
+    },
+    "5": {
+     "skill_id": 42115,
+     "name": "聚气5",
+     "desc": "受到攻击后血量低于15%时，增加自身100%暴击和35%暴击强度，持续3回合",
+     "ttype": 20,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 15.0
+     },
+     "effect": {
+      "type": "crit_buff",
+      "crit": 100.0,
+      "critInt": 35.0,
+      "rounds": 3
+     }
+    }
+   }
+  },
+  "70015": {
+   "name": "烛木果",
+   "init_star": 1,
+   "levels": {
+    "1": {
+     "skill_id": 42121,
+     "name": "替身1",
+     "desc": "受到攻击后血量低于20%时，获得一次闪避buff，在1回合内最多闪避1次伤害",
+     "ttype": 21,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 20.0
+     },
+     "effect": {
+      "type": "dodge_buff",
+      "charges": 1,
+      "rounds": 1
+     }
+    },
+    "2": {
+     "skill_id": 42122,
+     "name": "替身2",
+     "desc": "受到攻击后血量低于25%时，获得一次闪避buff，在1回合内最多闪避1次伤害",
+     "ttype": 23,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 25.0
+     },
+     "effect": {
+      "type": "dodge_buff",
+      "charges": 1,
+      "rounds": 1
+     }
+    },
+    "3": {
+     "skill_id": 42123,
+     "name": "替身3",
+     "desc": "受到攻击后血量低于30%时，获得一次闪避buff，在1回合内最多闪避1次伤害",
+     "ttype": 24,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 30.0
+     },
+     "effect": {
+      "type": "dodge_buff",
+      "charges": 1,
+      "rounds": 1
+     }
+    },
+    "4": {
+     "skill_id": 42124,
+     "name": "替身4",
+     "desc": "受到攻击后血量低于40%时，获得一次闪避buff，在1回合内最多闪避1次伤害",
+     "ttype": 25,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 40.0
+     },
+     "effect": {
+      "type": "dodge_buff",
+      "charges": 1,
+      "rounds": 1
+     }
+    },
+    "5": {
+     "skill_id": 42125,
+     "name": "替身5",
+     "desc": "受到攻击后血量低于50%时，获得一次闪避buff，在1回合内最多闪避2次伤害",
+     "ttype": 26,
+     "cd": 99,
+     "trigger": {
+      "type": "hp_below",
+      "pct": 50.0
+     },
+     "effect": {
+      "type": "dodge_buff",
+      "charges": 2,
+      "rounds": 1
+     }
+    }
+   }
+  }
+ }
+}

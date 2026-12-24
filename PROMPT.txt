@@ -1,0 +1,8 @@
+=== PROMPT CHÍNH (dán vào Claude Code, mở tại thư mục ThanThuGo) ===
+Đọc CLAUDE.md và THANTHUGO_KEHOACH_NHANH.md. Làm ĐỢT 0 rồi ĐỢT 1, hết mã này sang mã khác theo "Vòng làm việc", không dừng hỏi tôi. Tự test bằng test_*.js và test_ui.js, tự xem ảnh, tự sửa. Hết đợt thì báo: xong gì, lỗi còn lại, tôi cần bấm thử gì (tối đa 10 dòng).
+
+=== PHIÊN SAU ===
+Đọc CLAUDE.md và THANTHUGO_KEHOACH_NHANH.md (cả NHẬT KÝ, git log). Làm tiếp mã chưa gạch đầu tiên, hết đợt hiện tại rồi sang đợt kế, không dừng hỏi tôi.
+
+=== BÁO LỖI ===
+Lỗi: bấm <...> thấy <...>, mong <...> (kèm ảnh). Tái hiện bằng test_ui.js, sửa, chụp lại để chứng minh, commit.

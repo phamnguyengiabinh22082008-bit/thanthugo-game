@@ -1,0 +1,12 @@
+{
+  "_ghi_chu": "Bình sửa file này rồi chạy lại CHAY.bat. odds = % ra thẻ bậc 0,1,2,3 trong chuỗi tiến hóa (cộng lại 100). single/ten = giá 1 lần/10 lần (kim cương key 2, đặt 0 = miễn phí). score = điểm cộng mỗi lần rút. scoreReward = quà khi nhận thưởng điểm (id 1 xu, 2 kim cương, 5 exp, id khác vào túi). vipGift = quà ô 'Gói điểm'.",
+  "chests": {
+    "1": {"odds": [70, 25, 5],     "single": 0, "ten": 0, "score": 1},
+    "2": {"odds": [40, 35, 18, 7], "single": 0, "ten": 0, "score": 1},
+    "3": {"odds": [40, 35, 18, 7], "single": 0, "ten": 0, "score": 1},
+    "4": {"odds": [30, 35, 25, 10],"single": 0, "ten": 0, "score": 1},
+    "5": {"odds": [20, 30, 30, 20],"single": 0, "ten": 0, "score": 1}
+  },
+  "scoreReward": [{"id": 2, "num": 100}],
+  "vipGift": [{"id": 2, "num": 200}]
+}

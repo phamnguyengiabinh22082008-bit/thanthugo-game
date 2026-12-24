@@ -1,0 +1,81 @@
+{
+  "_ghi_chu": "Hệ số trận (D1a). Bình sửa rồi chạy lại CHAY.bat. Công thức sát thương server gốc KHÔNG nằm trong client nên các hệ số dưới đây là CHƯA XÁC MINH (giữ cảm giác cũ của game offline). Chỉ số dạng % lưu x100 (10000 = 100%). Cờ hiển thị (change_flag) lấy từ client: 2 bạo, 4 đỡ, 64 né, 1 phản.",
+  "maxRound": 15,
+  "angerMax": 100,
+  "defK": 0.6,
+  "variance": 0.08,
+  "baseCrit": 1000,
+  "critMulBase": 1.5,
+  "critMulMax": 5,
+  "critChanceMax": 10000,
+  "blockChanceMax": 7500,
+  "blockBaseReduce": 0.5,
+  "blockMaxReduce": 0.9,
+  "guardBreakMode": "cancelBlockChance",
+  "boostMode": "additive",
+  "reduceFloor": 0.1,
+  "lifestealMaxPct": 10000,
+  "speedDefault": 100,
+  "speedJitter": 0,
+  "enemy": {
+    "baseStage1": 0.55,
+    "perStage": 0.04,
+    "maxFactor": 4,
+    "secondaryRatio": 0.5,
+    "secondaryKeys": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      14,
+      29,
+      38,
+      39,
+      40,
+      41
+    ]
+  },
+  "flags": {
+    "crit": 2,
+    "block": 4,
+    "dodge": 64,
+    "back": 1
+  },
+  "_ghi_chu_K2": "K2 (D1b/D1c, 2026-12-20): fx = trạng thái trong trận (khống chế/DoT/khiên...), grid = hàng trước/sau (pos 4,5,6 = hàng TRƯỚC theo toạ độ fight_config_json; đổi frontPos nếu thấy ngược), tất cả CHƯA XÁC MINH vì server gốc không có trong client.",
+  "fx": {
+    "healRecvMin": -10000,
+    "ctlChanceMax": 1,
+    "shieldAbsorbDot": false,
+    "bossImmuneDot": true,
+    "bossImmuneCtl": false,
+    "angerPointScale": 0.1,
+    "perAction": 50,
+    "onKill": 0,
+    "ultCooldown": 0,
+    "statFloor": 0.3
+  },
+  "grid": {
+    "frontPos": [
+      4,
+      5,
+      6
+    ],
+    "linePairs": [
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        6
+      ]
+    ]
+  }
+}

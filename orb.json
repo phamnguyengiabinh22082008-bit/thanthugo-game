@@ -1,0 +1,62 @@
+{
+  "startPerId": 9,
+  "startItems": [
+    [
+      1,
+      0
+    ],
+    [
+      51,
+      100000
+    ]
+  ],
+  "growMain": 1.35,
+  "growRand": 1.15,
+  "randRange": {
+    "2": [
+      40,
+      80
+    ],
+    "3": [
+      70,
+      140
+    ],
+    "4": [
+      100,
+      200
+    ],
+    "5": [
+      150,
+      300
+    ]
+  },
+  "unlockGodSlots": true,
+  "godItems": [
+    71011,
+    71012,
+    71013,
+    71014
+  ],
+  "checkSlotLev": true,
+  "autoSuit": true,
+  "suitPercentOn": "suit",
+  "pushFirst": true,
+  "startBoxes": [
+    [
+      13001,
+      10
+    ],
+    [
+      13002,
+      10
+    ],
+    [
+      13110,
+      3
+    ],
+    [
+      13005,
+      2
+    ]
+  ]
+}

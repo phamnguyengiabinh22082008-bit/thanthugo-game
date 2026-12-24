@@ -1,0 +1,11 @@
+{
+  "statMode": "config",
+  "levCap": "card",
+  "levCapMax": 200,
+  "roleLev": 112,
+  "fixBrokenChains": true,
+  "free": false,
+  "fallbackSame": 1,
+  "fallbackMega": [3, 1],
+  "cost": {}
+}

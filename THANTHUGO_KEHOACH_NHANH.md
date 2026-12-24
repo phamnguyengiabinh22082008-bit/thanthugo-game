@@ -1,0 +1,43 @@
+# KẾ HOẠCH NHANH (24/12/2026) – thay THỨ TỰ và CỤM của THANTHUGO_TIENTRINH.md (file cũ giữ nguyên để tra lệnh từng mã)
+
+## Hiện trạng đã kiểm trên bản laptop
+- 20/20 test cũ đạt. Game mở được trong trình duyệt, vào Thành/Thám/Pet/Trainer/Túi.
+- Server có 60 handler; packets.json có 957 mã (gồm cả gói server đẩy và phần online đã bỏ).
+- Đã xong: Z1–Z5, A2, A4, B1–B5, B2c, B6a, B6b, D1a–D1c.
+
+## Lỗi thấy được (sửa đầu tiên, Đợt 0)
+- [ ] L1 Thanh trên hiện "Lực Chiến: 0"
+- [ ] L2 Túi: nhiều vật phẩm không có icon (ô màu trơn: phân bón, tinh hoa...)
+- [ ] L3 Lỗi JS "null" khi chuyển menu
+- [ ] L4 Console báo Chest thiếu loại 3, 4
+- [ ] L5 Gói 3017 (đổi ngôn ngữ) chưa xử lý
+
+## Đợt (mỗi đợt một phiên Claude Code; làm theo thứ tự)
+| Đợt | Mã | Kết quả nhìn thấy |
+|---|---|---|
+| 0 | L1–L5 | hết lỗi ở màn chính |
+| 1 | A3, C3, C1a, C1b, C2a, C2b, E1 | chơi thành vòng: đánh ải → nhận đồ → chiêu mộ → nhiệm vụ |
+| 2 | B0, B2a, B3e, B3f, B4a, B4c, B12 | nuôi pet: cấp 500, Soul Heart, trang sức, trang bị |
+| 3 | B7a, B7b, B7c, B8a, B8b, B8c, B9, B11 | thần khí, skill, Origin, skin, thú cưỡi |
+| 4 | D2a, D2b, D2c, D2d, D2e, D1d, D1e, D3 | trận đấu đủ hiệu ứng |
+| 5 | E6, C4a, C4b, C6a, C6b, N1–N6 | phụ bản và sự kiện |
+| 6 | E2, E3, E4, E5, D4, B10, B1a, B6c, C5 | cân bằng, mod, đóng gói |
+
+## Gói tin đã tra được
+- B4a trang sức riêng: 5120 (trước đây ghi "chưa tìm ra gói")
+- B3e Soul Heart: 5176–5179, 5201; bảng hero_heart_soul_*
+- B7: 5101, 5152; bảng god_*
+- B8c Origin: 5221–5229; bảng hero_origin_*
+- B9 skin: 4551, 4553–4555; bảng fashion_*
+- B10 thạch bản: 5040, 5041
+
+## Mã mới (kế hoạch cũ chưa có; tra gói theo mô tả trong packets.json trước khi làm)
+- [ ] N1 Trainer: Châu báu quý giá (训练师宝物, 46xx; trainer_treasure_*)
+- [ ] N2 Tháp (阵营塔, 爬塔; 100xx–101xx)
+- [ ] N3 Tứ Thiên Vương, Đạo quán (100xx; dun_elite_four_*, dun_gymchallenge_*; gộp với E6)
+- [ ] N4 Phó bản Hàng Ngày, đánh nhanh (100xx)
+- [ ] N5 Rừng Sương Mù, Địa lao, Hang Cuối (100xx–101xx)
+- [ ] N6 Thí Luyện Thần Thánh (102xx; celestica_*)
+Chưa xếp đợt: Boss TG, Võ Đài Thời Không, Tranh Đoạt Đảo (bản gốc là online; chỉ làm bản đánh máy nếu muốn), trứng vàng, nhà pet, đồ giám, thành tựu.
+
+## NHẬT KÝ

@@ -1,0 +1,3 @@
+{
+  "_ghi_chu": "Ghi đè hiệu ứng của TỪNG skill (thay hoàn toàn kết quả đọc mô tả). Ví dụ: \"203126\": { \"target\": {\"k\":\"random\",\"n\":4}, \"effects\": [ {\"k\":\"dot\",\"dot\":\"poison\",\"stacks\":1,\"maxStack\":25,\"rounds\":10,\"maxHpPct\":2} ] }. Mã hiệu ứng xem đầu skillfx.js. Xem danh sách skill chưa đọc hết: skill_fx_report.txt"
+}

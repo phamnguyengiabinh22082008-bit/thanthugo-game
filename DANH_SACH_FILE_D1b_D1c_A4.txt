@@ -1,0 +1,14 @@
+D1b_D1c_A4_20122026.zip – giải nén chép đè vào thư mục game (cạnh server.js), chạy lại CHAY.bat.
+MỚI:
+  skillfx.js            đọc mô tả skill (config) thành dữ liệu hiệu ứng (D1b/D1c)
+  skill_fx_override.json  sửa tay hiệu ứng từng skill (mặc định rỗng)
+  skill_fx_report.txt   báo cáo skill nào đọc chưa hết (node skillfx.js tạo lại)
+  battle_fx.js          D1b: trạng thái trong trận (khống chế, DoT, hồi, khiên, phản thương/kích, giải trừ, miễn khống chế, bất tử, buff/debuff chỉ số)
+  battle_target.js      D1c: hàng trước/sau, phạm vi (toàn thể/hàng/cột/ngẫu nhiên N/HP thấp nhất/ATK cao nhất), chế giễu
+  battle_data.js        A4: gom battleData của quả/ngọc/tiềm lực (và module sau) thành một kho cho trận
+  test_k2.js, test_k2_net.js, test_k2_a4.js   test (node test_k2.js ...)
+ĐỔI:
+  battle.js             nối các module trên; nộ, đòn thêm, hồi chiêu; sự kiện buff/DoT cho client
+  battle.json           thêm khối "fx" và "grid" (Bình chỉnh)
+  handlers.js           ĐỔI ĐÚNG 1 DÒNG: xóa dòng B.registerFx('berry',...) (sau BR=BRM.make) và thêm 1 dòng A4 ngay sau "if(sv&&sv.potential)POT.load(sv.potential);else POT.start();":
+const A4=require('./battle_data');A4.add('berry',h=>BR.battleData(h));A4.add('orb',h=>OB.battleData(h));A4.add('potential',h=>POT.battleData(h));A4.install(B,{lineup:()=>lineup,heroOf});

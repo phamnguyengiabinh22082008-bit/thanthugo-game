@@ -1,0 +1,92 @@
+// Thần Thú GO – server offline (không cần cài thêm gói nào). Chạy: node server.js
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix');
+const WEB=path.join(__dirname,'web'),PORT=+process.env.PORT||30001;
+const INT={int8:1,uint8:1,int16:2,uint16:2,int32:4,uint32:4,int64:8,uint64:8,number:8};
+function prim(t,v){
+  if(t==='string'){const s=Buffer.from(String(v??''));const h=Buffer.alloc(2);h.writeUInt16BE(s.length);return Buffer.concat([h,s]);}
+  const b=Buffer.alloc(INT[t]);v=Number(v)||0;
+  if(t==='number')b.writeDoubleBE(v);else if(INT[t]===8)b.writeBigInt64BE(BigInt(Math.trunc(v)));
+  else if(t[0]==='u')b.writeUIntBE(v>>>0&(2**(8*INT[t])-1)>>>0,0,INT[t]);else b.writeIntBE(v,0,INT[t]);
+  return b;
+}
+const fields=d=>Object.values(d||[]);
+function enc(defs,obj,out){
+  for(const [name,type,sub] of fields(defs)){
+    const v=obj?.[name];
+    if(type==='array'){const a=v||[];out.push(a.length<255?prim('uint8',a.length):Buffer.concat([prim('uint8',255),prim('int16',a.length)]));
+      for(const x of a) (INT[sub]||sub==='string')?out.push(prim(sub,x)):enc(P[sub],x,out);}
+    else if(INT[type]||type==='string')out.push(prim(type,v));
+    else enc(P[type],v,out);
+  }
+  return out;
+}
+function dec(defs,c){
+  const o={};
+  const one=t=>{if(t==='string'){const n=c.b.readUInt16BE(c.i);c.i+=2+n;return c.b.toString('utf8',c.i-n,c.i);}
+    if(!INT[t])return dec(P[t],c);const n=INT[t],i=c.i;c.i+=n;
+    return t==='number'?c.b.readDoubleBE(i):n===8?Number(c.b.readBigInt64BE(i)):t[0]==='u'?c.b.readUIntBE(i,n):c.b.readIntBE(i,n);};
+  for(const [name,type,sub] of fields(defs)){
+    if(type==='array'){let n=one('uint8');if(n===255)n=one('int16');o[name]=Array.from({length:n},()=>one(sub));}else o[name]=one(type);
+  }
+  return o;
+}
+function packet(op,obj){
+  const body=Buffer.concat(enc(P[op].s,obj,[])),h=Buffer.alloc(7);h.writeUInt32BE(7+body.length);h.writeUInt16BE(op,4);return Buffer.concat([h,body]);
+}
+function frame(d){const n=d.length;let h;if(n<126)h=Buffer.from([0x82,n]);else if(n<65536){h=Buffer.from([0x82,126,n>>8,n&255]);}else{h=Buffer.alloc(10);h[0]=0x82;h[1]=127;h.writeBigUInt64BE(BigInt(n),2);}return Buffer.concat([h,d]);}
+const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg'};
+// Tìm ảnh theo tên gốc (bỏ mã băm) vì một số đường dẫn trỏ tới thư mục thử nghiệm
+const bare=p=>path.basename(p).replace(/_[0-9a-f]{6,8}(?=\.\w+$)/,'');
+function find(f){
+  const rel=path.normalize(f).replace(/^.*?resource\/assets(_vi)?\/(test\/)?/,'');
+  for(const root of ['assets_vi','assets']){const dir=path.join(WEB,'resource',root,path.dirname(rel));
+    try{const hit=fs.readdirSync(dir).find(x=>bare(x)===bare(rel));if(hit)return path.join(dir,hit);}catch{}}
+}
+try{console.log('Icon pet thiếu (đã có icon thay):',IF.report(WEB,path.join(__dirname,'thieu_hinh.txt')));}catch{}
+const srv=http.createServer((q,r)=>{
+  let f=decodeURIComponent(q.url.split('?')[0]);if(f==='/')f='/index.html';
+  let full=path.join(WEB,path.normalize(f));
+  if(!fs.existsSync(full)&&f.startsWith('/resource/'))full=find(f)||full;
+  fs.readFile(full,(e,d)=>{
+    if(!e&&/\/js\/main\.min/.test(f))d=String(d) // bỏ màn đăng nhập và chọn máy chủ
+      .replace('else if(e.GameCfg.getSdkName()&&"DummySDK"!==','else if(false&&"DummySDK"!==')
+      .replace(/isSystemOpened=function\(([\w,]*)\)\{/g,'$&return !0;') // mở khóa mọi tính năng
+      .replace('this._serverIp===e&&this.isConnected()?!0:','')
+      .replace('this._openPanel(e.Panel.LoginPanel)','(e.GameCfg.setAccountId("offline"),this.startLogin())')
+      .replace('this._loginHistory=o.login_history,this._accountData=o;','this._loginHistory=o.login_history,this._accountData=o;e.ViewMgr.close(e.Panel.LoginPanel);this.serverChoose(1);return;');
+    if(!e&&/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const r=CP(d);d=r.d;if(!srv.logged){srv.logged=1;console.log('Vá client (bỏ hiệu ứng thiếu file):',r.n+'/'+r.total);}}
+    if(!e&&/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const b=BF.patch(d,WEB);d=b.d;if(!srv.bf){srv.bf=1;console.log('Vá hình pet thiếu (bonesfix):',b.n+'/1',b.info);}}
+    if(e){const ic=IF.resolve(f,WEB);if(ic){if(ic.file)return fs.readFile(ic.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});r.writeHead(200,{'content-type':'image/png'});return r.end(ic.buf);}console.log('404',f);r.writeHead(404);return r.end();}
+    if(f==='/index.html')d=String(d)
+      .replace(/window\.SERVER_CONFIG\s*=\s*\[[^\]]*\]/,'window.SERVER_CONFIG=[location.host,location.host,location.host]')
+      .replace('window.isTest = true','window.isTest = false')
+      .replace(/window\.(logURL|errorURL) = '[^']*'/g,"window.$1 = '/log'");
+    r.writeHead(200,{'content-type':MIME[path.extname(full)]||'application/octet-stream'});r.end(d);
+  });
+});
+srv.on('upgrade',(q,s)=>{
+  const key=crypto.createHash('sha1').update(q.headers['sec-websocket-key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+key+'\r\n\r\n');
+  let buf=Buffer.alloc(0),data=Buffer.alloc(0);s.on('error',()=>{});
+  const send=(op,obj)=>{try{s.write(frame(packet(op,obj||{})));}catch(e){console.log('encode',op,e.message);}};
+  s.on('data',d=>{
+    buf=Buffer.concat([buf,d]);
+    for(;;){
+      if(buf.length<2)return;let n=buf[1]&127,i=2;
+      if(n===126){if(buf.length<4)return;n=buf.readUInt16BE(2);i=4;}else if(n===127){if(buf.length<10)return;n=Number(buf.readBigUInt64BE(2));i=10;}
+      if(buf.length<i+4+n)return;
+      const op0=buf[0]&15,m=buf.subarray(i,i+4),pl=Buffer.from(buf.subarray(i+4,i+4+n));buf=buf.subarray(i+4+n);
+      pl.forEach((_,k)=>pl[k]^=m[k&3]);
+      if(op0===8)return s.end();if(op0>8)continue;
+      data=Buffer.concat([data,pl]);
+      while(data.length>=7&&data.length>=data.readUInt32BE(0)){
+        const len=data.readUInt32BE(0),op=data.readUInt16BE(4),body=data.subarray(7,len);data=data.subarray(len);
+        const def=P[op];if(!def)continue;let req={};try{req=dec(def.c,{b:body,i:0});}catch(e){}
+        console.log('>',op,def.m,JSON.stringify(req).slice(0,120));
+        if(H[op])H[op](req,send,q.headers.host);else if(def.s)send(op,{});
+      }
+    }
+  });
+});
+srv.listen(PORT,()=>console.log('Mở trình duyệt: http://localhost:'+PORT));
