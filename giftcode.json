@@ -1,0 +1,8 @@
+{
+  "_ghi_chu": "E1: Giftcode cục bộ. Bình tự thêm/sửa mã. Dùng ở hàm redeemGiftcode (tasks.js) hoặc trang mod (E3). maxUse = số lần dùng mỗi mã (1 = một lần).",
+  "codes": {
+    "TANTHU": { "maxUse": 1, "rewards": [[2, 5000], [1, 1000000], [10006, 20], [10153, 5]] },
+    "THANTHUGO": { "maxUse": 1, "rewards": [[2, 10000], [10056, 5000], [13001, 5], [21201, 50000]] },
+    "TESTVIP": { "maxUse": 10, "rewards": [[2, 50000], [10006, 50], [27, 500000]] }
+  }
+}

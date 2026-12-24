@@ -1,0 +1,16 @@
+{
+  "_ghi_chu": "C2a/C2b: Hệ số thưởng ải, đồ rơi và treo máy. Chỉnh để tăng/giảm tốc độ cày (cũng dùng cho D4).",
+  "goldMult": 1,
+  "expMult": 1,
+  "candyMult": 1,
+  "dropChance": 0.45,
+  "dropPool": [
+    [10143, 5], [10144, 5], [10145, 5], [10146, 5], [10147, 5],
+    [10012, 500], [10056, 200], [13002, 1], [10153, 1], [51, 50]
+  ],
+  "afkMinSeconds": 60,
+  "afkDefaultHourCap": 16,
+  "sweepPerDay": 20,
+  "chestEveryStages": 5,
+  "chestReward": [[2, 200], [10006, 2], [10143, 10], [13002, 1]]
+}

@@ -1,0 +1,15 @@
+{
+  "_ghi_chu": "A3: Quà khởi đầu khi tạo save mới (hoặc nâng giftVersion). id 1 xu, 2 kim cương, 5 exp, 27 kẹo EXP, 29 điểm phiêu lưu, 10006 vé chiêu mộ cao, 10007 vé thường, 10019 vé giới hạn, 10102/10103 mảnh.",
+  "giftVersion": 1,
+  "startItems": [
+    [10006, 50],
+    [10007, 100],
+    [10019, 30],
+    [10020, 30],
+    [10021, 30],
+    [10022, 30],
+    [27, 500000],
+    [29, 5000]
+  ],
+  "defaultSellPrice": 100
+}

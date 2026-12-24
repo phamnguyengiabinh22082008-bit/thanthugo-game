@@ -1,0 +1,5 @@
+{
+  "_ghi_chu": "C3: Cấu hình VIP. lev = cấp VIP mặc định hiển thị (0-20). vip_priv_json trong config quyết định đặc quyền/quà theo cấp.",
+  "defaultVipLev": 15,
+  "maxVipLev": 20
+}
