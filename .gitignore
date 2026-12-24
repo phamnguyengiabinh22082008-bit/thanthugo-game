@@ -4,3 +4,4 @@ node.exe
 web/
 node_modules/
 ui_shots/
+save.json.bak

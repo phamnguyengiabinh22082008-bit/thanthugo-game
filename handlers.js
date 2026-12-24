@@ -21,7 +21,7 @@ const _delAdd=del.add.bind(del);del.add=u=>{_delAdd(u);if(BR)BR.onHeroGone(u);if
 const live=()=>heroes.filter(h=>!del.has(h.uid)),heroOf=u=>{const h=heroes[u-1];return h&&!del.has(h.uid)?h:null;};
 // ===== Hộp rút / gacha (gói 4331, 4332, 4333) =====
 // Client: loại phần thưởng 2 = pet, id = card_id. Cấu hình hộp nằm ở client nên server tự định: rút MIỄN PHÍ, ra pet Lv.1 ở thẻ thấp.
-const CHESTS=[1,2,3,4,5],chestScore={},chestReward={},chestWish={};
+const CHESTS=[1,2,5],chestScore={},chestReward={},chestWish={};
 let GC={chests:{},scoreReward:[],vipGift:[]};try{GC=require('./gacha.json');}catch(e){console.log('gacha.json lỗi, dùng mặc định:',e.message);}   // tỉ lệ, giá, quà điểm: sửa trong gacha.json
 const ODDS=new Proxy({},{get:(_,t)=>(GC.chests[t]||GC.chests[1]||{}).odds||[70,25,5]});   // % ra thẻ bậc 0,1,2,3 trong chuỗi tiến hóa
 const cfgOf=t=>GC.chests[t]||GC.chests[1]||{};
@@ -139,6 +139,7 @@ const M={
   3004:(r,send)=>{send(3004,{role});send(5001,{hero_list:live()});for(let t=1;t<=12;t++)send(5015,Object.assign(camp(),{lineup_type:t}));send(10003,afkInfo());send(4331,chestList());send(3011);},
   5001:(r,send)=>send(5001,{hero_list:live()}),
   3005:(r,send)=>send(3005,{open_server_day:30,now_time:now(),max_lev:200}),
+  3017:(r,send)=>send(3017,{result:0,lang:r.lang||'vi'}),
 };
 const bagAll=()=>{const b=BR.bagList();b.bag_list=b.bag_list.concat(OB.bagItems());return b;};
 Object.assign(M,BR.handlers,OB.handlers,{4021:(r,send)=>send(4021,bagAll())});

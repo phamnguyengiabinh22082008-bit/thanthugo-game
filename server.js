@@ -39,13 +39,14 @@ const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
 // Tìm ảnh theo tên gốc (bỏ mã băm) vì một số đường dẫn trỏ tới thư mục thử nghiệm
 const bare=p=>path.basename(p).replace(/_[0-9a-f]{6,8}(?=\.\w+$)/,'');
 function find(f){
-  const rel=path.normalize(f).replace(/^.*?resource\/assets(_vi)?\/(test\/)?/,'');
+  const rel=path.posix.normalize(f.replace(/\\/g,'/')).replace(/^.*?resource\/assets(_vi)?\/(test\/)?/,'');
   for(const root of ['assets_vi','assets']){const dir=path.join(WEB,'resource',root,path.dirname(rel));
     try{const hit=fs.readdirSync(dir).find(x=>bare(x)===bare(rel));if(hit)return path.join(dir,hit);}catch{}}
 }
 try{console.log('Icon pet thiếu (đã có icon thay):',IF.report(WEB,path.join(__dirname,'thieu_hinh.txt')));}catch{}
 const srv=http.createServer((q,r)=>{
   let f=decodeURIComponent(q.url.split('?')[0]);if(f==='/')f='/index.html';
+  if(f==='/log'){r.writeHead(204);return r.end();}
   let full=path.join(WEB,path.normalize(f));
   if(!fs.existsSync(full)&&f.startsWith('/resource/'))full=find(f)||full;
   fs.readFile(full,(e,d)=>{
@@ -57,7 +58,8 @@ const srv=http.createServer((q,r)=>{
       .replace('this._loginHistory=o.login_history,this._accountData=o;','this._loginHistory=o.login_history,this._accountData=o;e.ViewMgr.close(e.Panel.LoginPanel);this.serverChoose(1);return;');
     if(!e&&/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const r=CP(d);d=r.d;if(!srv.logged){srv.logged=1;console.log('Vá client (bỏ hiệu ứng thiếu file):',r.n+'/'+r.total);}}
     if(!e&&/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const b=BF.patch(d,WEB);d=b.d;if(!srv.bf){srv.bf=1;console.log('Vá hình pet thiếu (bonesfix):',b.n+'/1',b.info);}}
-    if(e){const ic=IF.resolve(f,WEB);if(ic){if(ic.file)return fs.readFile(ic.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});r.writeHead(200,{'content-type':'image/png'});return r.end(ic.buf);}console.log('404',f);r.writeHead(404);return r.end();}
+    if(!e&&/\/js\/assetsmanager\.min/.test(f)&&!process.env.TTG_NOPATCH)d=String(d).replace(/(\.call\(o,null,[ir]\)),Promise\.reject\(null\)/g,'$1,Promise.resolve(null)');
+    if(e){if(/\.mp3$/.test(f)){r.writeHead(204);return r.end();}const ic=IF.resolve(f,WEB);if(ic){if(ic.file)return fs.readFile(ic.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});r.writeHead(200,{'content-type':'image/png'});return r.end(ic.buf);}console.log('404',f);r.writeHead(404);return r.end();}
     if(f==='/index.html')d=String(d)
       .replace(/window\.SERVER_CONFIG\s*=\s*\[[^\]]*\]/,'window.SERVER_CONFIG=[location.host,location.host,location.host]')
       .replace('window.isTest = true','window.isTest = false')

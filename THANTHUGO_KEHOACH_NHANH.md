@@ -6,11 +6,11 @@
 - Đã xong: Z1–Z5, A2, A4, B1–B5, B2c, B6a, B6b, D1a–D1c.
 
 ## Lỗi thấy được (sửa đầu tiên, Đợt 0)
-- [ ] L1 Thanh trên hiện "Lực Chiến: 0"
-- [ ] L2 Túi: nhiều vật phẩm không có icon (ô màu trơn: phân bón, tinh hoa...)
-- [ ] L3 Lỗi JS "null" khi chuyển menu
-- [ ] L4 Console báo Chest thiếu loại 3, 4
-- [ ] L5 Gói 3017 (đổi ngôn ngữ) chưa xử lý
+- [x] L1 Thanh trên hiện "Lực Chiến: 0" *(xong 2026-12-24: clientpatch.js, TopResourcePanel dùng getPowerShow khi shareLev=0)*
+- [x] L2 Túi: nhiều vật phẩm không có icon (ô màu trơn: phân bón, tinh hoa...) *(xong 2026-12-24: iconfix.js ánh xạ fallback icon/item)*
+- [x] L3 Lỗi JS "null" khi chuyển menu *(xong 2026-12-24: sửa find(f) cho Windows + patch assetsmanager Promise.resolve(null) + /log 204 + iconfix gameui/jpg)*
+- [x] L4 Console báo Chest thiếu loại 3, 4 *(xong 2026-12-24: handlers.js CHESTS=[1,2,5])*
+- [x] L5 Gói 3017 (đổi ngôn ngữ) chưa xử lý *(xong 2026-12-24: handlers.js 3017)*
 
 ## Đợt (mỗi đợt một phiên Claude Code; làm theo thứ tự)
 | Đợt | Mã | Kết quả nhìn thấy |
@@ -41,3 +41,4 @@
 Chưa xếp đợt: Boss TG, Võ Đài Thời Không, Tranh Đoạt Đảo (bản gốc là online; chỉ làm bản đánh máy nếu muốn), trứng vàng, nhà pet, đồ giám, thành tựu.
 
 ## NHẬT KÝ
+- 2026-12-24 Đợt 0 (L1–L5): L1 clientpatch.js hiển thị Lực Chiến 4.2M thay vì 0; L2 iconfix.js thay icon thiếu (phân bón, tinh hoa...); L3 sửa find(f) Windows + assetsmanager Promise.resolve(null) + /log 204 + ảnh gameui thiếu; L4 bỏ chest 3,4; L5 xử lý gói 3017. test_d0 + test_ui sạch lỗi, tất cả test cũ đạt.

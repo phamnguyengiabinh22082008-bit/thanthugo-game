@@ -16,5 +16,7 @@ const R=[
  [/o\.prototype\.getSkipAnimation=function\(\)\{return this\._skipAnimation\}/,'o.prototype.getSkipAnimation=function(){return !0}'],
  // hộp 5: dùng luôn màn rút 10 (màn rút 5 gốc vẫn đứng ở dấu ?)
  [/5==(\w)\.chest_type\?e\.ViewMgr\.open\(e\.Panel\.ChestRecruitFivePanel,\1\):/g,''],
+ // L1: thanh trên hiển thị Lực Chiến đội (getPowerShow) nếu cộng hưởng (system 72) chưa có pet nào
+ [/e\.SystemOpenModel\.isSystemOpened\(72\)\?\(t=e\.HeroModel\.getTotalShareLevPower\(\),/,'e.SystemOpenModel.isSystemOpened(72)&&e.HeroModel.getTotalShareLevPower()>0?(t=e.HeroModel.getTotalShareLevPower(),'],
 ];
 module.exports=function(d){let n=0;R.forEach(([re,to])=>{if(re.test(d)){re.lastIndex=0;d=d.replace(re,()=>to);n++;}});return {d,n,total:R.length};};
