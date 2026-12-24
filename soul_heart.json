@@ -1,0 +1,12 @@
+{
+  "_ghi_chu": "B3e/B3f: Soul Heart 6 ô I-VI. startGift = tặng bộ mẫu khi tạo save mới (hoặc nâng giftVersion).",
+  "giftVersion": 1,
+  "startIds": [93011, 93012, 93013, 93014, 93015, 93016, 94021, 94022, 94023, 94024, 96181, 96182, 96183, 96184, 96185, 96186],
+  "baseAttr": { "1": 15000, "2": 2000, "3": 1000, "35": 2000, "36": 1000 },
+  "starMult": 0.35,
+  "suitEffects": {
+    "1": { "2": { "cond": "round_ge", "n": 3, "atk_pct": 15 }, "4": { "dmg_pct": 7 }, "6": { "reduce_heal_pct": 30 } },
+    "2": { "2": { "spd": 15 }, "4": { "crit_pct": 10 } },
+    "default": { "2": { "cond": "round_ge", "n": 3, "atk_pct": 15 }, "4": { "dmg_pct": 7, "reduce_heal_pct": 30 } }
+  }
+}

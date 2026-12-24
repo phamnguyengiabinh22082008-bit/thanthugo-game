@@ -4,6 +4,7 @@ const role={role_id:1,role_icon:{face_id:1,frame_id:0},name:'Binh',srv_id:1,powe
 const heroes=require('./heroes.json').map(([id,card,attr],i)=>({uid:i+1,hero_id:id,lev:100,real_lev:100,card_id:card,attr}));
 const B=require('./battle'),G=require('./growth'),SAVE=require('./save');
 const EVO=require('./evo');EVO.install(G,role);   // B2: tiến hóa E1→E3 (nối chuỗi thẻ, hệ số chỉ số theo bậc, trần cấp theo thẻ): xem evo.js, evo.json
+const LV=require('./level');LV.install(G,EVO);   // B0/B2a: trần cấp 500 + bảng chi phí hero_upgrade_json
 // ===== Giai đoạn 2: đội hình + ải vô hạn =====
 const LIST=B.TB.list1, firstDun=LIST[0], nextOf={}; LIST.forEach((d,i)=>nextOf[d]=LIST[i+1]||null);
 let lastBattle={id:0,dun:0,win:false};
@@ -70,6 +71,10 @@ POT=POTM.make({bag,role,heroOf,G,heroes:()=>heroes,lineup:()=>lineup,starOf:h=>S
 heroes.forEach(POT.ready);{const _hp2=heroes.push.bind(heroes);heroes.push=(...a)=>{a.forEach(POT.ready);return _hp2(...a);};}
 if(sv&&sv.potential)POT.load(sv.potential);else POT.start();
 const A4=require('./battle_data');A4.add('berry',h=>BR.battleData(h));A4.add('orb',h=>OB.battleData(h));A4.add('potential',h=>POT.battleData(h));A4.install(B,{lineup:()=>lineup,heroOf});   // A4: gom hiệu ứng quả/ngọc/tiềm lực -> trận (battle_data.js); module sau chỉ thêm A4.add('tên',h=>...)
+const SHM=require('./soul_heart'),WPM=require('./weapon'),GEM=require('./god_eqm');
+const SH=SHM.make({bag,heroOf,G,heroes:()=>heroes});heroes.forEach(SH.ready);{const _hp3=heroes.push.bind(heroes);heroes.push=(...a)=>{a.forEach(SH.ready);return _hp3(...a);};}if(sv&&sv.soulHeart)SH.load(sv.soulHeart);else SH.start();A4.add('soul_heart',h=>SH.battleData(h));   // B3e/B3f
+const WP=WPM.make({BAG,heroOf,G,heroes:()=>heroes});if(sv&&sv.weapon)WP.load(sv.weapon);else WP.start();   // B4a
+const GE=GEM.make({BAG,bag,heroOf,G,heroes:()=>heroes});if(sv&&sv.godEqm)GE.load(sv.godEqm);else GE.start();A4.add('god_eqm',h=>GE.battleData(h));   // B4c/B12
 BRA=BRAM.make({bag,role,heroOf,G,heroes:()=>heroes});if(sv&&sv.bracelet)BRA.load(sv.bracelet);else BRA.start();   // B4
 if(sv&&sv.bagMeta)BAG.load(sv.bagMeta);else BAG.start();   // A3
 BX=BXM.make({BAG,role});if(sv&&sv.vip)BX.load(sv.vip);else BX.start();   // C3
@@ -146,9 +151,9 @@ const M={
   3005:(r,send)=>send(3005,{open_server_day:30,now_time:now(),max_lev:200}),
   3017:(r,send)=>send(3017,{result:0,lang:r.lang||'vi'}),
 };
-const bagAll=()=>{const b=BR.bagList();b.bag_list=b.bag_list.concat(OB.bagItems());return b;};
+const bagAll=()=>{const b=BR.bagList();b.bag_list=b.bag_list.concat(OB.bagItems(),SH.bagItems());return b;};
 Object.assign(M,BR.handlers,OB.handlers,{4021:(r,send)=>send(4021,bagAll())});
-Object.assign(M,SR.handlers,POT.handlers,BRA.handlers);   // B1/B5
+Object.assign(M,SR.handlers,POT.handlers,BRA.handlers,SH.handlers,WP.handlers,GE.handlers);   // B1/B5/B3e/B4a/B4c
 Object.assign(M,GCX.handlers,AFK.handlers,TK.handlers,{4341:BX.handlers[4341],4342:BX.handlers[4342],4027:BX.handlers[4027]});   // C1/C2/C3/E1
 Object.assign(M,EVO.make({heroOf,G}).handlers);   // B2: 5200 xem trước lực chiến khi tiến hóa   // B1: ghi đè 5005 + thêm 5006, 4023/4024/4025/4028
 ['5016','5011'].forEach(k=>{const f=M[k];if(!f)return;M[k]=(r,send,host)=>{f(r,send,host);POT.applyAll();const hs=heroes.filter(h=>h.talent_list&&h.talent_list.length);if(hs.length)send(4001,{hero_list:hs});};});   // B5: đổi đội hình -> tính lại tiềm lực cùng phe/nghề
@@ -156,7 +161,7 @@ const _4024=M[4024];M[4024]=(r,send,host)=>{const id=(r.item||{}).id;return OB.i
 const _3004=M[3004];M[3004]=(r,send,host)=>{_3004(r,send,host);send(4021,bagAll());send(4341,{vip_draw_gift_list:[]});send(10003,AFK.afkInfo());};
 const _10002=M[10002];M[10002]=(r,send,host)=>{_10002(r,send,host);TK.addTaskProgress('dun_num',1);};
 // Mỗi gói tin xử lý xong thì (nếu dữ liệu có đổi) ghi save.json sau 0.4 giây
-const state=()=>({v:1,demote:G.DEMOTE,heroes:heroes.map(h=>[h.lev,h.card_id,h.lock||0]),extra:heroes.slice(BASE_N).map(h=>h.hero_id),chest:chestScore,chestReward,chestWish,del:[...del],role:role.attr_list.map(a=>[a.key,a.value]),stage,curDun,lineup,bag,bagMeta:BAG.dump(),vip:BX.dump(),afk:AFK.dump(),tasks:TK.dump(),berry:BR.dump(),orb:OB.dump(),star:SR.dump(),potential:POT.dump(),bracelet:BRA.dump()});
+const state=()=>({v:1,demote:G.DEMOTE,heroes:heroes.map(h=>[h.lev,h.card_id,h.lock||0]),extra:heroes.slice(BASE_N).map(h=>h.hero_id),chest:chestScore,chestReward,chestWish,del:[...del],role:role.attr_list.map(a=>[a.key,a.value]),stage,curDun,lineup,bag,bagMeta:BAG.dump(),vip:BX.dump(),afk:AFK.dump(),tasks:TK.dump(),soulHeart:SH.dump(),weapon:WP.dump(),godEqm:GE.dump(),berry:BR.dump(),orb:OB.dump(),star:SR.dump(),potential:POT.dump(),bracelet:BRA.dump()});
 Object.keys(M).forEach(k=>{const f=M[k];M[k]=function(){const x=f.apply(this,arguments);SAVE.touch(state);return x;};});
 SAVE.remember(state());
 ['SIGINT','SIGTERM'].forEach(sg=>process.on(sg,()=>{SAVE.flush(state);process.exit(0);}));

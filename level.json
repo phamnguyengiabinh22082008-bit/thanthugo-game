@@ -1,0 +1,6 @@
+{
+  "_ghi_chu": "B0/B2a: Cấu hình cấp pet 1->500. useConfigCost=false giữ chi phí xu đơn giản (1000*lev) để tương thích test cũ; true dùng đúng hero_upgrade_json (kẹo EXP 27 + xu 1 + đá đột phá). levCapMax=500 mở trần cấp 500 ở sao 15.",
+  "levCapMax": 500,
+  "useConfigCost": false,
+  "growthMode": "config"
+}

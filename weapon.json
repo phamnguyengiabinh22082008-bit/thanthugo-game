@@ -1,0 +1,6 @@
+{
+  "_ghi_chu": "B4a: Trang sức riêng (5120 weapon_lev_up). payCost=true trừ nguyên liệu theo hero_weapon_cost_json; startItems tặng sẵn nguyên liệu 23001.",
+  "payCost": true,
+  "giftVersion": 1,
+  "startItems": [[23001, 50000]]
+}
