@@ -5,3 +5,7 @@ web/
 node_modules/
 ui_shots/
 save.json.bak
+save.bak.*
+error.log
+unhandled.log
+*.zip

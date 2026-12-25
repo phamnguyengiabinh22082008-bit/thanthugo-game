@@ -1,0 +1,7 @@
+{
+  "_ghi_chu": "D3: Chiến đấu Nhanh (10060/10061/10063). freeDayNum = lượt nhanh miễn phí/ngày; rewardMin = số phút thưởng mỗi lần.",
+  "freeDayNum": 5,
+  "goldDayNum": 10,
+  "rewardMin": 120,
+  "goldCost": 50
+}

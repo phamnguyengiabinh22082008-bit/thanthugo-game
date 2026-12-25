@@ -1,0 +1,9 @@
+{
+  "_ghi_chu": "Đợt 5 (E6, N2-N6): Phần thưởng mặc định cho Tháp, Đạo quán/Gym, Tứ Thiên Vương, Phó bản ngày, Rừng Sương Mù, Địa lao, Hang cuối, Thí Luyện Thần Thánh.",
+  "towerSweepReward": [[1, 50000], [27, 20000], [10056, 300]],
+  "dailySweepReward": [[1, 80000], [2, 100], [10012, 500]],
+  "raceTowerSweepReward": [[1, 60000], [10143, 5], [51, 100]],
+  "gymAreaReward": [[2, 500], [10006, 3]],
+  "eliteFourReward": [[2, 800], [13002, 1]],
+  "celesticaSeason": 1
+}

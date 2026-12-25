@@ -75,11 +75,21 @@ const SHM=require('./soul_heart'),WPM=require('./weapon'),GEM=require('./god_eqm
 const SH=SHM.make({bag,heroOf,G,heroes:()=>heroes});heroes.forEach(SH.ready);{const _hp3=heroes.push.bind(heroes);heroes.push=(...a)=>{a.forEach(SH.ready);return _hp3(...a);};}if(sv&&sv.soulHeart)SH.load(sv.soulHeart);else SH.start();A4.add('soul_heart',h=>SH.battleData(h));   // B3e/B3f
 const WP=WPM.make({BAG,heroOf,G,heroes:()=>heroes});if(sv&&sv.weapon)WP.load(sv.weapon);else WP.start();   // B4a
 const GE=GEM.make({BAG,bag,heroOf,G,heroes:()=>heroes});if(sv&&sv.godEqm)GE.load(sv.godEqm);else GE.start();A4.add('god_eqm',h=>GE.battleData(h));   // B4c/B12
+const AGM=require('./adv_god'),ORM=require('./origin'),FSM=require('./fashion');
+const AG=AGM.make({BAG,heroOf,G,heroes:()=>heroes});heroes.forEach(AG.ready);{const _hp4=heroes.push.bind(heroes);heroes.push=(...a)=>{a.forEach(AG.ready);return _hp4(...a);};}if(sv&&sv.advGod)AG.load(sv.advGod);else AG.start();A4.add('adv_god',h=>AG.battleData(h));   // B7a-c
+const OR=ORM.make({heroOf,G,heroes:()=>heroes});heroes.forEach(OR.ready);if(sv&&sv.origin)OR.load(sv.origin);A4.add('origin',h=>OR.battleData(h));   // B8a-c
+const FS=FSM.make({G,heroes:()=>heroes});if(sv&&sv.fashion)FS.load(sv.fashion);   // B9/B11
+const TTM=require('./trainer_treasure'),PVEM=require('./pve'),EVM=require('./events');
+const TT=TTM.make({G,heroes:()=>heroes,role});if(sv&&sv.trainerTreasure)TT.load(sv.trainerTreasure);   // N1
+const PVE=PVEM.make({BAG,B,myTeam,lineup:()=>lineup,heroOf});if(sv&&sv.pve)PVE.load(sv.pve);   // E6/N2-N6
+const EV=EVM.make({BAG});if(sv&&sv.events)EV.load(sv.events);   // C4a/C4b/C6a/C6b
+const STM=require('./stone'),STN=STM.make({heroOf,G,heroes:()=>heroes});heroes.forEach(STN.ready);if(sv&&sv.stone)STN.load(sv.stone);   // B10
 BRA=BRAM.make({bag,role,heroOf,G,heroes:()=>heroes});if(sv&&sv.bracelet)BRA.load(sv.bracelet);else BRA.start();   // B4
 if(sv&&sv.bagMeta)BAG.load(sv.bagMeta);else BAG.start();   // A3
 BX=BXM.make({BAG,role});if(sv&&sv.vip)BX.load(sv.vip);else BX.start();   // C3
 GCX=GCM.make({BAG,role,heroes,POOL,okHero,G,chestScore,chestReward,chestWish,CHESTS,gc:GC});   // C1a/C1b
 AFK=AFKM.make({BAG,B,getStage:()=>stage,getCurDun:()=>curDun,setCurDun:d=>{curDun=d;},getLastBattle:()=>lastBattle,getVipLev:()=>BX.vipLevNow()});if(sv&&sv.afk)AFK.load(sv.afk);   // C2a/C2b
+const QKM=require('./quick_afk'),QK=QKM.make({BAG,AFK,getCurDun:()=>curDun});if(sv&&sv.quick)QK.load(sv.quick);   // D3: chiến đấu nhanh 10060/10061/10063
 TK=TKM.make({BAG});if(sv&&sv.tasks)TK.load(sv.tasks);   // E1
 
 const M={
@@ -151,19 +161,20 @@ const M={
   3005:(r,send)=>send(3005,{open_server_day:30,now_time:now(),max_lev:200}),
   3017:(r,send)=>send(3017,{result:0,lang:r.lang||'vi'}),
 };
-const bagAll=()=>{const b=BR.bagList();b.bag_list=b.bag_list.concat(OB.bagItems(),SH.bagItems());return b;};
+const bagAll=()=>{const b=BR.bagList();b.bag_list=b.bag_list.concat(OB.bagItems(),SH.bagItems(),AG.bagItems());return b;};
 Object.assign(M,BR.handlers,OB.handlers,{4021:(r,send)=>send(4021,bagAll())});
-Object.assign(M,SR.handlers,POT.handlers,BRA.handlers,SH.handlers,WP.handlers,GE.handlers);   // B1/B5/B3e/B4a/B4c
-Object.assign(M,GCX.handlers,AFK.handlers,TK.handlers,{4341:BX.handlers[4341],4342:BX.handlers[4342],4027:BX.handlers[4027]});   // C1/C2/C3/E1
+Object.assign(M,SR.handlers,POT.handlers,BRA.handlers,SH.handlers,WP.handlers,GE.handlers,AG.handlers,OR.handlers,FS.handlers,TT.handlers,PVE.handlers,EV.handlers,STN.handlers);   // B1/B5/B3e/B4a/B4c/B7/B8/B9/B10/B11/N1-N6/C4/C6
+Object.assign(M,GCX.handlers,AFK.handlers,QK.handlers,TK.handlers,{4341:BX.handlers[4341],4342:BX.handlers[4342],4027:BX.handlers[4027]});   // C1/C2/C3/D3/E1
 Object.assign(M,EVO.make({heroOf,G}).handlers);   // B2: 5200 xem trước lực chiến khi tiến hóa   // B1: ghi đè 5005 + thêm 5006, 4023/4024/4025/4028
 ['5016','5011'].forEach(k=>{const f=M[k];if(!f)return;M[k]=(r,send,host)=>{f(r,send,host);POT.applyAll();const hs=heroes.filter(h=>h.talent_list&&h.talent_list.length);if(hs.length)send(4001,{hero_list:hs});};});   // B5: đổi đội hình -> tính lại tiềm lực cùng phe/nghề
 const _4024=M[4024];M[4024]=(r,send,host)=>{const id=(r.item||{}).id;return OB.isBox(id)?OB.handlers[4024](r,send):(SR.handlers&&require('./star_tables.json').use[id])?_4024(r,send,host):BX.canUse(id)?BX.handlers[4024](r,send):_4024(r,send,host);};   // B3+C3: hộp ngọc / hộp pet / hộp item_use_json
 const _3004=M[3004];M[3004]=(r,send,host)=>{_3004(r,send,host);send(4021,bagAll());send(4341,{vip_draw_gift_list:[]});send(10003,AFK.afkInfo());};
 const _10002=M[10002];M[10002]=(r,send,host)=>{_10002(r,send,host);TK.addTaskProgress('dun_num',1);};
 // Mỗi gói tin xử lý xong thì (nếu dữ liệu có đổi) ghi save.json sau 0.4 giây
-const state=()=>({v:1,demote:G.DEMOTE,heroes:heroes.map(h=>[h.lev,h.card_id,h.lock||0]),extra:heroes.slice(BASE_N).map(h=>h.hero_id),chest:chestScore,chestReward,chestWish,del:[...del],role:role.attr_list.map(a=>[a.key,a.value]),stage,curDun,lineup,bag,bagMeta:BAG.dump(),vip:BX.dump(),afk:AFK.dump(),tasks:TK.dump(),soulHeart:SH.dump(),weapon:WP.dump(),godEqm:GE.dump(),berry:BR.dump(),orb:OB.dump(),star:SR.dump(),potential:POT.dump(),bracelet:BRA.dump()});
+const state=()=>({v:1,demote:G.DEMOTE,heroes:heroes.map(h=>[h.lev,h.card_id,h.lock||0]),extra:heroes.slice(BASE_N).map(h=>h.hero_id),chest:chestScore,chestReward,chestWish,del:[...del],role:role.attr_list.map(a=>[a.key,a.value]),stage,curDun,lineup,bag,bagMeta:BAG.dump(),vip:BX.dump(),afk:AFK.dump(),quick:QK.dump(),tasks:TK.dump(),soulHeart:SH.dump(),weapon:WP.dump(),godEqm:GE.dump(),advGod:AG.dump(),origin:OR.dump(),fashion:FS.dump(),trainerTreasure:TT.dump(),pve:PVE.dump(),events:EV.dump(),stone:STN.dump(),berry:BR.dump(),orb:OB.dump(),star:SR.dump(),potential:POT.dump(),bracelet:BRA.dump()});
 Object.keys(M).forEach(k=>{const f=M[k];M[k]=function(){const x=f.apply(this,arguments);SAVE.touch(state);return x;};});
 SAVE.remember(state());
 ['SIGINT','SIGTERM'].forEach(sg=>process.on(sg,()=>{SAVE.flush(state);process.exit(0);}));
 process.on('exit',()=>SAVE.flush(state));
+M._api={summary:()=>({stage,curDun,vipLev:BX.vipLevNow(),heroCount:live().length,gold:BAG.count(1),diamond:BAG.count(2)}),giveItems:(l)=>BAG.giveItems(l),redeemGiftcode:(c)=>TK.redeemGiftcode(c)};
 module.exports=M;

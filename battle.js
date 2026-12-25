@@ -18,6 +18,7 @@ let RNG = Math.random; const setRng = f => { RNG = f || Math.random; };
 const rnd = (a, b) => a + Math.floor(RNG() * (b - a + 1));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const FXE = FXM.make({ CFG, R: () => RNG(), clamp }), TG = TGM.make(CFG, () => RNG());
+const D2 = require('./battle_d2').make(FXE, CFG);
 
 // ----- kho hiệu ứng theo module (A4 sẽ gom): registerFx('berry', (m, camp) => camp === 1 ? [{type:'stat',stat:1,value:500}, ...] : []) -----
 const FX = {};
@@ -100,6 +101,7 @@ function strike(u, t, s, ult, vu, vt) {
   if (CFG.boostMode === 'additive') dmg *= Math.max(0.01, 1 + bo / 10000) * Math.max(CFG.reduceFloor, 1 - re / 10000);
   else dmg *= Math.max(0.01, (1 + vu.boost / 10000) * (1 + (phys ? vu.pBoost : vu.sBoost) / 10000)) * Math.max(CFG.reduceFloor, (1 - vt.red / 10000) * (1 - (phys ? vt.pRed : vt.sRed) / 10000));
   if (vt.vuln) dmg *= 1 + vt.vuln / 100;                                                          //易伤: nhận thêm % sát thương
+  const rm = D2.raceMul(u.card, t.card); if (rm.restrain) { dmg *= rm.mul; flag |= 256; }        // D1d: khắc chế hệ (Restrain = 256)
   return { dmg: Math.max(1, Math.round(dmg)), flag, crit, block: blocked };
 }
 
@@ -113,6 +115,7 @@ function simulate(mine, enemy) {
     attr_list: [{ key: 1, value: u.hpMax }, { key: 27, value: u.hp }, { key: 25, value: ANGER_MAX }, { key: 26, value: 0 }] }));
   const alive = c => U.filter(u => u.camp === c && u.hp > 0);
   U.forEach(u => { FXE.startStatuses(u); [u.sk.normal, u.sk.big].forEach(sid => SX.get(sid).effects.filter(e => e.atStart).forEach(e => FXE.add(u, { kind: 'stat', sub: 'speed', rounds: 1, max: 1, pos: true, src: u.index, skill: sid, data: { value: e.value } }, null))); });
+  D2.onStart(U);
   const bigRounds = [];
   const cnt = (k, n) => { st[k] = (st[k] || 0) + (n === undefined ? 1 : n); };
   const note = (u, sid) => { const k = sid + ':' + u.index; st.skills[sid] = (st.skills[sid] || 0) + 1; };
@@ -134,7 +137,7 @@ function simulate(mine, enemy) {
         if (h.dodge) { st.dodge++; eff.push({ index: t.index, show_stage: 2, buff_change: [], attr_change: [{ index: t.index, attr_type: 27, change_flag: h.flag, value_change: 0, value: t.hp }] }); continue; }
         if (h.crit) st.crit++; if (h.block) st.block++;
         const sh0 = FXE.shieldOf(t), real = FXE.hurt(t, h.dmg, eff, h.flag, {}); st.shieldAbs += Math.max(0, sh0 - FXE.shieldOf(t));
-        dealt += real; if (u.camp === 1) st.dmgMine += real; else st.dmgEnemy += real; if (t.hp <= 0) killed++;
+        dealt += real; if (u.camp === 1) st.dmgMine += real; else st.dmgEnemy += real; if (t.hp <= 0) { killed++; D2.onDeath(t, eff, alive(t.camp)); } else D2.onAfterHurt(u, t, eff, friends);
         const hb = st.thorns; FXE.onHit(u, t, h, eff, { counter: (d, a, c) => {          // phản kích: d đánh trả a bằng đòn thường
           const ss = skillInfo(d.sk.normal), tmp = [], hh = strike(d, a, Object.assign({}, ss, { mult: ss.mult * c.data.pct / 100 }), false); st.counter++;
           FXE.hurt(a, hh.dmg, tmp, hh.flag | CFG.flags.back, {}); counters.push({ index: [d.index], skill_id: d.sk.normal, event: tmp, relive: [], flag: 1 }); } });
@@ -206,6 +209,7 @@ function simulate(mine, enemy) {
   while (r < MAX_ROUND && alive(1).length && alive(2).length) {
     r++;
     const events = [];
+    const rStartEv = []; D2.onRoundStart(r, U, rStartEv); if (rStartEv.length) events.push({ index: [0], skill_id: 0, event: rStartEv, relive: [], flag: 0 });
     const order = U.filter(u => u.hp > 0).map(u => ({ u, k: FXE.view(u).spd + (CFG.speedJitter ? RNG() * CFG.speedJitter : 0), tie: RNG() })).sort((a, b) => b.k - a.k || a.tie - b.tie).map(x => x.u);   // tốc độ hiệu dụng (có buff/debuff tốc) cao ra đòn trước
     if (r === 1) st.order = order.map(u => u.index);
     for (const u of order) {
@@ -234,6 +238,7 @@ function simulate(mine, enemy) {
       res.events.forEach(ev => events.push(ev));
     }
     const endEv = FXE.tickEnd(U);   // dot/hot, giảm hiệp, hết hạn
+    D2.onRoundEnd(U, endEv);
     endEv.forEach(ev => ev.attr_change.forEach(c => { if (c.value_change < 0) st.dotDmg -= c.value_change; }));
     bigRounds.push({ big_round: r, replace: [], buff_event1: [], skill_event1: [], skill_event2: [], buff_event2: [],
       rounds: [{ round: 1, buff_event1: [], skill_event: events, buff_event2: endEv }] });

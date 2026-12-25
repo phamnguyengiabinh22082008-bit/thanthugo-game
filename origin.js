@@ -1,0 +1,126 @@
+// Thần Thú GO – B8a/B8b/B8c: Cộng hưởng cấp (5161/5162), Origin pet (5221-5229), dữ liệu ấn ký (B8b -> A4).
+const CFG = { strengthPctPerLev: 3, breakPctPerLev: 8, devPctPerLev: 5, skillPctPerLev: 4, marks: {} };
+try { Object.assign(CFG, require('./origin.json')); } catch (e) { console.log('origin.json lỗi:', e.message); }
+
+function make(ctx) { // ctx: { heroOf, G, heroes }
+  const { heroOf, G } = ctx;
+  const originMap = {}; // uid -> origin_hero_info
+  const shareMap = {};  // uid -> { share_type, share_pos }
+
+  const ensureOrigin = h => {
+    if (!originMap[h.uid]) originMap[h.uid] = { state: 0, dev_lev: 0, dev_chips: 0, strengthen_lev: 0, break_lev: 0, origin_lev: 0, skill_list: [], talent_list: [], origin_item_info: [], coop_herouid_list: [] };
+    h.origin_info = originMap[h.uid];
+    return h.origin_info;
+  };
+  const ready = h => {
+    if (!h) return;
+    if (originMap[h.uid]) h.origin_info = originMap[h.uid];
+    if (shareMap[h.uid]) { h.share_type = shareMap[h.uid].share_type; h.share_pos = shareMap[h.uid].share_pos; }
+  };
+
+  G.registerSource('resonance', h => {
+    const o = originMap[h.uid];
+    if (!o || !o.state) return null;
+    const pct = (o.strengthen_lev || 0) * CFG.strengthPctPerLev + (o.break_lev || 0) * CFG.breakPctPerLev + (o.dev_lev || 0) * CFG.devPctPerLev;
+    if (!pct) return null;
+    const ref = h.ref || {}, m = {};
+    [1, 2, 3, 35, 36].forEach(k => { if (ref[k]) m[k] = Math.round(ref[k] * pct / 100); });
+    return Object.keys(m).length ? m : null;
+  });
+
+  const battleData = h => {
+    if (!h) return [];
+    const out = [];
+    const mk = (CFG.marks || {})[h.hero_id];
+    if (mk) out.push(Object.assign({}, mk));
+    const o = originMap[h.uid];
+    if (o && o.state) out.push({ type: 'origin_bonus', strengthen_lev: o.strengthen_lev, break_lev: o.break_lev, dev_lev: o.dev_lev });
+    return out;
+  };
+
+  const H = {
+    5161: (r, send) => {
+      const h = heroOf(r.uid);
+      if (!h) return send(5161, { result: 3, uid: r.uid });
+      h.share_type = 1; h.share_pos = r.pos || 1;
+      shareMap[h.uid] = { share_type: h.share_type, share_pos: h.share_pos };
+      G.recalc(h);
+      send(4001, { hero_list: [h] });
+      send(5161, { result: 0, uid: h.uid });
+    },
+    5162: (r, send) => {
+      const h = heroOf(r.uid);
+      if (!h) return send(5162, { result: 3, uid: r.uid });
+      h.share_type = 0; h.share_pos = 0;
+      delete shareMap[h.uid];
+      G.recalc(h);
+      send(4001, { hero_list: [h] });
+      send(5162, { result: 0, uid: h.uid });
+    },
+    5221: (r, send) => {
+      const h = ctx.heroes().find(x => x.hero_id === r.hero_id && heroOf(x.uid));
+      if (!h) return send(5221, { result: 3, hero_id: r.hero_id, hero_uid: 0, card_id: 0 });
+      const o = ensureOrigin(h); o.state = 1; o.origin_lev = Math.max(1, o.origin_lev || 1);
+      G.recalc(h);
+      send(4001, { hero_list: [h] });
+      send(5221, { result: 0, hero_id: h.hero_id, hero_uid: h.uid, card_id: h.card_id });
+    },
+    5222: (r, send) => {
+      const h = heroOf(r.hero_uid); if (!h) return send(5222, { result: 3, hero_uid: r.hero_uid, skill_type: r.skill_type });
+      const o = ensureOrigin(h); o.state = 1;
+      let sk = o.skill_list.find(x => x.type === r.skill_type);
+      if (!sk) { sk = { type: r.skill_type, skill_lev: 0, skill_id: [] }; o.skill_list.push(sk); }
+      sk.skill_lev++;
+      send(4001, { hero_list: [h] });
+      send(5222, { result: 0, hero_uid: h.uid, skill_type: r.skill_type });
+    },
+    5223: (r, send) => {
+      const h = heroOf(r.hero_uid); if (!h) return send(5223, { result: 3, hero_uid: r.hero_uid });
+      const o = ensureOrigin(h); o.coop_herouid_list = (r.coop_herouid_list || []).slice(0, 6);
+      send(4001, { hero_list: [h] });
+      send(5223, { result: 0, hero_uid: h.uid });
+    },
+    5225: (r, send) => {
+      const h = heroOf(r.hero_uid); if (!h) return send(5225, { result: 3, hero_uid: r.hero_uid });
+      const o = ensureOrigin(h);
+      let t = o.talent_list.find(x => x.node === r.coop_node_id);
+      if (!t) { t = { node: r.coop_node_id, talent_lev: 0 }; o.talent_list.push(t); }
+      t.talent_lev++;
+      send(4001, { hero_list: [h] });
+      send(5225, { result: 0, hero_uid: h.uid });
+    },
+    5226: (r, send) => {
+      const h = heroOf(r.hero_uid); if (!h) return send(5226, { result: 3, hero_uid: r.hero_uid, dev_exp: 0 });
+      const o = ensureOrigin(h); o.dev_chips = (o.dev_chips || 0) + Math.max(1, r.item_num || 1);
+      send(4001, { hero_list: [h] });
+      send(5226, { result: 0, hero_uid: h.uid, dev_exp: o.dev_chips });
+    },
+    5227: (r, send) => {
+      const h = heroOf(r.hero_uid); if (!h) return send(5227, { result: 3, hero_uid: r.hero_uid });
+      const o = ensureOrigin(h); o.state = 1; o.dev_lev = (o.dev_lev || 0) + 1; G.recalc(h);
+      send(4001, { hero_list: [h] });
+      send(5227, { result: 0, hero_uid: h.uid });
+    },
+    5228: (r, send) => {
+      const h = heroOf(r.hero_uid); if (!h) return send(5228, { result: 3, hero_uid: r.hero_uid });
+      const o = ensureOrigin(h); o.state = 1; o.strengthen_lev = (o.strengthen_lev || 0) + 1; G.recalc(h);
+      send(4001, { hero_list: [h] });
+      send(5228, { result: 0, hero_uid: h.uid });
+    },
+    5229: (r, send) => {
+      const h = heroOf(r.hero_uid); if (!h) return send(5229, { result: 3, hero_uid: r.hero_uid });
+      const o = ensureOrigin(h); o.state = 1; o.break_lev = (o.break_lev || 0) + 1; G.recalc(h);
+      send(4001, { hero_list: [h] });
+      send(5229, { result: 0, hero_uid: h.uid });
+    },
+  };
+  const dump = () => ({ v: 1, origin: originMap, share: shareMap });
+  function load(d) {
+    if (!d) return;
+    Object.assign(originMap, d.origin || {});
+    Object.assign(shareMap, d.share || {});
+    ctx.heroes().forEach(h => { ready(h); if (h.ref && originMap[h.uid]) G.recalc(h); });
+  }
+  return { handlers: H, ready, battleData, dump, load, originMap, shareMap };
+}
+module.exports = { make, CFG };

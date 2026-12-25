@@ -1,0 +1,10 @@
+{
+  "_ghi_chu": "B7a/B7b/B7c: Thần khí cao cấp (5151/5152). startIds = thần khí tặng mẫu; mythicSkills = hiệu ứng đầu trận phẩm Thần Thoại (CHƯA XÁC MINH số gốc); comboFx = hiệu ứng kết hợp theo số đơn vị cùng loại.",
+  "giftVersion": 1,
+  "startIds": [72111, 72121, 72131, 72141],
+  "mythicSkill": { "type": "artifact_active", "round": 1, "dmg_pct": 26, "turns": 2 },
+  "comboFx": {
+    "hunter": { "need": 3, "bonus_dot_dmg_pct": 12 },
+    "guardian": { "need": 3, "counter_atk_pct": 100, "heal_of_counter_pct": 50 }
+  }
+}

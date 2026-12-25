@@ -1,0 +1,6 @@
+{
+  "_ghi_chu": "N1: Châu báu quý giá Trainer (4671-4679). statPerLev cộng cho toàn đội qua nguồn trainer_treasure (CHƯA XÁC MINH).",
+  "statPerLev": { "1": 2000, "2": 250, "3": 120, "35": 250, "36": 120 },
+  "statPerRefine": { "1": 3000, "2": 400, "35": 400 },
+  "startIds": [1, 2, 3]
+}

@@ -1,6 +1,8 @@
 // Thần Thú GO – server offline (không cần cài thêm gói nào). Chạy: node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix');
+const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin');
+const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unhandled.log');
+const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
 const WEB=path.join(__dirname,'web'),PORT=+process.env.PORT||30001;
 const INT={int8:1,uint8:1,int16:2,uint16:2,int32:4,uint32:4,int64:8,uint64:8,number:8};
 function prim(t,v){
@@ -45,6 +47,7 @@ function find(f){
 }
 try{console.log('Icon pet thiếu (đã có icon thay):',IF.report(WEB,path.join(__dirname,'thieu_hinh.txt')));}catch{}
 const srv=http.createServer((q,r)=>{
+  if(ADM.handle(q,r,H))return;
   let f=decodeURIComponent(q.url.split('?')[0]);if(f==='/')f='/index.html';
   if(f==='/log'){r.writeHead(204);return r.end();}
   let full=path.join(WEB,path.normalize(f));
@@ -86,7 +89,7 @@ srv.on('upgrade',(q,s)=>{
         const len=data.readUInt32BE(0),op=data.readUInt16BE(4),body=data.subarray(7,len);data=data.subarray(len);
         const def=P[op];if(!def)continue;let req={};try{req=dec(def.c,{b:body,i:0});}catch(e){}
         console.log('>',op,def.m,JSON.stringify(req).slice(0,120));
-        if(H[op])H[op](req,send,q.headers.host);else if(def.s)send(op,{});
+        if(H[op])H[op](req,send,q.headers.host);else{logLine(LOG_UNH,op+' '+(def.m||'')+' '+(def.d||''));if(def.s)send(op,{});}
       }
     }
   });

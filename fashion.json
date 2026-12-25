@@ -1,0 +1,5 @@
+{
+  "_ghi_chu": "B9/B11: Skin & Thú cưỡi (type 1 Hình tượng, 2 Pet đồng hành, 3 Trang phục, 4 Thú cưỡi). Mỗi sao cộng statPerStar cho toàn đội qua nguồn 'skin' (CHƯA XÁC MINH).",
+  "statPerStar": { "1": 1500, "2": 200, "3": 100, "35": 200, "36": 100 },
+  "statPerStage": { "1": 2500, "2": 350, "3": 150, "35": 350, "36": 150 }
+}

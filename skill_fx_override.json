@@ -1,3 +1,13 @@
 {
-  "_ghi_chu": "Ghi đè hiệu ứng của TỪNG skill (thay hoàn toàn kết quả đọc mô tả). Ví dụ: \"203126\": { \"target\": {\"k\":\"random\",\"n\":4}, \"effects\": [ {\"k\":\"dot\",\"dot\":\"poison\",\"stacks\":1,\"maxStack\":25,\"rounds\":10,\"maxHpPct\":2} ] }. Mã hiệu ứng xem đầu skillfx.js. Xem danh sách skill chưa đọc hết: skill_fx_report.txt"
+  "_ghi_chu": "D1e: Ghi đè hiệu ứng các skill quan trọng còn sót trong skill_fx_report.txt (số liệu đối chiếu mô tả config, phần không có công thức server gốc ghi CHƯA XÁC MINH).",
+  "203119": { "target": { "k": "all" }, "effects": [{ "k": "stat", "who": "self", "stat": "boost", "pct": 20, "rounds": 2, "max": 1, "chance": 1 }] },
+  "203129": { "target": { "k": "front" }, "effects": [{ "k": "stat", "who": "hit", "stat": "vuln", "pct": 18, "rounds": 2, "max": 1, "chance": 1 }] },
+  "203138": { "target": { "k": "random", "n": 1 }, "effects": [{ "k": "extra_true", "curTargetPct": 10 }] },
+  "203143": { "target": { "k": "all" }, "effects": [{ "k": "dot", "dot": "burn", "stacks": 1, "maxStack": 5, "rounds": 2, "atkPct": 35, "of": "spatk" }] },
+  "203146": { "target": { "k": "all" }, "effects": [{ "k": "dot", "dot": "bleed", "stacks": 1, "maxStack": 2, "rounds": 2, "atkPct": 90, "of": "spatk", "noDispel": true }] },
+  "203147": { "target": { "k": "max_atk" }, "effects": [{ "k": "stat", "who": "hit", "stat": "healRecv", "pct": -100, "rounds": 1, "max": 1, "chance": 1 }] },
+  "203156": { "target": { "k": "random", "n": 2 }, "effects": [{ "k": "stat", "who": "hit", "stat": "crit", "pct": -50, "rounds": 1, "max": 1, "chance": 0.75 }] },
+  "203162": { "target": { "k": "line" }, "effects": [{ "k": "stat", "who": "self", "stat": "boost", "pct": 30, "rounds": 1, "max": 1, "chance": 1 }] },
+  "203172": { "target": { "k": "all" }, "effects": [{ "k": "stat", "who": "hit", "stat": "vuln", "pct": 25, "rounds": 3, "max": 1, "chance": 1 }] },
+  "203173": { "target": { "k": "back" }, "effects": [{ "k": "stat", "who": "self", "stat": "ultBoost", "pct": 25, "rounds": 1, "max": 1, "chance": 1 }] }
 }
