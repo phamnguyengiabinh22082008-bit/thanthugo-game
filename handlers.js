@@ -53,7 +53,7 @@ if(sv&&sv.v===1){
   else{(sv.extra||[]).forEach(id=>{const t=tplOf(id);if(t)heroes.push(G.spawn(t,heroes.length+1,1,t.card_id));else heroes.push({uid:heroes.length+1,hero_id:id,lev:1,real_lev:1,card_id:0,attr:[]});});
     (sv.heroes||[]).forEach(([lev,card,lock],i)=>{const h=heroes[i];if(!h||!h.ref)return;h.lev=h.real_lev=lev;h.card_id=card;if(lock)h.lock=lock;G.recalc(h);});
     (sv.del||[]).forEach(u=>del.add(u));Object.assign(chestScore,sv.chest||{});Object.assign(chestReward,sv.chestReward||{});Object.assign(chestWish,sv.chestWish||{});}
-  (sv.role||[]).forEach(([k,v])=>{const a=role.attr_list.find(x=>x.key===k);if(a)a.value=v;});
+  (sv.role||[]).forEach(([k,v])=>{const a=BAG.ensureAttr(k);if(a)a.value=v;if(k===4)role.lev=v;});
   if(!process.env.TTG_STAGE&&sv.stage>0)stage=sv.stage;
   if(LIST.includes(sv.curDun))curDun=sv.curDun;
   const ln=(sv.lineup||[]).filter(l=>heroOf(l.uid));if(ln.length)lineup=ln;
