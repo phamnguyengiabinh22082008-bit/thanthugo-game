@@ -53,12 +53,17 @@ const HERO_ALIAS = {
   185: { to: 140 },                    // Flash Mew -> Mew (nguyên bản studio)
   189: { to: 168 },                    // Flash Hoopa -> Hoopa (nguyên bản studio)
   190: { to: 148 },                    // Flash Kyogre -> Kyogre (nguyên bản studio)
-  301: { to: 147, preferHigh: true },  // Origin Rayquaza (ĐÃ CÓ XƯƠNG GỐC STUDIO h30101; chỉ mượn icon chân dung Mega Rayquaza)
-  302: { to: 145, preferHigh: true },  // Origin Lugia (ĐÃ CÓ XƯƠNG GỐC STUDIO h30201; chỉ mượn icon chân dung Mega Lugia)
-  303: { to: 141, preferHigh: true },  // Dark Mewtwo -> Mega Mewtwo gốc studio (chờ file CDN bản sau 2022-01)
-  304: { to: 173, preferHigh: true },  // Ultra Necrozma -> Solgaleo gốc studio (chờ file CDN bản sau 2022-01)
-  305: { to: 171, preferHigh: true },  // Zacian -> Xerneas gốc studio (chờ file CDN bản sau 2022-01)
-  306: { to: 159, preferHigh: true },  // Calyrex -> White Kyurem gốc studio (chờ file CDN bản sau 2022-01)
+  // 6 Pet Origin (301-306): tôn trọng bản gốc tuyệt đối!
+  // - 301 Origin Rayquaza & 302 Origin Lugia: dùng ĐÚNG avatar + xương gốc Origin (custom_assets/icon/head/pet/30101.png, 30201.png + studio h30101, h30201)
+  // - 303-306 (Dark Mewtwo, Necrozma, Zacian, Calyrex): chưa có file gốc -> để ô đen (origin_black.png), TUYỆT ĐỐI không thay bằng Pokémon khác!
+};
+const ORIGIN_HEADS = {
+  '30101': path.join(CUSTOM_DIR, 'icon', 'head', 'pet', '30101.png'),
+  '30201': path.join(CUSTOM_DIR, 'icon', 'head', 'pet', '30201.png'),
+  '30301': path.join(CUSTOM_DIR, 'icon', 'head', 'pet', 'origin_black.png'),
+  '30401': path.join(CUSTOM_DIR, 'icon', 'head', 'pet', 'origin_black.png'),
+  '30501': path.join(CUSTOM_DIR, 'icon', 'head', 'pet', 'origin_black.png'),
+  '30601': path.join(CUSTOM_DIR, 'icon', 'head', 'pet', 'origin_black.png'),
 };
 let cache = null, itemCache = null, skillCache = null;
 function load(WEB) {
@@ -158,6 +163,7 @@ function resolve(f, WEB) {
   const cui = resolveCustomUi(f);
   if (cui) return cui;
   const k = (f.match(/\/icon\/head\/pet\/(\d{5})(?:_|\.)/) || [])[1];
+  if (k && ORIGIN_HEADS[k] && fs.existsSync(ORIGIN_HEADS[k])) return { file: ORIGIN_HEADS[k] };
   if (k) { const m = load(WEB), p = pick(k, m); return p ? { file: p } : { buf: PNG }; }
   const ik = (f.match(/\/icon\/item\/(\d+)(?:_|\.)/) || [])[1];
   if (ik) { const im = loadItems(WEB), p = pickItem(ik, im); return p ? { file: p } : { buf: PNG }; }
@@ -192,6 +198,7 @@ function resolveSyncedHead(urlPath, WEB, boneMap) {
   const m = urlPath.match(/\/icon\/head\/pet\/(\d{5})(?:_[0-9a-f]+)?\.png$/);
   if (!m) return null;
   const reqHead = m[1];
+  if (ORIGIN_HEADS[reqHead] && fs.existsSync(ORIGIN_HEADS[reqHead])) return { file: ORIGIN_HEADS[reqHead] };
   const files = load(WEB);
   // TÔN TRỌNG BẢN GỐC: nếu APK 1.06 CÓ SẴN file chân dung thật của đúng Pokémon này (vd Wobbuffet 18602, Mimikyu 18702, Psyduck 18802, Zapdos 14201, Celebi 15301...) thì TUYỆT ĐỐI KHÔNG ghi đè bằng hình con khác!
   if (files[reqHead]) return null;

@@ -20,9 +20,16 @@ const AUTH_SNIPPET = `
 #ttgAuthBtn{width:100%;padding:12px;border:none;border-radius:11px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-size:15px;font-weight:800;cursor:pointer;
   box-shadow:0 6px 18px rgba(234,88,12,.38);letter-spacing:.3px}
 #ttgAuthBtn:disabled{opacity:.6;cursor:wait}
-#ttgUserBar{position:fixed;top:66px;right:8px;z-index:99990;display:none;align-items:center;gap:6px;background:rgba(15,23,42,.72);
-  border:1px solid rgba(148,163,184,.35);border-radius:999px;padding:3px 8px 3px 10px;font:600 11px/1 system-ui,sans-serif;color:#e2e8f0;backdrop-filter:blur(4px)}
-#ttgUserBar button{border:none;background:rgba(239,68,68,.85);color:#fff;border-radius:999px;padding:3px 7px;font-size:10px;font-weight:700;cursor:pointer}
+#ttgUserBar{position:fixed;top:68px;right:0;z-index:99990;display:none;align-items:center;gap:6px;background:rgba(15,23,42,.78);
+  border:1px solid rgba(148,163,184,.35);border-right:none;border-radius:18px 0 0 18px;padding:4px 8px 4px 6px;
+  font:600 11px/1 system-ui,sans-serif;color:#e2e8f0;backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.35);transition:opacity .18s}
+#ttgUserBar.collapsed{opacity:.58;padding:5px 7px 5px 8px;gap:0}
+#ttgUserBar.collapsed:hover{opacity:.95}
+#ttgUserBar.collapsed #ttgUserBody{display:none}
+#ttgUserBody{display:flex;align-items:center;gap:6px;padding-left:2px}
+#ttgUserToggle{border:none;background:rgba(56,189,248,.22);color:#e2e8f0;border-radius:999px;width:22px;height:22px;
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;cursor:pointer;padding:0;line-height:1}
+#ttgLogoutBtn{border:none;background:rgba(239,68,68,.88);color:#fff;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:700;cursor:pointer}
 </style>
 <div id="ttgAuthOverlay" style="display:none">
   <div id="ttgAuthCard">
@@ -50,7 +57,7 @@ const AUTH_SNIPPET = `
     </form>
   </div>
 </div>
-<div id="ttgUserBar"><span id="ttgUserLabel"></span><button type="button" id="ttgLogoutBtn">Đăng xuất</button></div>
+<div id="ttgUserBar" class="collapsed"><button type="button" id="ttgUserToggle" title="Tài khoản">◀</button><div id="ttgUserBody"><span id="ttgUserLabel"></span><button type="button" id="ttgLogoutBtn">Đăng xuất</button></div></div>
 <script>
 (function(){
   var _OrigWS = window.WebSocket;
@@ -79,6 +86,16 @@ const AUTH_SNIPPET = `
   var btn = document.getElementById('ttgAuthBtn');
   var bar = document.getElementById('ttgUserBar');
   var uLbl = document.getElementById('ttgUserLabel');
+  var uTog = document.getElementById('ttgUserToggle');
+  function setBarCollapsed(c){
+    bar.classList.toggle('collapsed', !!c);
+    uTog.textContent = c ? '◀' : '▶';
+    uTog.title = c ? 'Hiện tài khoản' : 'Thu gọn';
+  }
+  uTog.onclick = function(ev){ ev.stopPropagation(); setBarCollapsed(!bar.classList.contains('collapsed')); };
+  document.addEventListener('pointerdown', function(ev){
+    if (!bar.classList.contains('collapsed') && !bar.contains(ev.target)) setBarCollapsed(true);
+  }, true);
 
   function setMode(m){
     mode = m; errEl.textContent = '';

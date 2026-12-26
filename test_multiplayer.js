@@ -234,9 +234,26 @@ async function run() {
     const admDia = ((rAdm?.attr_list || []).find(a => a.key === 2) || {}).value || 0;
     const admLev = ((rAdm?.attr_list || []).find(a => a.key === 4) || {}).value || 0;
     const admHeroes = wsAdm.last(5001)?.hero_list || [];
-    t('Admin có full tài nguyên (9.99B Xu/KC, Lv.200, 96 pet Lv.200 max)', admGold >= 999999999 && admDia >= 999999999 && admLev === 200 && admHeroes.length >= 96 && admHeroes[0].lev === 200);
+    const ah0 = admHeroes[0] || {};
+    const orbTotal = (ah0.hero_orb_list || []).reduce((s, p) => s + (p.uid_list || []).filter(Boolean).length, 0);
+    t('Admin có full tài nguyên (9.99B Xu/KC, Lv.200, 96 pet Lv.500 max + full trang bị/8 ngọc/quả/soul/thần khí)',
+      admGold >= 999999999 && admDia >= 999999999 && admLev === 200 && admHeroes.length >= 96 && ah0.lev === 500 &&
+      (ah0.hero_god_item || []).length === 4 && ah0.weapon_lev === 40 && orbTotal === 8 &&
+      ah0.berry_eqm > 0 && (ah0.heart_soul_list || []).length === 6 && (ah0.hero_adv_god_list || []).length === 4 && (ah0.stone?.stone_stage || 0) === 18,
+      `lev=${ah0.lev},god=${(ah0.hero_god_item||[]).length},wp=${ah0.weapon_lev},orb=${orbTotal},br=${ah0.berry_eqm},sh=${(ah0.heart_soul_list||[]).length},ag=${(ah0.hero_adv_god_list||[]).length},st=${ah0.stone?.stone_stage}`);
     wsAdm.sock.end();
     await wait(100);
+
+    // 11. Kiểm tra Việt hóa + Icon 6 Origin (2 thật + 4 đen)
+    const langVi = JSON.parse((await reqHttp('/resource/i18n/language_vi_fb5f21c8.json')).body);
+    t('Việt hóa chỉ số & thuật ngữ chuẩn (ST Vật Lý, ST Phép, Giáp Vật Lý, Giáp Phép, Hồn Tâm)',
+      langVi['物攻'] === 'ST Vật Lý' && langVi['特攻'] === 'ST Phép' && langVi['物防'] === 'Giáp Vật Lý' && langVi['特防'] === 'Giáp Phép' && langVi['魂心'] === 'Hồn Tâm');
+    const thmJs = (await reqHttp('/js/default.thm_196f630a.js')).body;
+    t('Việt hóa nút giao diện (Thu gọn / Mở rộng)', thmJs.includes('"Thu gọn"') && thmJs.includes('"Mở rộng"'));
+    const o301 = await reqHttp('/resource/assets/icon/head/pet/30101.png');
+    const o303 = await reqHttp('/resource/assets/icon/head/pet/30301.png');
+    const blkRef = fs.readFileSync(path.join(D, 'custom_assets/icon/head/pet/origin_black.png')).toString('utf8');
+    t('6 Origin: 301/302 dùng ảnh Origin thật, 303-306 dùng ảnh đen sạch (không mượn pkm khác)', o301.status === 200 && o303.status === 200 && o303.body === blkRef && o301.body !== blkRef);
 
     const health = JSON.parse((await reqHttp('/health')).body);
     t('/health báo đúng 2 người chơi online & 3 tài khoản (gồm Admin)', health.onlinePlayers === 2 && health.registeredUsers === 3);

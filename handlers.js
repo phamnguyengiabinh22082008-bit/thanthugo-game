@@ -40,6 +40,7 @@ const PMM = require('./park_meet');
 const CIM = require('./cross_islands');
 const CEM = require('./cross_endgame');
 const STAR_TABLES = require('./star_tables.json');
+const ADMIN_KIT = require('./admin_kit');
 
 let GC = { chests: {}, scoreReward: [], vipGift: [] };
 try { GC = require('./gacha.json'); } catch (e) { console.log('gacha.json lỗi, dùng mặc định:', e.message); }
@@ -212,7 +213,16 @@ function createSession(opts = {}) {
   { const _hp = heroes.push.bind(heroes); heroes.push = (...a) => { a.forEach(OB.ready); return _hp(...a); }; }
 
   // ===== Nạp tiến trình đã lưu =====
-  const sv = SAVE.read();
+  let sv = SAVE.read();
+  let adminKitV = (sv && sv.adminKitV) || 0;
+  let adminKitUpgraded = false;
+  if (isAdmin && adminKitV < ADMIN_KIT.ADMIN_KIT_VERSION) {
+    // Nâng cấp acc Admin lên FULL MAX KIT (96 pet Lv.500/Max + full trang bị/ngọc/quả/hồn tâm/thần khí/origin/tiềm lực/tài nguyên)
+    const kit = ADMIN_KIT.buildAdminFullSave(heroes, G);
+    sv = Object.assign({}, sv || {}, kit);
+    adminKitV = ADMIN_KIT.ADMIN_KIT_VERSION;
+    adminKitUpgraded = true;
+  }
   if (sv && sv.v === 1) {
     const tplOf = id => heroes.slice(0, BASE_N).find(h => h.hero_id === id && h.ref);
     if (!isMP && (sv.demote || 0) !== G.DEMOTE) {
@@ -536,7 +546,7 @@ function createSession(opts = {}) {
   M[10002] = (r, send, host) => { _10002(r, send, host); TK.addTaskProgress('dun_num', 1); };
 
   const state = () => ({
-    v: 1, roleName: role.name, demote: G.DEMOTE,
+    v: 1, adminKitV: isAdmin ? adminKitV : undefined, roleName: role.name, demote: G.DEMOTE,
     heroes: heroes.map(h => [h.lev, h.card_id, h.lock || 0]),
     extra: heroes.slice(BASE_N).map(h => h.hero_id),
     chest: chestScore, chestReward, chestWish, del: [...del],
@@ -565,6 +575,7 @@ function createSession(opts = {}) {
     };
   });
   SAVE.remember(state());
+  if (adminKitUpgraded) SAVE.touch(state);
 
   M._flush = () => { SAVE.flush(state); if (hub) publishProfile(); };
   M._role = role;

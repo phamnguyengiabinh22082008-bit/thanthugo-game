@@ -1,0 +1,289 @@
+// Thần Thú GO – Việt hóa 100% chỉ số, giao diện, kỹ năng trong bộ nhớ (KHÔNG sửa file gốc trong web/)
+// Lưu ý thuật ngữ chuẩn: P.ATK = ST Vật Lý, S.ATK = ST Phép, P.DEF = Giáp Vật Lý, S.DEF = Giáp Phép.
+
+const EXACT_KEY_VI = {
+  '血量': 'Sinh Lực',
+  '物攻': 'ST Vật Lý',
+  '特攻': 'ST Phép',
+  '物防': 'Giáp Vật Lý',
+  '特防': 'Giáp Phép',
+  '暴击': 'Bạo Kích',
+  '暴击强度': 'ST Bạo Kích',
+  '暴抗': 'Kháng Bạo',
+  '格挡': 'Chống Đỡ',
+  '格挡强度': 'Cường Độ Đỡ',
+  '破防': 'Phá Giáp',
+  '增伤': 'Tăng ST',
+  '减伤': 'Miễn ST',
+  '物攻增伤': 'Tăng ST Vật Lý',
+  '物攻减伤': 'Giảm ST Vật Lý',
+  '特攻增伤': 'Tăng ST Phép',
+  '特攻减伤': 'Giảm ST Phép',
+  'PVP增伤': 'Tăng ST PVP',
+  'PVP减伤': 'Giảm ST PVP',
+  'BOSS增伤': 'Tăng ST BOSS',
+  'BOSS减伤': 'Giảm ST BOSS',
+  '控制增强': 'Tăng Khống Chế',
+  '控制抵抗': 'Kháng Khống Chế',
+  '魂心物攻': 'Hồn Tâm ST VL',
+  '魂心物防': 'Hồn Tâm Giáp VL',
+  '魂心特攻': 'Hồn Tâm ST Phép',
+  '魂心特防': 'Hồn Tâm Giáp Phép',
+  '起源血量': 'Origin Sinh Lực',
+  '起源物攻': 'Origin ST VL',
+  '起源物防': 'Origin Giáp VL',
+  '起源特攻': 'Origin ST Phép',
+  '起源特防': 'Origin Giáp Phép',
+  '防御': 'Phòng Thủ',
+  '攻击': 'Tấn Công',
+  '潜力开发': 'Khai Phá Tiềm Lực',
+  '魂心': 'Hồn Tâm',
+  '神佑': 'Chúc Phúc',
+  '公会': 'Bang Hội',
+  '公 会': 'Bang Hội',
+  '起源宠物': 'Thú Origin',
+  '服': 'Máy Chủ',
+  '当前服务器': 'Máy Chủ Hiện Tại',
+  '所在服：': 'Máy Chủ:',
+  '待出发~': 'Chờ xuất phát~',
+  '公园事件': 'Sự Kiện Công Viên',
+  '打开后可获得2级橙色幸运宝珠1个': 'Mở nhận được 1 Ngọc May Mắn Lv.2 (Cam)',
+  '起源宠物饮用后可以获得起源能力强化，提升属性！': 'Thú Origin dùng xong sẽ cường hóa năng lực Origin, tăng thuộc tính!',
+  '一暴走绵羊一': '— Cừu Cuồng Bạo —',
+  '10%控制抵抗': 'Kháng Khống Chế 10%',
+};
+
+// Danh sách thay thế cụm từ (từ dài -> ngắn để tránh cắt nhầm cụm dài)
+const PHRASE_RULES = [
+  [/Soul Heart P\.ATK/gi, 'Hồn Tâm ST Vật Lý'],
+  [/Soul Heart P\.DEF/gi, 'Hồn Tâm Giáp Vật Lý'],
+  [/Soul Heart S\.ATK/gi, 'Hồn Tâm ST Phép'],
+  [/Soul Heart S\.DEF/gi, 'Hồn Tâm Giáp Phép'],
+  [/Origin P\.ATK/gi, 'Origin ST Vật Lý'],
+  [/Origin P\.DEF/gi, 'Origin Giáp Vật Lý'],
+  [/Origin S\.ATK/gi, 'Origin ST Phép'],
+  [/Origin S\.DEF/gi, 'Origin Giáp Phép'],
+  [/P\.ATK DMG BST/gi, 'Tăng ST Vật Lý'],
+  [/P\.ATK DMG Boost/gi, 'Tăng ST Vật Lý'],
+  [/P\.ATK DMG RDCT/gi, 'Giảm ST Vật Lý'],
+  [/S\.ATK DMG Boost/gi, 'Tăng ST Phép'],
+  [/S\.ATK DMG BST/gi, 'Tăng ST Phép'],
+  [/S\.ATK DMG RDCT/gi, 'Giảm ST Phép'],
+  [/PVP DMG Boost/gi, 'Tăng ST PVP'],
+  [/PVP DMG RDCT/gi, 'Giảm ST PVP'],
+  [/BOSS DMG Boost/gi, 'Tăng ST BOSS'],
+  [/BOSS DMG RDCT/gi, 'Giảm ST BOSS'],
+  [/DMG Boost Crit/gi, 'Tăng ST Bạo Kích'],
+  [/P\.ATK DMG/gi, 'ST Vật Lý'],
+  [/S\.ATK DMG/gi, 'ST Phép'],
+  [/DMG Boost/gi, 'Tăng Sát Thương'],
+  [/DMG RDCT/gi, 'Miễn Sát Thương'],
+  [/Crit Chance/gi, 'Tỷ Lệ Bạo Kích'],
+  [/Crit Rate/gi, 'Tỷ Lệ Bạo Kích'],
+  [/Crit INT/gi, 'ST Bạo Kích'],
+  [/Crit Res/gi, 'Kháng Bạo'],
+  [/Block Res/gi, 'Phá Chống Đỡ'],
+  [/Control Boost/gi, 'Tăng Khống Chế'],
+  [/Control Res/gi, 'Kháng Khống Chế'],
+  [/Kiểm soát Res/gi, 'Kháng Khống Chế'],
+  [/Gods Trials?/gi, 'Thí Luyện Thần'],
+  [/Guard Break/gi, 'Phá Giáp'],
+  [/Block INT/gi, 'Cường Độ Đỡ'],
+  [/Potential Cultivation/gi, 'Khai Phá Tiềm Lực'],
+  [/Soul Heart/gi, 'Hồn Tâm'],
+  [/Skill Cơ Bản/g, 'Kỹ Năng Thường'],
+  [/Skill Nộ/g, 'Tuyệt Kỹ'],
+  [/ATK Thường/g, 'Đánh Thường'],
+  [/Upgrade rear row/gi, 'Tăng hàng sau'],
+  [/Fold Up/gi, 'Thu gọn'],
+  [/Drop Down/gi, 'Mở rộng'],
+  [/P\.ATK/g, 'ST Vật Lý'],
+  [/S\.ATK/g, 'ST Phép'],
+  [/P\.DEF/g, 'Giáp Vật Lý'],
+  [/S\.DEF/g, 'Giáp Phép'],
+  [/\bCrit\b/g, 'Bạo Kích'],
+  [/\bBlock\b/g, 'Chống Đỡ'],
+  [/\bDMG\b/g, 'Sát Thương'],
+  [/Miễn Sát Thương\s+RDCT/gi, 'Miễn Sát Thương'],
+  [/\bRDCT\b/gi, 'Giảm ST'],
+  [/\bBoost\b/g, 'Tăng'],
+  [/\bHP\b/g, 'Sinh Lực'],
+  [/\[ATK\]/g, '[Công]'],
+  [/\[DEF\]/g, '[Thủ]'],
+  [/\[Skill\]/gi, '[Kỹ Năng]'],
+  [/\bATK\b/g, 'Công'],
+  [/\bDEF\b/g, 'Thủ'],
+  [/\bCD\b/g, 'Hồi Chiêu'],
+  [/\bSkills?\b/gi, 'Kỹ Năng'],
+  [/\bGuild\b/g, 'Bang Hội'],
+  [/\bBless\b/g, 'Chúc Phúc'],
+  [/\bBerry\b/g, 'Trái Cây'],
+  [/\bServer\b/g, 'Máy Chủ'],
+  [/\bdebuff\b/gi, 'hiệu ứng xấu'],
+  [/\bbuff\b/gi, 'hiệu ứng lợi'],
+  [/\bReset\b/g, 'Làm mới'],
+  [/\bSend\b/g, 'Gửi'],
+  [/Guaranteed to summon/gi, 'Chắc chắn triệu hồi'],
+  [/积分/g, ' điểm'],
+  [/\bSkip\b/g, 'Bỏ qua'],
+  [/待出发~/g, 'Chờ xuất phát~'],
+  [/公园事件/g, 'Sự Kiện Công Viên'],
+];
+
+function translateText(str) {
+  if (typeof str !== 'string' || !str) return str;
+  // Bỏ qua chuỗi là đường dẫn ảnh/resource/mã kỹ thuật thuần không khoảng trắng
+  if (/^[a-z0-9_./-]+$/i.test(str) && !/^(HP|Crit|Block|DMG|ATK|DEF|Guild|Bless|Send|Server|Berry|Skills?|Reset|P\.ATK|S\.ATK|P\.DEF|S\.DEF)$/i.test(str)) {
+    return str;
+  }
+  // Bảo vệ thẻ HTML (<font color='...'>) và chuỗi định dạng (%s, %d)
+  const slots = [];
+  let s = str.replace(/<[^>]+>/g, m => {
+    const idx = slots.push(m) - 1;
+    return `\uE000${idx}\uE001`;
+  });
+  for (const [re, rep] of PHRASE_RULES) {
+    s = s.replace(re, rep);
+  }
+  if (slots.length) {
+    s = s.replace(/\uE000(\d+)\uE001/g, (_, i) => slots[+i]);
+  }
+  return s;
+}
+
+let cachedLangBuf = null;
+function patchLangVi(rawBuf) {
+  if (cachedLangBuf) return cachedLangBuf;
+  try {
+    const obj = JSON.parse(String(rawBuf));
+    for (const k of Object.keys(obj)) {
+      if (EXACT_KEY_VI[k]) {
+        obj[k] = EXACT_KEY_VI[k];
+      } else if (typeof obj[k] === 'string') {
+        obj[k] = translateText(obj[k]);
+      }
+    }
+    return cachedLangBuf = Buffer.from(JSON.stringify(obj), 'utf8');
+  } catch (e) {
+    console.log('[ViPatch] Lỗi xử lý language_vi:', e.message);
+    return rawBuf;
+  }
+}
+
+const THM_TEXT_MAP = {
+  'Fold Up': 'Thu gọn',
+  'Drop Down': 'Mở rộng',
+  'Send': 'Gửi',
+  'Guild': 'Bang Hội',
+  'Guild name': 'Tên Bang Hội',
+  'Bless': 'Chúc Phúc',
+  'Soul Heart': 'Hồn Tâm',
+  'Potential Cultivation': 'Khai Phá Tiềm Lực',
+  'Origin Pet': 'Thú Origin',
+  'Pet Origin': 'Thú Origin',
+  'skills': 'Kỹ năng',
+  'Skills': 'Kỹ năng',
+  'Skill': 'Kỹ năng',
+  'HP': 'Sinh Lực',
+  'P.ATK': 'ST Vật Lý',
+  'S.ATK': 'ST Phép',
+  'P.DEF': 'Giáp Vật Lý',
+  'S.DEF': 'Giáp Phép',
+  'Crit': 'Bạo Kích',
+  'Crit INT': 'ST Bạo Kích',
+  'Crit Res': 'Kháng Bạo',
+  'Guard Break': 'Phá Giáp',
+  'Block': 'Chống Đỡ',
+  'Block INT': 'Cường Độ Đỡ',
+  'DMG Boost': 'Tăng ST',
+  'DMG RDCT': 'Miễn ST',
+  'Cancel': 'Hủy',
+  'Confirm': 'Xác nhận',
+  'Agree': 'Đồng ý',
+  'Decline': 'Từ chối',
+  'Apply': 'Đăng ký',
+  'Abandon': 'Từ bỏ',
+  'Appoint': 'Bổ nhiệm',
+  'Challenge': 'Khiêu chiến',
+  'Combat': 'Chiến đấu',
+  'Details': 'Chi tiết',
+  'Delete': 'Xóa',
+  'Depart': 'Xuất phát',
+  'Event': 'Sự kiện',
+  'Feed': 'Cho ăn',
+  'Formation': 'Đội hình',
+  'Hire': 'Thuê',
+  'Home': 'Trang chủ',
+  'Impeach': 'Bãi nhiệm',
+  'Inspire': 'Cổ vũ',
+  'Level Up': 'Tăng cấp',
+  'Prediction': 'Dự đoán',
+  'Rank Rewards': 'Quà Hạng',
+  'Register': 'Đăng ký',
+  'Resonance': 'Cộng hưởng',
+  'Result': 'Kết quả',
+  'Select Server': 'Chọn Máy Chủ',
+  'Choose a Server': 'Chọn Máy Chủ',
+  'Social': 'Cộng đồng',
+  'Swap': 'Đổi',
+  'Time': 'Thời gian',
+  'Tips': 'Mẹo',
+  'Tour': 'Du ngoạn',
+  'Account': 'Tài khoản',
+  'Credits': 'Tích điểm',
+  'Language Settings': 'Cài đặt ngôn ngữ',
+  'Player Level :': 'Cấp độ:',
+  'Player Name :': 'Tên:',
+  'My Ranking :': 'Hạng của tôi:',
+  'My Credits :': 'Điểm của tôi:',
+  'Total Sign-in :': 'Tổng điểm danh:',
+  'On': 'Bật',
+  'Off': 'Tắt',
+  'Skip': 'Bỏ qua',
+  '待出发~': 'Chờ xuất phát~',
+  '公园事件': 'Sự Kiện Công Viên',
+  'Get VIP 5 after loading': 'Đang vào Thần Thú GO...',
+  'initializing': 'Đang khởi tạo...',
+};
+
+let cachedThmBuf = null;
+function patchThemeJs(rawBuf) {
+  if (cachedThmBuf) return cachedThmBuf;
+  try {
+    let s = String(rawBuf);
+    // Thay an toàn thuộc tính văn bản hiển thị (t.text="...", t.label="...", new eui.SetProperty(...,"text","..."))
+    s = s.replace(/(\.(?:text|label)\s*=\s*")([^"\\]{1,60})(")/g, (m, a, txt, b) => {
+      return THM_TEXT_MAP[txt] ? (a + THM_TEXT_MAP[txt] + b) : m;
+    });
+    s = s.replace(/(SetProperty\([^,]+,"(?:text|label)",")([^"\\]{1,60})(")/g, (m, a, txt, b) => {
+      return THM_TEXT_MAP[txt] ? (a + THM_TEXT_MAP[txt] + b) : m;
+    });
+    return cachedThmBuf = Buffer.from(s, 'utf8');
+  } catch (e) {
+    console.log('[ViPatch] Lỗi xử lý default.thm:', e.message);
+    return rawBuf;
+  }
+}
+
+let cachedLoadingBuf = null;
+function patchLoadingJs(rawBuf) {
+  if (cachedLoadingBuf) return cachedLoadingBuf;
+  try {
+    let s = String(rawBuf)
+      .replace(/setLabelTips\("initializing"\)/g, 'setLabelTips("Đang khởi tạo...")')
+      .replace(/setLabelTips\("enter the game"\)/g, 'setLabelTips("Đang vào game...")')
+      .replace(/setLabelTips\("loading "\+/g, 'setLabelTips("Đang tải "+');
+    return cachedLoadingBuf = Buffer.from(s, 'utf8');
+  } catch {
+    return rawBuf;
+  }
+}
+
+function patchIndexText(html) {
+  return String(html)
+    .replace('If you couldn\'t enter the game', 'Nếu không vào được game, ')
+    .replace('please click here to reload', 'bấm vào đây để tải lại')
+    .replace('It will take a long time for the first time,please be patient^_^', 'Lần đầu tải tài nguyên hơi lâu một chút, vui lòng chờ nhé ^_^');
+}
+
+module.exports = { patchLangVi, patchThemeJs, patchLoadingJs, patchIndexText, translateText, EXACT_KEY_VI };

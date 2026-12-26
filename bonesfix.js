@@ -7,6 +7,7 @@ const CFG = { enabled: true, placeholder: 'race', manual: {} };
 try { Object.assign(CFG, require('./bones.json')); } catch (e) { console.log('bones.json lỗi, dùng mặc định:', e.message); }
 if (process.env.TTG_NOBONESFIX === '1') CFG.enabled = false;
 const STUDIO_HERO_BONES = path.join(__dirname, 'studio_assets', 'resource', 'assets', 'bones', 'hero');
+const CUSTOM_HERO_BONES = path.join(__dirname, 'custom_assets', 'bones', 'hero');
 const STUDIO_EFFECT_BONES = path.join(__dirname, 'studio_assets', 'resource', 'assets', 'bones', 'effect');
 // Bộ hiệu ứng bị hỏng PNG hoặc thiếu file trên ổ đĩa (hh4007 = tia sét Zapdos bị cụt dữ liệu ở cả APK 1.06 lẫn CDN gốc -> ánh xạ riêng sang tia sét vàng hh1001)
 const BROKEN_EFFECTS = new Set(['hh4007', 'm0056', 'm102', 'm116']);
@@ -67,6 +68,7 @@ function scan(WEB) {
   const have = new Set();
   ['assets_vi', 'assets'].forEach(r => { try { fs.readdirSync(path.join(WEB, 'resource', r, 'bones', 'hero')).forEach(f => { const m = /^(h\d+)_ske_/.test(f) && f.match(/^(h\d+)_ske_/); if (m) have.add(m[1]); }); } catch {} });
   try { fs.readdirSync(STUDIO_HERO_BONES).forEach(f => { const m = f.match(/^(h\d+)_ske\./); if (m) have.add(m[1]); }); } catch {}
+  try { fs.readdirSync(CUSTOM_HERO_BONES).forEach(f => { const m = f.match(/^(h\d+)_ske\./); if (m) have.add(m[1]); }); } catch {}
   return have;
 }
 function scanEffects(WEB) {
@@ -184,6 +186,10 @@ function build(have) {
     if (!ok.length) report.khongCoHinh.push(+h); else if (ok.length < l.length) report.petMuonHinh.push(+h);
   });
   Object.assign(map, CFG.manual || {});
+  // 4 Pet Origin chưa có file gốc (303-306): dùng bóng đen sạch h30000, TUYỆT ĐỐI không thay bằng model Pokémon khác!
+  if (have.has('h30000')) {
+    ['h30301', 'h30401', 'h30501', 'h30601'].forEach(code => { if (!have.has(code)) map[code] = 'h30000'; });
+  }
   return { map, report };
 }
 const ANCHOR = 'r.prototype.loadRes=function(t,i,n){var a=this;if(t==this._res&&t&&this._bonesFlag==o||this.clean()';

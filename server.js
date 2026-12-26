@@ -1,6 +1,6 @@
 // Thần Thú GO – server offline (không cần cài thêm gói nào). Chạy: node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store');
+const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch');
 const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unhandled.log');
 const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
 const WEB=path.join(__dirname,'web'),STUDIO=path.join(__dirname,'studio_assets','resource','assets'),PORT=+process.env.PORT||30001,HOST=process.env.HOST||'0.0.0.0';
@@ -40,9 +40,15 @@ function frame(d){const n=d.length;let h;if(n<126)h=Buffer.from([0x82,n]);else i
 const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg'};
 // Tìm ảnh theo tên gốc (bỏ mã băm) trong web/, nếu thiếu thì lấy từ 4.718 file gốc nhà phát hành trong studio_assets/
 const bare=p=>path.basename(p).replace(/_[0-9a-f]{6,10}(?=\.\w+$)/,'');
+const CUSTOM=path.join(__dirname,'custom_assets');
 function findStudio(f){
   const rel=path.posix.normalize(f.replace(/\\/g,'/')).replace(/^.*?resource\/assets(?:_[a-z]+)?\/(test\/)?/,'');
-  const p=path.join(STUDIO,path.dirname(rel),bare(rel));
+  const name=bare(rel);
+  // Ưu tiên custom_assets (vd bóng đen h30000 cho 4 Origin chưa có file gốc)
+  const cp=path.join(CUSTOM,path.dirname(rel),name);
+  if(fs.existsSync(cp))return cp;
+  if(/\.dbbin$/i.test(name)){const cj=path.join(CUSTOM,path.dirname(rel),name.replace(/\.dbbin$/i,'.json'));if(fs.existsSync(cj))return cj;}
+  const p=path.join(STUDIO,path.dirname(rel),name);
   return fs.existsSync(p)?p:null;
 }
 function find(f){
@@ -95,18 +101,22 @@ const srv=http.createServer((q,r)=>{
     if(!e&&/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const r=CP(d);d=r.d;if(!srv.logged){srv.logged=1;console.log('Vá client (bỏ hiệu ứng thiếu file):',r.n+'/'+r.total);}}
     if(!e&&/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const b=BF.patch(d,WEB);d=b.d;if(!srv.bf){srv.bf=1;console.log('Vá hình pet thiếu (bonesfix):',b.n+'/1',b.info);}}
     if(!e&&/\/js\/assetsmanager\.min/.test(f)&&!process.env.TTG_NOPATCH)d=String(d).replace(/(\.call\(o,null,[ir]\)),Promise\.reject\(null\)/g,'$1,Promise.resolve(null)');
+    if(!e&&/\/i18n\/language_vi_.*\.json$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchLangVi(d);
+    if(!e&&/\/js\/default\.thm_.*\.js$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchThemeJs(d);
+    if(!e&&/\/js\/loading\.min_.*\.js$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchLoadingJs(d);
     if(e){if(/\.mp3$/.test(f)){r.writeHead(204);return r.end();}if(/\/font\/number_vip_[^/]+\.fnt$/.test(f)){const vf=path.join(WEB,'resource','assets','font','vip_charge_2b987c26.fnt');if(fs.existsSync(vf))return fs.readFile(vf,(e2,d2)=>{r.writeHead(200,{'content-type':'application/json'});r.end(d2||'');});}const ic=IF.resolve(f,WEB);if(ic){if(ic.file)return fs.readFile(ic.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});r.writeHead(200,{'content-type':'image/png'});return r.end(ic.buf);}console.log('404',f);r.writeHead(404);return r.end();}
     if(f==='/index.html'){
       d=String(d)
         .replace(/window\.SERVER_CONFIG\s*=\s*\[[^\]]*\]/,'window.SERVER_CONFIG=[location.host,location.host,location.host]')
         .replace('window.isTest = true','window.isTest = false')
         .replace(/window\.(logURL|errorURL) = '[^']*'/g,"window.$1 = '/log'");
+      d=VI.patchIndexText(d);
       if(process.env.TTG_NOAUTH!=='1')d=AUTH_UI.injectIntoIndexHtml(d);
     }
-    const isStaticAsset=/^\/resource\//.test(f)&&/\.(png|jpg|jpeg|mp3|fnt|json|webp)$/i.test(f);
+    const isStaticAsset=/^\/resource\//.test(f)&&!/\/i18n\/language_vi_/i.test(f)&&/\.(png|jpg|jpeg|mp3|fnt|json|webp)$/i.test(f);
     const hdr={'content-type':MIME[path.extname(full)]||'application/octet-stream'};
     if(isStaticAsset)hdr['cache-control']='public, max-age=86400';
-    else if(f==='/index.html'||/\/js\/main\.min/.test(f))hdr['cache-control']='no-store';
+    else if(f==='/index.html'||/\/js\/(main\.min|default\.thm|loading\.min)/.test(f)||/\/i18n\/language_vi_/i.test(f))hdr['cache-control']='no-store';
     r.writeHead(200,hdr);r.end(d);
   });
 });
