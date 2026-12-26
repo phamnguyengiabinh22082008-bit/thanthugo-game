@@ -53,13 +53,15 @@ const STARTER_IDS = [124, 125, 126, 137, 132, 133]; // 6 pet mặc định đầ
 
 function createSession(opts = {}) {
   const isMP = !!opts.isMultiplayer;
+  const isAdmin = !!opts.isAdmin;
+  const isFreshMP = isMP && !isAdmin; // Tài khoản người chơi thường: Lv.1, 96 pet Lv.1 bậc gốc, ải 1-1; riêng Admin full tài nguyên như bản test!
   const SAVE = opts.saveAdapter || SAVE_DEF;
   const hub = opts.hub || null;
   const G = isMP ? GM.createInstance() : GM;
   const A4 = isMP ? A4M.createInstance() : A4M;
 
   const info = { server_id: 1, server_name: isMP ? 'S1 Thần Thú Online' : 'Offline', name: isMP ? 'S1 Thần Thú Online' : 'Offline', status: 1 };
-  const role = isMP ? {
+  const role = isFreshMP ? {
     role_id: opts.roleId || 10001,
     role_icon: { face_id: 1, frame_id: 0 },
     name: opts.username || ('HLV_' + (opts.roleId || 10001)),
@@ -76,28 +78,34 @@ function createSession(opts = {}) {
     ],
     token_list: [],
   } : {
-    role_id: 1,
+    role_id: isAdmin ? (opts.roleId || 9999) : 1,
     role_icon: { face_id: 1, frame_id: 0 },
-    name: 'Binh',
+    name: isAdmin ? 'Admin Binh' : 'Binh',
     srv_id: 1,
-    power: 9999999,
-    vip_lev: 15,
-    lev: 100,
-    attr_list: [{ key: 1, value: 999999999 }, { key: 2, value: 999999999 }, { key: 4, value: 100 }, { key: 5, value: 0 }],
+    power: 99999999,
+    vip_lev: 20,
+    lev: isAdmin ? 200 : 100,
+    attr_list: [
+      { key: 1, value: isAdmin ? 9999999999 : 999999999 },
+      { key: 2, value: isAdmin ? 9999999999 : 999999999 },
+      { key: 4, value: isAdmin ? 200 : 100 },
+      { key: 5, value: 0 },
+      { key: 6, value: isAdmin ? 9999999 : 202500 },
+    ],
     token_list: [],
   };
 
-  // Nạp toàn bộ 96 loài Pokémon (1 con mỗi loài). Tài khoản mới Online: Lv.1 + thẻ sao gốc thấp nhất để tự cày nâng dần!
+  // Nạp toàn bộ 96 loài Pokémon (1 con mỗi loài). Tài khoản thường Online: Lv.1 + thẻ sao gốc thấp nhất; Admin: full như bản test!
   const heroes = HEROES_RAW.map(([id, card, attr], i) => ({
     uid: i + 1,
     hero_id: id,
-    lev: isMP ? 1 : 100,
-    real_lev: isMP ? 1 : 100,
+    lev: isFreshMP ? 1 : (isAdmin ? 200 : 100),
+    real_lev: isFreshMP ? 1 : (isAdmin ? 200 : 100),
     card_id: card,
     attr: attr.map(a => ({ key: a.key, value: a.value })),
   }));
 
-  EVO.install(G, role, { keepRoleLev: isMP });
+  EVO.install(G, role, { keepRoleLev: isFreshMP });
   LV.install(G, EVO);
 
   let lastBattle = { id: 0, dun: 0, win: false };
@@ -107,7 +115,7 @@ function createSession(opts = {}) {
 
   heroes.forEach(h => {
     G.init(h);
-    if (isMP) {
+    if (isFreshMP) {
       // Hạ về thẻ thấp nhất trong chuỗi tiến hóa (5★ E1 / bậc gốc) + Lv.1 để người chơi tự cày & nâng sao/tiến hóa dần
       const ch = G.chainOf(h);
       if (ch.length) h.card_id = ch[0];
@@ -117,7 +125,7 @@ function createSession(opts = {}) {
   });
 
   let lineup;
-  if (isMP) {
+  if (isFreshMP) {
     const picked = [];
     STARTER_IDS.forEach(hid => {
       const hit = heroes.find(h => h.hero_id === hid && h.attr.length);
@@ -234,7 +242,17 @@ function createSession(opts = {}) {
     if (sv.berry) BR.load(sv.berry);
     if (sv.orb) OB.load(sv.orb);
     if (!isMP) console.log('Đã nạp save.json: ải', stage, '| xu', role.attr_list[0].value, '| pet đã mất', del.size);
-  } else if (isMP) {
+  } else if (isAdmin) {
+    // Tài khoản Admin full tài nguyên như bản test (tất cả tiền tệ, đá đột phá, vé gacha, nguyên liệu nâng sao/ngọc/quả/thần khí/cửa hàng)
+    Object.assign(bag, {
+      27: 999999999, 20601: 9999999, 29: 9999999, 16: 999999, 19: 999999, 43: 99999, 51: 999999,
+      90: 999999, 92: 9999, 93: 99999, 94: 999999,
+      10006: 9999, 10007: 9999, 10012: 999999, 10019: 9999, 10020: 9999, 10021: 9999, 10022: 9999,
+      10055: 9999, 10056: 999999, 10057: 999, 10068: 999, 10103: 99999,
+      10143: 99999, 10144: 99999, 10145: 99999, 10146: 99999, 10147: 99999,
+      10153: 999, 13001: 999, 13002: 999,
+    });
+  } else if (isFreshMP) {
     // Quà tân thủ vừa đủ để tự nâng pet, gacha kiếm phôi, vượt ải từ 1-1
     bag[27] = 200000;    // Kẹo EXP Pet
     bag[20601] = 2000;   // Đá Đột Phá
@@ -244,15 +262,15 @@ function createSession(opts = {}) {
     bag[29] = 1000;      // Điểm phiêu lưu
   }
 
-  if (!(sv && sv.v === 1 && sv.orb)) { if (!isMP) OB.start(); }
-  if (!(sv && sv.v === 1 && sv.berry)) { if (!isMP) BR.start(); }
+  if (!(sv && sv.v === 1 && sv.orb)) { if (!isFreshMP) OB.start(); }
+  if (!(sv && sv.v === 1 && sv.berry)) { if (!isFreshMP) BR.start(); }
   const SR = SRM.make({ bag, role, heroOf, del, heroes, BASE_N, POOL, G, giveItems, lineup: () => lineup, setLineup: l => { lineup = l; }, camp });
-  if (sv && sv.star) SR.load(sv.star); else if (!isMP) SR.start();
+  if (sv && sv.star) SR.load(sv.star); else if (!isFreshMP) SR.start();
   SR.applyAll();
   POT = POTM.make({ bag, role, heroOf, G, heroes: () => heroes, lineup: () => lineup, starOf: h => SR.starOf(h) });
   heroes.forEach(POT.ready);
   { const _hp2 = heroes.push.bind(heroes); heroes.push = (...a) => { a.forEach(POT.ready); return _hp2(...a); }; }
-  if (sv && sv.potential) POT.load(sv.potential); else if (!isMP) POT.start();
+  if (sv && sv.potential) POT.load(sv.potential); else if (!isFreshMP) POT.start();
 
   A4.add('berry', h => BR.battleData(h));
   A4.add('orb', h => OB.battleData(h));
@@ -262,20 +280,20 @@ function createSession(opts = {}) {
   const SH = SHM.make({ bag, heroOf, G, heroes: () => heroes });
   heroes.forEach(SH.ready);
   { const _hp3 = heroes.push.bind(heroes); heroes.push = (...a) => { a.forEach(SH.ready); return _hp3(...a); }; }
-  if (sv && sv.soulHeart) SH.load(sv.soulHeart); else if (!isMP) SH.start();
+  if (sv && sv.soulHeart) SH.load(sv.soulHeart); else if (!isFreshMP) SH.start();
   A4.add('soul_heart', h => SH.battleData(h));
 
   const WP = WPM.make({ BAG, heroOf, G, heroes: () => heroes });
-  if (sv && sv.weapon) WP.load(sv.weapon); else if (!isMP) WP.start();
+  if (sv && sv.weapon) WP.load(sv.weapon); else if (!isFreshMP) WP.start();
 
   const GE = GEM.make({ BAG, bag, heroOf, G, heroes: () => heroes });
-  if (sv && sv.godEqm) GE.load(sv.godEqm); else if (!isMP) GE.start();
+  if (sv && sv.godEqm) GE.load(sv.godEqm); else if (!isFreshMP) GE.start();
   A4.add('god_eqm', h => GE.battleData(h));
 
   const AG = AGM.make({ BAG, heroOf, G, heroes: () => heroes });
   heroes.forEach(AG.ready);
   { const _hp4 = heroes.push.bind(heroes); heroes.push = (...a) => { a.forEach(AG.ready); return _hp4(...a); }; }
-  if (sv && sv.advGod) AG.load(sv.advGod); else if (!isMP) AG.start();
+  if (sv && sv.advGod) AG.load(sv.advGod); else if (!isFreshMP) AG.start();
   A4.add('adv_god', h => AG.battleData(h));
 
   const OR = ORM.make({ heroOf, G, heroes: () => heroes });
@@ -298,10 +316,10 @@ function createSession(opts = {}) {
   heroes.forEach(STN.ready);
   if (sv && sv.stone) STN.load(sv.stone);
   BRA = BRAM.make({ bag, role, heroOf, G, heroes: () => heroes });
-  if (sv && sv.bracelet) BRA.load(sv.bracelet); else if (!isMP) BRA.start();
-  if (sv && sv.bagMeta) BAG.load(sv.bagMeta); else if (!isMP) BAG.start();
+  if (sv && sv.bracelet) BRA.load(sv.bracelet); else if (!isFreshMP) BRA.start();
+  if (sv && sv.bagMeta) BAG.load(sv.bagMeta); else if (!isFreshMP) BAG.start();
   const BX = BXM.make({ BAG, role });
-  if (sv && sv.vip) BX.load(sv.vip); else if (!isMP) BX.start();
+  if (sv && sv.vip) BX.load(sv.vip); else if (!isFreshMP) BX.start();
   const GCX = GCM.make({ BAG, role, heroes, POOL, okHero, G, chestScore, chestReward, chestWish, CHESTS, gc: GC });
   const AFK = AFKM.make({ BAG, B, getStage: () => stage, getCurDun: () => curDun, setCurDun: d => { curDun = d; }, getLastBattle: () => lastBattle, getVipLev: () => BX.vipLevNow() });
   if (sv && sv.afk) AFK.load(sv.afk);

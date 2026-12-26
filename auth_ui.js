@@ -32,18 +32,18 @@ const AUTH_SNIPPET = `
       <button type="button" class="ttg-tab active" id="ttgTabLogin">Đăng nhập</button>
       <button type="button" class="ttg-tab" id="ttgTabReg">Đăng ký</button>
     </div>
-    <form id="ttgAuthForm" autocomplete="on">
+    <form id="ttgAuthForm" autocomplete="on" novalidate>
       <div class="ttg-fld">
         <label for="ttgUser">Tên tài khoản</label>
-        <input id="ttgUser" type="text" placeholder="3-20 ký tự (chữ, số, _)" minlength="3" maxlength="20" required autocomplete="username">
+        <input id="ttgUser" type="text" placeholder="3-20 ký tự (chữ, số, _)" maxlength="32" autocomplete="username">
       </div>
       <div class="ttg-fld">
         <label for="ttgPass">Mật khẩu</label>
-        <input id="ttgPass" type="password" placeholder="Nhập mật khẩu" minlength="4" maxlength="64" required autocomplete="current-password">
+        <input id="ttgPass" type="password" placeholder="Nhập mật khẩu" maxlength="64" autocomplete="current-password">
       </div>
       <div class="ttg-fld" id="ttgConfirmWrap" style="display:none">
         <label for="ttgPass2">Xác nhận mật khẩu</label>
-        <input id="ttgPass2" type="password" placeholder="Nhập lại mật khẩu" minlength="4" maxlength="64" autocomplete="new-password">
+        <input id="ttgPass2" type="password" placeholder="Nhập lại mật khẩu" maxlength="64" autocomplete="new-password">
       </div>
       <div id="ttgAuthErr"></div>
       <button type="submit" id="ttgAuthBtn">ĐĂNG NHẬP VÀO GAME</button>
@@ -116,13 +116,16 @@ const AUTH_SNIPPET = `
     ev.preventDefault();
     errEl.textContent = '';
     var username = uIn.value.trim(), password = pIn.value, confirmPassword = p2In.value;
-    if (mode === 'register' && password !== confirmPassword) {
-      errEl.textContent = 'Xác nhận mật khẩu không khớp.';
-      return;
+    var isAdmin = username.toLowerCase() === 'admin_binh22082008.';
+    if (!username || username.length < 3) { errEl.textContent = 'Vui lòng nhập tên tài khoản (từ 3 ký tự trở lên).'; return; }
+    if (mode === 'login' && !isAdmin && !password) { errEl.textContent = 'Vui lòng nhập mật khẩu.'; return; }
+    if (mode === 'register' && !isAdmin) {
+      if (password.length < 4) { errEl.textContent = 'Mật khẩu cần từ 4 ký tự trở lên.'; return; }
+      if (password !== confirmPassword) { errEl.textContent = 'Xác nhận mật khẩu không khớp.'; return; }
     }
     btn.disabled = true;
-    var endpoint = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
-    var payload = mode === 'register' ? { username: username, password: password, confirmPassword: confirmPassword } : { username: username, password: password };
+    var endpoint = (mode === 'register' && !isAdmin) ? '/api/auth/register' : '/api/auth/login';
+    var payload = endpoint === '/api/auth/register' ? { username: username, password: password, confirmPassword: confirmPassword } : { username: username, password: password };
     fetch(endpoint, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(payload) })
       .then(function(r){ return r.json(); })
       .then(function(res){

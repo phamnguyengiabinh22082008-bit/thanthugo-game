@@ -220,13 +220,26 @@ async function run() {
     const frA = await wsA.call(4411, {}, 120);
     t('Chấp nhận kết bạn: nguoiA và nguoiB thành bạn bè thật', (frA?.good_list || []).some(x => x.f_role_id === regB.role_id));
 
-    // 10. Boss Thế Giới & Điện Tinh Linh dùng chung
+    // 10. Boss Thế Giới & Điện Tinh Linh dùng chung + Tài khoản Admin không cần mật khẩu
     await wsA.call(11001, {}, 180);
     const wbB = await wsB.call(11000, {}, 150);
     t('Boss Thế Giới chung: nguoiB thấy sát thương thật của nguoiA trên BXH', (wbB?.role_rank || []).some(x => x.role_id === regA.role_id && x.score > 0));
 
+    const admLogin = JSON.parse((await reqHttp('/api/auth/login', { method: 'POST', json: { username: 'admin_Binh22082008.', password: '' } })).body);
+    t('Tài khoản Admin "admin_Binh22082008." đăng nhập không cần mật khẩu', admLogin.ok === true && admLogin.isAdmin === true && admLogin.role_id === 9999);
+    const wsAdm = await connectWs(admLogin.token);
+    await wsAdm.call(3004, {}, 700);
+    const rAdm = wsAdm.last(3004)?.role;
+    const admGold = ((rAdm?.attr_list || []).find(a => a.key === 1) || {}).value || 0;
+    const admDia = ((rAdm?.attr_list || []).find(a => a.key === 2) || {}).value || 0;
+    const admLev = ((rAdm?.attr_list || []).find(a => a.key === 4) || {}).value || 0;
+    const admHeroes = wsAdm.last(5001)?.hero_list || [];
+    t('Admin có full tài nguyên (9.99B Xu/KC, Lv.200, 96 pet Lv.200 max)', admGold >= 999999999 && admDia >= 999999999 && admLev === 200 && admHeroes.length >= 96 && admHeroes[0].lev === 200);
+    wsAdm.sock.end();
+    await wait(100);
+
     const health = JSON.parse((await reqHttp('/health')).body);
-    t('/health báo đúng 2 người chơi online & 2 tài khoản đăng ký', health.onlinePlayers === 2 && health.registeredUsers === 2);
+    t('/health báo đúng 2 người chơi online & 3 tài khoản (gồm Admin)', health.onlinePlayers === 2 && health.registeredUsers === 3);
     t('Server chạy sạch không stderr', srvErr.trim() === '', srvErr.trim());
   } finally {
     if (wsA) wsA.sock.end();

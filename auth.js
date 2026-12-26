@@ -4,6 +4,9 @@ const crypto = require('crypto');
 const STORE = require('./world_store');
 
 const FILE = 'accounts.json';
+const ADMIN_USERNAME = 'admin_Binh22082008.';
+const ADMIN_KEY = ADMIN_USERNAME.toLowerCase();
+const ADMIN_ROLE_ID = 9999;
 let db = null;
 
 function load() {
@@ -47,10 +50,36 @@ function issueToken(acc) {
   return token;
 }
 
+function isAdminUser(u) {
+  return userKey(u) === ADMIN_KEY;
+}
+function ensureAdminAccount() {
+  const data = load();
+  if (!data.users[ADMIN_KEY]) {
+    data.users[ADMIN_KEY] = {
+      role_id: ADMIN_ROLE_ID,
+      username: ADMIN_USERNAME,
+      isAdmin: true,
+      salt: '',
+      hash: '',
+      createdAt: Date.now(),
+      lastLogin: Date.now(),
+    };
+    persist();
+  } else if (!data.users[ADMIN_KEY].isAdmin) {
+    data.users[ADMIN_KEY].isAdmin = true;
+    persist();
+  }
+  return data.users[ADMIN_KEY];
+}
+
 function register(usernameRaw, password, confirmPassword) {
   const data = load();
   const username = normUser(usernameRaw);
   const key = userKey(username);
+  if (key === ADMIN_KEY) {
+    return { ok: false, msg: 'Tài khoản admin đã có sẵn — hãy chuyển sang tab Đăng nhập và nhập tên tài khoản (không cần mật khẩu).' };
+  }
   if (!username || username.length < 3 || username.length > 20) {
     return { ok: false, msg: 'Tên tài khoản cần từ 3 đến 20 ký tự.' };
   }
@@ -86,6 +115,13 @@ function register(usernameRaw, password, confirmPassword) {
 function login(usernameRaw, password) {
   const data = load();
   const key = userKey(usernameRaw);
+  if (key === ADMIN_KEY) {
+    const acc = ensureAdminAccount();
+    acc.lastLogin = Date.now();
+    const token = issueToken(acc);
+    persist();
+    return { ok: true, token, role_id: acc.role_id, username: acc.username, isAdmin: true };
+  }
   const acc = data.users[key];
   if (!acc || !verifyPass(password, acc.salt, acc.hash)) {
     return { ok: false, msg: 'Sai tên tài khoản hoặc mật khẩu.' };
@@ -93,7 +129,7 @@ function login(usernameRaw, password) {
   acc.lastLogin = Date.now();
   const token = issueToken(acc);
   persist();
-  return { ok: true, token, role_id: acc.role_id, username: acc.username };
+  return { ok: true, token, role_id: acc.role_id, username: acc.username, isAdmin: !!acc.isAdmin };
 }
 
 function verifyToken(token) {
@@ -103,7 +139,7 @@ function verifyToken(token) {
   if (!info) return null;
   const acc = data.users[info.key];
   if (!acc) return null;
-  return { role_id: acc.role_id, username: acc.username };
+  return { role_id: acc.role_id, username: acc.username, isAdmin: !!acc.isAdmin };
 }
 
 function logout(token) {

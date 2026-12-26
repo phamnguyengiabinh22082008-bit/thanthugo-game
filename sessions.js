@@ -30,6 +30,7 @@ function getSession(acc) {
   }
   const M = H.createSession({
     isMultiplayer: true,
+    isAdmin: !!acc.isAdmin,
     roleId: rid,
     username: acc.username,
     hub,
