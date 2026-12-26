@@ -20,6 +20,8 @@ services:
       - key: ADMIN_PASS
         sync: false
       # Lưu save.json vĩnh viễn lên GitHub Gist miễn phí (chống mất save khi Render khởi động lại)
+      - key: TTG_CLOUD_FORCE_PULL
+        value: "1"
       - key: TTG_GIST_ID
         sync: false
       - key: TTG_GITHUB_TOKEN
