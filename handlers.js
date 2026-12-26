@@ -79,9 +79,10 @@ const AGM=require('./adv_god'),ORM=require('./origin'),FSM=require('./fashion');
 const AG=AGM.make({BAG,heroOf,G,heroes:()=>heroes});heroes.forEach(AG.ready);{const _hp4=heroes.push.bind(heroes);heroes.push=(...a)=>{a.forEach(AG.ready);return _hp4(...a);};}if(sv&&sv.advGod)AG.load(sv.advGod);else AG.start();A4.add('adv_god',h=>AG.battleData(h));   // B7a-c
 const OR=ORM.make({heroOf,G,heroes:()=>heroes});heroes.forEach(OR.ready);if(sv&&sv.origin)OR.load(sv.origin);A4.add('origin',h=>OR.battleData(h));   // B8a-c
 const FS=FSM.make({G,heroes:()=>heroes});if(sv&&sv.fashion)FS.load(sv.fashion);   // B9/B11
-const TTM=require('./trainer_treasure'),PVEM=require('./pve'),EVM=require('./events');
+const TTM=require('./trainer_treasure'),PVEM=require('./pve'),EVM=require('./events'),SHOPM=require('./shop_auction');
 const TT=TTM.make({G,heroes:()=>heroes,role});if(sv&&sv.trainerTreasure)TT.load(sv.trainerTreasure);   // N1
-const PVE=PVEM.make({BAG,B,myTeam,lineup:()=>lineup,heroOf});if(sv&&sv.pve)PVE.load(sv.pve);   // E6/N2-N6
+let PVE=null;   // Khởi tạo sau PVP & GLD để có bot BXH & tên Clan
+const SHPA=SHOPM.make({role,BAG,OB,OBM,bag});if(sv&&sv.shopAuction)SHPA.load(sv.shopAuction);   // Cửa hàng thật (4250-4253) + Đấu giá (4281-4286)
 const EV=EVM.make({BAG});if(sv&&sv.events)EV.load(sv.events);   // C4a/C4b/C6a/C6b
 const STM=require('./stone'),STN=STM.make({heroOf,G,heroes:()=>heroes});heroes.forEach(STN.ready);if(sv&&sv.stone)STN.load(sv.stone);   // B10
 BRA=BRAM.make({bag,role,heroOf,G,heroes:()=>heroes});if(sv&&sv.bracelet)BRA.load(sv.bracelet);else BRA.start();   // B4
@@ -89,16 +90,28 @@ if(sv&&sv.bagMeta)BAG.load(sv.bagMeta);else BAG.start();   // A3
 BX=BXM.make({BAG,role});if(sv&&sv.vip)BX.load(sv.vip);else BX.start();   // C3
 GCX=GCM.make({BAG,role,heroes,POOL,okHero,G,chestScore,chestReward,chestWish,CHESTS,gc:GC});   // C1a/C1b
 AFK=AFKM.make({BAG,B,getStage:()=>stage,getCurDun:()=>curDun,setCurDun:d=>{curDun=d;},getLastBattle:()=>lastBattle,getVipLev:()=>BX.vipLevNow()});if(sv&&sv.afk)AFK.load(sv.afk);   // C2a/C2b
-const QKM=require('./quick_afk'),QK=QKM.make({BAG,AFK,getCurDun:()=>curDun});if(sv&&sv.quick)QK.load(sv.quick);   // D3: chiến đấu nhanh 10060/10061/10063
-TK=TKM.make({BAG});if(sv&&sv.tasks)TK.load(sv.tasks);   // E1
+const QKM=require('./quick_afk');TK=TKM.make({BAG});if(sv&&sv.tasks)TK.load(sv.tasks);   // E1
+const PVPM=require('./pvp_bots'),GLDM=require('./guild');let GLD=null;
+const PVP=PVPM.make({role,heroes,live,lineup:()=>lineup,heroOf,myTeam,B,BAG,G,getCurDun:()=>curDun,getGuildName:()=>GLD?GLD.myGuildName():''});if(sv&&sv.pvp)PVP.load(sv.pvp);
+GLD=GLDM.make({role,B,BAG,myTeam,PVP});if(sv&&sv.guild)GLD.load(sv.guild);
+const QK=QKM.make({role,BAG,AFK,PVP,getCurDun:()=>curDun});if(sv&&sv.quick)QK.load(sv.quick);   // D3: chiến đấu nhanh 10060-10064
+PVE=PVEM.make({role,BAG,B,myTeam,lineup:()=>lineup,heroOf,heroes:()=>heroes,PVP,getStage:()=>stage,getCurDun:()=>curDun,getGuildName:()=>GLD?GLD.myGuildName():''});if(sv&&sv.pve)PVE.load(sv.pve);   // Fix16: Full PVE Phó Bản chuẩn config
+const SPM=require('./social_profile'),RBM=require('./reborn_modes'),SUM=require('./social_util'),PMM=require('./park_meet'),CIM=require('./cross_islands'),CEM=require('./cross_endgame');
+const SP=SPM.make({role,heroes,live,heroOf,lineup:()=>lineup,BAG,G,B,PVP,TK,getCurDun:()=>curDun,getStage:()=>stage});if(sv&&sv.social)SP.load(sv.social);
+const RB=RBM.make({role,heroOf,lineup:()=>lineup,myTeam,heroes,BASE_N,POOL,BAG,G,LV,B,PVP,getGuildName:()=>GLD?GLD.myGuildName():''});if(sv&&sv.rebornModes)RB.load(sv.rebornModes);
+const SU=SUM.make({role,BAG,B,G,heroes,BASE_N,POOL,heroOf,PVP,getCurDun:()=>curDun,myTeam,lineup:()=>lineup});if(sv&&sv.socialUtil)SU.load(sv.socialUtil);
+const PM=PMM.make({role,BAG,B,myTeam,lineup:()=>lineup,heroOf,PVP});if(sv&&sv.parkMeet)PM.load(sv.parkMeet);
+const CI=CIM.make({role,BAG,B,myTeam,lineup:()=>lineup,heroOf,PVP,getGuildName:()=>GLD?GLD.myGuildName():''});if(sv&&sv.crossIslands)CI.load(sv.crossIslands);
+const CE=CEM.make({role,BAG,B,G,heroes,BASE_N,POOL,myTeam,lineup:()=>lineup,heroOf,PVP,getGuildName:()=>GLD?GLD.myGuildName():''});if(sv&&sv.crossEndgame)CE.load(sv.crossEndgame);
+SP.recalcAll();
 
 const M={
-  // Lên cấp: mỗi lần gửi = +1 cấp, tốn xu (G.levelCost), chỉ số + Lực chiến tính lại. result: 0 ok, 1 đã tối đa, 2 thiếu xu, 3 không có pet
+  // Lên cấp: mỗi lần gửi = +1 cấp (hoặc đột phá ở mốc 10/20/40/60/80/100...), trừ đúng nguyên liệu (xu + kẹo EXP 27 + đá đột phá 20601). result: 0 ok, 1 đã tối đa, 2 thiếu nguyên liệu, 3 không có pet
   5003:(r,send)=>{const x=heroOf(r.hero_uid);if(!x)return send(5003,{result:3,hero_uid:r.hero_uid});
-    const g=G.levelUp(x,role.attr_list[0].value);
+    const g=LV.levelUpOne(x,BAG,G);
     console.log('  lên cấp pet',x.hero_id,g.ok?'-> Lv.'+x.lev+' lực chiến '+x.attr.find(a=>a.key===34).value:'thất bại, mã '+g.code);
     send(5003,{result:g.code,hero_uid:r.hero_uid});
-    if(g.ok){role.attr_list[0].value-=g.cost;send(4001,Object.assign({hero_list:[x]},coinPush()));}},
+    if(g.ok){const p={hero_list:[x],attr_list:g.attrs&&g.attrs.length?g.attrs:coinPush().attr_list};if(g.items&&g.items.length)p.item_list=g.items;if(g.dels&&g.dels.length)p.del_item_list=g.dels;send(4001,p);}},
   // Tiến hóa: thẻ (card_id) nhảy sang bậc kế tiếp trong chuỗi, nguyên liệu (cost_hero_uid, không khóa) bị tiêu. result: 0 ok, 1 không tiến hóa được nữa, 3 không có pet
   5005:(r,send)=>{const x=heroOf(r.hero_uid);if(!x)return send(5005,{result:3,hero_uid:r.hero_uid});
     const g=G.evolve(x);
@@ -135,6 +148,7 @@ const M={
     if(items.length)send(4001,{item_list:items});},
   4024:(r,send)=>send(4024,{result:0,item:[]}),
   4027:(r,send)=>send(4027,{result:0}),
+  15006:(r,send)=>send(15006,{result:0,report_type:r.report_type||0,battle_id:r.battle_id,stat:B.getStat(r.battle_id)}),
   15010:(r,send)=>{const w=lastBattle.win;const coin=w?1350:0,exp=w?450:0;
     send(15010,{result:0,battle_id:r.battle_id,dun_type:1,dun_id:lastBattle.dun,item_list:w?[{uid:0,id:1,num:coin},{uid:0,id:5,num:exp}]:[],spe_list:[]});
     if(w){role.attr_list[0].value+=coin;role.attr_list[3].value+=exp;send(4001,{attr_list:role.attr_list.map(a=>({key:a.key,value:a.value}))});}},
@@ -146,6 +160,7 @@ const M={
   10003:(r,send)=>send(10003,afkInfo()),
   10004:(r,send)=>{send(10004,{result:0,dun_id:r.dun_id});},
   10002:(r,send)=>{
+    if(PVE&&PVE.handleDunBattle(r.dun_id,r.battle_type,send))return;
     if(!enemy)enemy=B.makeEnemyTeam(lineup.map(l=>heroOf(l.uid)).filter(h=>h&&h.attr.length),stage);   // thua => giữ nguyên đội cũ
     const sim=B.simulate(myTeam(),enemy);
     console.log('  trận ải',stage,'dun',r.dun_id,sim.win?'THẮNG':'THUA','sau',sim.rounds,'lượt');
@@ -154,7 +169,7 @@ const M={
   },
   2001:(r,send,host)=>{const [ip,port]=host.split(':');send(2001,{result:0,new_server:[info],login_history:[],server_size:1,game_channel_id:r.game_channel_id});},
   2002:(r,send)=>send(2002,{server_list:[info]}),
-  2004:(r,send,host)=>{const [ip,port]=host.split(':');send(2004,{result:0,acc_id:'offline',md5:'x',ip,port:+port,plat_id:306,server_id:1});},
+  2004:(r,send,host,isHttps)=>{const p=String(host||'localhost:30001').split(':');const ip=p[0],port=p[1]?+p[1]:(isHttps?443:80);send(2004,{result:0,acc_id:'offline',md5:'x',ip,port,plat_id:306,server_id:1});},
   3001:(r,send)=>{send(3001,{result:0});send(3003);},
   3004:(r,send)=>{send(3004,{role});send(5001,{hero_list:live()});for(let t=1;t<=12;t++)send(5015,Object.assign(camp(),{lineup_type:t}));send(10003,afkInfo());send(4331,chestList());send(3011);},
   5001:(r,send)=>send(5001,{hero_list:live()}),
@@ -163,18 +178,60 @@ const M={
 };
 const bagAll=()=>{const b=BR.bagList();b.bag_list=b.bag_list.concat(OB.bagItems(),SH.bagItems(),AG.bagItems());return b;};
 Object.assign(M,BR.handlers,OB.handlers,{4021:(r,send)=>send(4021,bagAll())});
-Object.assign(M,SR.handlers,POT.handlers,BRA.handlers,SH.handlers,WP.handlers,GE.handlers,AG.handlers,OR.handlers,FS.handlers,TT.handlers,PVE.handlers,EV.handlers,STN.handlers);   // B1/B5/B3e/B4a/B4c/B7/B8/B9/B10/B11/N1-N6/C4/C6
-Object.assign(M,GCX.handlers,AFK.handlers,QK.handlers,TK.handlers,{4341:BX.handlers[4341],4342:BX.handlers[4342],4027:BX.handlers[4027]});   // C1/C2/C3/D3/E1
+Object.assign(M,SR.handlers,POT.handlers,BRA.handlers,SH.handlers,WP.handlers,GE.handlers,AG.handlers,OR.handlers,FS.handlers,TT.handlers,PVE.handlers,SHPA.handlers,EV.handlers,STN.handlers);   // B1/B5/B3e/B4a/B4c/B7/B8/B9/B10/B11/N1-N6/Fix16/C4/C6
+Object.assign(M,GCX.handlers,AFK.handlers,QK.handlers,TK.handlers,PVP.handlers,GLD.handlers,SP.handlers,RB.handlers,SU.handlers,PM.handlers,CI.handlers,CE.handlers,{4341:BX.handlers[4341],4342:BX.handlers[4342],4027:BX.handlers[4027]});   // C1/C2/C3/D3/E1/PVP/Guild/Đợt7/Fix17 Full Gameplay
+const _15010=M[15010];M[15010]=(r,send,host)=>{if(PVE&&PVE.handleBattleReward(r.battle_id,send))return;return _15010(r,send,host);};
 Object.assign(M,EVO.make({heroOf,G}).handlers);   // B2: 5200 xem trước lực chiến khi tiến hóa   // B1: ghi đè 5005 + thêm 5006, 4023/4024/4025/4028
 ['5016','5011'].forEach(k=>{const f=M[k];if(!f)return;M[k]=(r,send,host)=>{f(r,send,host);POT.applyAll();const hs=heroes.filter(h=>h.talent_list&&h.talent_list.length);if(hs.length)send(4001,{hero_list:hs});};});   // B5: đổi đội hình -> tính lại tiềm lực cùng phe/nghề
 const _4024=M[4024];M[4024]=(r,send,host)=>{const id=(r.item||{}).id;return OB.isBox(id)?OB.handlers[4024](r,send):(SR.handlers&&require('./star_tables.json').use[id])?_4024(r,send,host):BX.canUse(id)?BX.handlers[4024](r,send):_4024(r,send,host);};   // B3+C3: hộp ngọc / hộp pet / hộp item_use_json
-const _3004=M[3004];M[3004]=(r,send,host)=>{_3004(r,send,host);send(4021,bagAll());send(4341,{vip_draw_gift_list:[]});send(10003,AFK.afkInfo());};
+const _3004=M[3004];M[3004]=(r,send,host)=>{
+  _3004(r,send,host);
+  send(4021,bagAll());send(4341,{vip_draw_gift_list:[]});send(10003,AFK.afkInfo());
+  GLD.pushGuildId(send);PVP.pushArenaBase(send);SP.pushInit(send);RB.pushInit(send);
+  // Đẩy bất đồng bộ các gói khởi tạo phụ (PVE/Shop/Safari/Liên Server) giãn nhịp để 3004 và các gói kế tiếp phản hồi tức thì
+  const queue=[()=>SHPA.pushInit(send),()=>PVE.pushInit(send),()=>SU.pushInit(send),()=>PM.pushInit(send),()=>CI.pushInit(send),()=>CE.pushInit(send)];
+  let qi=0;const step=()=>{if(qi<queue.length){try{queue[qi++]();}catch(e){console.log('pushInit lỗi:',e.message);}if(qi<queue.length)setTimeout(step,35);}};
+  setTimeout(step,60);
+};
 const _10002=M[10002];M[10002]=(r,send,host)=>{_10002(r,send,host);TK.addTaskProgress('dun_num',1);};
 // Mỗi gói tin xử lý xong thì (nếu dữ liệu có đổi) ghi save.json sau 0.4 giây
-const state=()=>({v:1,demote:G.DEMOTE,heroes:heroes.map(h=>[h.lev,h.card_id,h.lock||0]),extra:heroes.slice(BASE_N).map(h=>h.hero_id),chest:chestScore,chestReward,chestWish,del:[...del],role:role.attr_list.map(a=>[a.key,a.value]),stage,curDun,lineup,bag,bagMeta:BAG.dump(),vip:BX.dump(),afk:AFK.dump(),quick:QK.dump(),tasks:TK.dump(),soulHeart:SH.dump(),weapon:WP.dump(),godEqm:GE.dump(),advGod:AG.dump(),origin:OR.dump(),fashion:FS.dump(),trainerTreasure:TT.dump(),pve:PVE.dump(),events:EV.dump(),stone:STN.dump(),berry:BR.dump(),orb:OB.dump(),star:SR.dump(),potential:POT.dump(),bracelet:BRA.dump()});
+const state=()=>({v:1,demote:G.DEMOTE,heroes:heroes.map(h=>[h.lev,h.card_id,h.lock||0]),extra:heroes.slice(BASE_N).map(h=>h.hero_id),chest:chestScore,chestReward,chestWish,del:[...del],role:role.attr_list.map(a=>[a.key,a.value]),stage,curDun,lineup,bag,bagMeta:BAG.dump(),vip:BX.dump(),afk:AFK.dump(),quick:QK.dump(),tasks:TK.dump(),pvp:PVP.dump(),guild:GLD.dump(),social:SP.dump(),rebornModes:RB.dump(),socialUtil:SU.dump(),parkMeet:PM.dump(),crossIslands:CI.dump(),crossEndgame:CE.dump(),soulHeart:SH.dump(),weapon:WP.dump(),godEqm:GE.dump(),advGod:AG.dump(),origin:OR.dump(),fashion:FS.dump(),trainerTreasure:TT.dump(),pve:PVE.dump(),shopAuction:SHPA.dump(),events:EV.dump(),stone:STN.dump(),berry:BR.dump(),orb:OB.dump(),star:SR.dump(),potential:POT.dump(),bracelet:BRA.dump()});
 Object.keys(M).forEach(k=>{const f=M[k];M[k]=function(){const x=f.apply(this,arguments);SAVE.touch(state);return x;};});
 SAVE.remember(state());
-['SIGINT','SIGTERM'].forEach(sg=>process.on(sg,()=>{SAVE.flush(state);process.exit(0);}));
+['SIGINT','SIGTERM'].forEach(sg=>process.on(sg,()=>{SAVE.flush(state);if(SAVE.isCloudEnabled()){Promise.race([SAVE.flushCloud(),new Promise(r=>setTimeout(r,4000))]).finally(()=>process.exit(0));}else process.exit(0);}));
 process.on('exit',()=>SAVE.flush(state));
-M._api={summary:()=>({stage,curDun,vipLev:BX.vipLevNow(),heroCount:live().length,gold:BAG.count(1),diamond:BAG.count(2)}),giveItems:(l)=>BAG.giveItems(l),redeemGiftcode:(c)=>TK.redeemGiftcode(c)};
+M._api={
+  summary:()=>({stage,curDun,vipLev:BX.vipLevNow(),heroCount:live().length,gold:BAG.count(1),diamond:BAG.count(2),exp:BAG.count(27),breakStone:BAG.count(20601),guild:GLD.myGuildName()||'(Chưa vào)'}),
+  giveItems:(l,push)=>{const res=BAG.giveItems(l,push);SAVE.touch(state);return res;},
+  redeemGiftcode:(c)=>TK.redeemGiftcode(c),
+  quickLevelUp:(uid,push)=>{
+    const x=heroOf(+uid);if(!x)return {ok:false,code:3,msg:'Không tìm thấy pet'};
+    const g=LV.quickLevelUp(x,BAG,G);
+    if(g.ok){
+      SAVE.touch(state);
+      if(push){
+        const p={hero_list:[x]};
+        if(g.attrs&&g.attrs.length)p.attr_list=g.attrs;
+        if(g.items&&g.items.length)p.item_list=g.items;
+        if(g.dels&&g.dels.length)p.del_item_list=g.dels;
+        push(4001,p);
+        push(5003,{result:0,hero_uid:x.uid});
+      }
+      console.log('  tăng nhanh pet',x.hero_id,'Lv.'+g.fromLev,'-> Lv.'+g.toLev,'(mốc '+g.target+')');
+    }
+    return Object.assign(g,{hero_uid:x.uid,power:(x.attr.find(a=>a.key===34)||{}).value||0});
+  },
+  giveStarPack:(push)=>{
+    const tplOf=hid=>heroes.slice(0,BASE_N).find(h=>h.hero_id===hid&&h.ref);
+    const added=[];
+    // Phôi 5★ (mỗi hệ 1/2/3 x5), 6★ (mỗi hệ 1/2/3 x5), 9★ (x3)
+    const spec=[[120,1200105,5],[119,1190105,5],[117,1170105,5],[120,1200206,5],[119,1190206,5],[117,1170206,5],[120,1200209,3]];
+    spec.forEach(([hid,card,n])=>{const t=tplOf(hid);if(!t)return;for(let i=0;i<n;i++){const h=G.spawn(t,heroes.length+1,1,card);heroes.push(h);added.push(h);}});
+    const items=[[20601,500000],[27,50000000],[10143,5000],[10144,5000],[10145,5000],[10146,5000],[10147,5000]];
+    const gi=BAG.giveItems(items);
+    if(push)push(4001,{hero_list:added,attr_list:gi.attrs,item_list:gi.items});
+    SAVE.touch(state);
+    return {ok:true,addedPets:added.length,items:items.length};
+  },
+};
 module.exports=M;

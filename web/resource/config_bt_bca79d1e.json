@@ -1,0 +1,13 @@
+{
+    "groups": [
+        {
+            "keys": "",
+            "name": "config_bt_json"
+        },
+        {
+            "keys": "",
+            "name": "config_bt_s_json"
+        }
+    ],
+    "resources": []
+}

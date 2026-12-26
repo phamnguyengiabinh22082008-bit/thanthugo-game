@@ -1,0 +1,22 @@
+# Giữ server Render Free / Hugging Face Spaces thức 24/7 hoàn toàn miễn phí bằng GitHub Actions!
+# Cách bật: vào Repo GitHub -> Settings -> Secrets and variables -> Actions -> Variables -> thêm GAME_URL = https://link-cua-ban.onrender.com
+name: Keep Game Server Awake 24/7
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /health endpoint
+        env:
+          GAME_URL: ${{ vars.GAME_URL }}
+        run: |
+          if [ -z "$GAME_URL" ]; then
+            echo "Chưa đặt biến GAME_URL trong Settings -> Variables -> Actions"
+            exit 0
+          fi
+          curl -fsS --max-time 25 "${GAME_URL%/}/health" || true

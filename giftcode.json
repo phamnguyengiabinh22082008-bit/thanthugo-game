@@ -1,8 +1,24 @@
 {
-  "_ghi_chu": "E1: Giftcode cục bộ. Bình tự thêm/sửa mã. Dùng ở hàm redeemGiftcode (tasks.js) hoặc trang mod (E3). maxUse = số lần dùng mỗi mã (1 = một lần).",
+  "_ghi_chu": "E1 + Đợt 7: Giftcode cục bộ (nhập trực tiếp trong Cài đặt -> Mã đổi gói 9310 hoặc trang /admin). Đã bổ sung toàn bộ mã sự kiện bản gốc từ các video YouTube.",
   "codes": {
     "TANTHU": { "maxUse": 1, "rewards": [[2, 5000], [1, 1000000], [10006, 20], [10153, 5]] },
     "THANTHUGO": { "maxUse": 1, "rewards": [[2, 10000], [10056, 5000], [13001, 5], [21201, 50000]] },
-    "TESTVIP": { "maxUse": 10, "rewards": [[2, 50000], [10006, 50], [27, 500000]] }
+    "TESTVIP": { "maxUse": 10, "rewards": [[2, 50000], [10006, 50], [27, 500000]] },
+    "ECHDIEUKY": { "maxUse": 1, "rewards": [[2, 3000], [10006, 15], [1, 500000], [27, 200000]] },
+    "THANTHU": { "maxUse": 1, "rewards": [[2, 3000], [10006, 10], [20601, 5000]] },
+    "POKEMON": { "maxUse": 1, "rewards": [[2, 5000], [10006, 20], [10153, 3]] },
+    "QUOCDAN": { "maxUse": 1, "rewards": [[2, 3000], [10006, 10], [10055, 10]] },
+    "PICHU4SAO": { "maxUse": 1, "rewards": [[2, 2000], [10006, 10], [27, 300000]] },
+    "GROUP3K": { "maxUse": 1, "rewards": [[2, 2000], [10006, 10], [1, 300000]] },
+    "GROUP5K": { "maxUse": 1, "rewards": [[2, 3000], [10006, 15], [10056, 2000]] },
+    "GROUP8K": { "maxUse": 1, "rewards": [[2, 5000], [10006, 20], [10143, 20]] },
+    "GROUP10K": { "maxUse": 1, "rewards": [[2, 8000], [10006, 30], [13002, 2]] },
+    "MUNGRAMAT": { "maxUse": 1, "rewards": [[2, 5000], [10006, 20], [20601, 10000]] },
+    "MUNGGAMETOP1": { "maxUse": 1, "rewards": [[2, 6000], [10006, 25], [10055, 15]] },
+    "ZALOTHANTHUGO": { "maxUse": 1, "rewards": [[2, 3000], [10006, 15], [1, 500000]] },
+    "THANTHUGO1005": { "maxUse": 1, "rewards": [[2, 5000], [10006, 20], [27, 500000]] },
+    "THANTHUGOT1": { "maxUse": 1, "rewards": [[2, 4000], [10006, 15], [10153, 5]] },
+    "THANTHUGOT2": { "maxUse": 1, "rewards": [[2, 4000], [10006, 15], [10153, 5]] },
+    "MUNGSINHNHAT": { "maxUse": 1, "rewards": [[2, 10000], [10006, 30], [10055, 20], [20601, 20000]] }
   }
 }

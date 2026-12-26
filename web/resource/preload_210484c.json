@@ -1,0 +1,1154 @@
+{
+	"groups": [
+		{
+			"keys": "word_login_0002_png,dot_yellow_png,dot_red_png,dot_green_png,dot_gray_png,btn_LoginPanel_0002_png,btn_LoginPanel_0001_png,bg_LoginPanel_0006_png,bg_LoginPanel_0005_png,bg_LoginPanel_0004_png,bg_LoginPanel_0003_png,bg_LoginPanel_0002_png,bg_LoginPanel_0001_png,home_btn_smrz02_png,home_btn_kffk_png,home_btn_gg_png,bg_hero_019_png,panel_shadow_png,common_118_png,common_114_png,common_029_png,common_028_png,common_027_png,common_026_png,common_024_png,common_022_png,common_0037_png,common_0034_png,button_up_png,reconnect_png,home_btn_qlhc_png,viAgeIcon_png",
+			"name": "login"
+		},
+		{
+			"keys": "float_font_fnt,emoji_json,home_btn_zb_png,bg_afk_0016_png,bg_home_0003_png,icon_home_0001_png,common_0008_png,bg_home_0010_png,home_bg_small_jpg,btn_eqm_001_png,bg_guide_0003_png,bg_guide_0005_png,boss_png,dialog2_png,finger_png,bg_pet_home_0005_png,btn_word_home_0011_png,6_png,12001_png,bg_afk_001_png,bg_afk_0022_png,bg_bag_0006_png,bg_champion_challenge_0006_png,bg_hero_002_png,bg_hero_0010_png,bg_hero_0014_png,bg_hero_0096_png,bg_hero_0097_png,bg_hero_0098_png,bg_hero_0099_png,bg_hero_0100_png,bg_hero_0108_png,bg_loginin_0001_png,bg_tower_0006_png,bg_trainer_treasure_004_png,bg_trainer_treasure_006_png,common_0010_png,common_0051_png,common_0055_png,common_133_png,common_140_png,icon_trainer_treasure_002_png,shadow_s_png,word_bg_afk_0021_png,word_common_0054_png,word_common_0055_png,1_png,2_png,28_png,32_png,41101_png,actor_png,13000_png,bar_fight_0002_png,bar_fight_0001_png,bar_fight_0003_png,bg_afk_000004_png,bg_afk_000005_png,bg_afk_000006_png,bg_afk_0021_png,bg_champion_challenge_0001_png,bg_champion_challenge_0002_png,bg_champion_challenge_0003_png,bg_champion_challenge_0004_png,bg_champion_challenge_0005_png,bg_first_charge_0005_png,bg_guide_0004_png,bg_egg_0014_png,bg_heart_soul_0001_png,bg_hero_0032_png,bg_hero_0040_png,bg_hero_0091_png,bg_afk_0011_png,bg_hero_0092_png,bg_maze_0012_png,bg_mission_task_0001_png,bg_mission_task_0002_png,bg_mission_task_0003_png,bg_quick_claw_0001_png,bg_ring_0001_png,bg_role_0032_png,bg_mission_task_0004_png,bg_tower_0005_png,bg_train_tower_0004_png,bg_word_afk_00007_png,bg_word_limit_warorder_003_png,bg_word_mission_task_0001_png,btn_afk_00022_png,btn_ring_0001_png,common_001_png,common_006_png,common_08_png,common_008_png,common_009_png,common_010_png,common_021_png,common_023_png,common_030_png,common_0043_png,common_105_png,common_116_png,common_124_png,common_125_png,common_126_png,common_127_png,common_134_png,common_135_png,common_136_png,common_137_png,common_141_png,common_142_png,common_143_png,common_144_png,dialog1_png,common_156_png,float_damage_png,home_btn_cmlx_png,home_btn_czlb_png,home_btn_gjzl_png,home_btn_gjtz_1_png,home_btn_qjzp_png,home_btn_rcrw_png,home_btn_sc_png,home_btn_tkzz_png,home_btn_tq_png,home_btn_xshd_png,map_101_jpg,map_102_png,map_103_png,map_104_png,map_cloud_png,word_balance_0013_png,transparency_png,word_afk_0023_png,word_commen_0003_png,word_champion_challenge_0001_png,word_battle_tower_0002_png,word_hero_0020_png,word_vip_charge_0012_png,30002_png,word_common_0061_png,bar_hero_0001_png,20001_png,bg_afk_0005_png,bg_afk_0006_png,bg_afk_014_png,bg_afk_0007_png,bg_dailydun_0013_jpg,bg_hero_0036_png,bg_hero_0046_png,bg_home_0005_png,bg_home_0014_png,bg_home_0023_png,bg_home_0015_png,bg_vip_charge_0006_png,bg_vip_charge_0007_png,bg_vip_charge_0014_png,common_007_png,common_12_png,common_017_png,common_019_png,common_020_png,common_0040_png,common_0039_png,common_0053_png,common_0044_png,common_70_png,common_148_png,common_158_png,home_btn_grzx_png,home_btn_hy_png,home_btn_wybq_png,home_btn_yj_png,icon_word_viptq_png,icon_word_vipzssd_png,icon_word_zs_png,number_lucky_cat_0012_png,word_direct_gift_0003_png,word_vip_charge_0011_png,bar_LoginPanel_0001_png,bar_LoginPanel_0002_png,loginBg_jpg,word_login_0001_png,bg_hero_0082_jpg,explore_bg_jpg",
+			"name": "game"
+		}
+	],
+	"resources": [
+		{
+			"url": "assets/gameui/common/common_114.png",
+			"type": "image",
+			"name": "common_114_png",
+			"scale9grid": "187,15,276,33"
+		},
+		{
+			"url": "assets/gameui/0_login/btn_LoginPanel_0001.png",
+			"type": "image",
+			"name": "btn_LoginPanel_0001_png"
+		},
+		{
+			"url": "assets/gameui/0_login/bg_LoginPanel_0004.png",
+			"type": "image",
+			"name": "bg_LoginPanel_0004_png",
+			"scale9grid": "32,16,192,100"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_smrz02.png",
+			"type": "image",
+			"name": "home_btn_smrz02_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_kffk.png",
+			"type": "image",
+			"name": "home_btn_kffk_png"
+		},
+		{
+			"url": "assets/gameui/common/common_022.png",
+			"type": "image",
+			"name": "common_022_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_gg.png",
+			"type": "image",
+			"name": "home_btn_gg_png"
+		},
+		{
+			"url": "assets/gameui/0_login/btn_LoginPanel_0002.png",
+			"type": "image",
+			"name": "btn_LoginPanel_0002_png"
+		},
+		{
+			"url": "assets/gameui/0_login/word_login_0002.png",
+			"type": "image",
+			"name": "word_login_0002_png"
+		},
+		{
+			"url": "assets/gameui/common/common_118.png",
+			"type": "image",
+			"name": "common_118_png"
+		},
+		{
+			"url": "assets/gameui/common/common_029.png",
+			"type": "image",
+			"name": "common_029_png",
+			"scale9grid": "1,3,8,8"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_019.png",
+			"type": "image",
+			"name": "bg_hero_019_png"
+		},
+		{
+			"url": "assets/gameui/common/panel_shadow.png",
+			"type": "image",
+			"name": "panel_shadow_png",
+			"scale9grid": "1,1,2,2"
+		},
+		{
+			"url": "assets/gameui/common/common_0037.png",
+			"type": "image",
+			"name": "common_0037_png",
+			"scale9grid": "22,36,412,4"
+		},
+		{
+			"url": "assets/gameui/common/common_024.png",
+			"type": "image",
+			"name": "common_024_png"
+		},
+		{
+			"url": "assets/gameui/0_login/bg_LoginPanel_0001.png",
+			"type": "image",
+			"name": "bg_LoginPanel_0001_png",
+			"scale9grid": "3,3,24,24"
+		},
+		{
+			"url": "assets/gameui/0_login/bg_LoginPanel_0002.png",
+			"type": "image",
+			"name": "bg_LoginPanel_0002_png"
+		},
+		{
+			"url": "assets/simple/Button/button_up.png",
+			"type": "image",
+			"name": "button_up_png"
+		},
+		{
+			"url": "assets/gameui/0_login/bg_LoginPanel_0005.png",
+			"type": "image",
+			"name": "bg_LoginPanel_0005_png"
+		},
+		{
+			"url": "assets/gameui/0_login/bg_LoginPanel_0003.png",
+			"type": "image",
+			"name": "bg_LoginPanel_0003_png"
+		},
+		{
+			"url": "assets/gameui/common/common_027.png",
+			"type": "image",
+			"name": "common_027_png",
+			"scale9grid": "33,33,10,9"
+		},
+		{
+			"url": "assets/gameui/common/common_028.png",
+			"type": "image",
+			"name": "common_028_png",
+			"scale9grid": "71,33,429,35"
+		},
+		{
+			"url": "assets/gameui/0_login/dot_gray.png",
+			"type": "image",
+			"name": "dot_gray_png"
+		},
+		{
+			"url": "assets/gameui/0_login/dot_green.png",
+			"type": "image",
+			"name": "dot_green_png"
+		},
+		{
+			"url": "assets/gameui/0_login/dot_red.png",
+			"type": "image",
+			"name": "dot_red_png"
+		},
+		{
+			"url": "assets/gameui/0_login/dot_yellow.png",
+			"type": "image",
+			"name": "dot_yellow_png"
+		},
+		{
+			"url": "assets/gameui/0_login/bg_LoginPanel_0006.png",
+			"type": "image",
+			"name": "bg_LoginPanel_0006_png"
+		},
+		{
+			"url": "assets/gameui/common/common_026.png",
+			"type": "image",
+			"name": "common_026_png",
+			"scale9grid": "11,10,8,9"
+		},
+		{
+			"url": "assets/gameui/common/common_0034.png",
+			"type": "image",
+			"name": "common_0034_png"
+		},
+		{
+			"url": "assets/gameui/1_fight/float/float_font.fnt",
+			"type": "font",
+			"name": "float_font_fnt"
+		},
+		{
+			"url": "assets/gameui/1_fight/float/float_font.png",
+			"type": "image",
+			"name": "float_font_png"
+		},
+		{
+			"url": "assets/gameui/20_chat/emoji/emoji.json",
+			"type": "sheet",
+			"name": "emoji_json",
+			"subkeys": "&_10,&_11,&_12,&_13,&_14,&_15,&_16,&_17,&_18,&_19,&_20,&_21,&_22,&_23,&_24,&_25,&_26,&_27,&_28,&_29,&_30,&_31,&_32,&_33,&_34,&_35,&_36,&_37,&_38,&_39,&_40,&_41,&_42,&_43,&_44,&_45"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_zb.png",
+			"type": "image",
+			"name": "home_btn_zb_png"
+		},
+		{
+			"url": "assets/gameui/4_afk/bg_afk_0016.png",
+			"type": "image",
+			"name": "bg_afk_0016_png",
+			"scale9grid": "22,11,83,7"
+		},
+		{
+			"url": "assets/gameui/2_home/bg_home_0003.png",
+			"type": "image",
+			"name": "bg_home_0003_png",
+			"scale9grid": "21,20,32,2"
+		},
+		{
+			"url": "assets/gameui/2_home/icon_home_0001.png",
+			"type": "image",
+			"name": "icon_home_0001_png",
+			"scale9grid": "21,5,28,34"
+		},
+		{
+			"url": "assets/gameui/common/common_0008.png",
+			"type": "image",
+			"name": "common_0008_png"
+		},
+		{
+			"url": "assets/gameui/2_home/bg_home_0010.png",
+			"type": "image",
+			"name": "bg_home_0010_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_bg_small.jpg",
+			"type": "image",
+			"name": "home_bg_small_jpg"
+		},
+		{
+			"url": "assets/gameui/10_eqm/btn_eqm_001.png",
+			"type": "image",
+			"name": "btn_eqm_001_png"
+		},
+		{
+			"url": "assets/gameui/28_guide/bg_guide_0003.png",
+			"type": "image",
+			"name": "bg_guide_0003_png"
+		},
+		{
+			"url": "assets/gameui/28_guide/bg_guide_0005.png",
+			"type": "image",
+			"name": "bg_guide_0005_png"
+		},
+		{
+			"url": "assets/gameui/28_guide/boss.png",
+			"type": "image",
+			"name": "boss_png"
+		},
+		{
+			"url": "assets/gameui/28_guide/dialog2.png",
+			"type": "image",
+			"name": "dialog2_png",
+			"scale9grid": "40,44,63,46"
+		},
+		{
+			"url": "assets/gameui/28_guide/finger.png",
+			"type": "image",
+			"name": "finger_png"
+		},
+		{
+			"url": "assets/gameui/61_pet_home/bg_pet_home_0005.png",
+			"type": "image",
+			"name": "bg_pet_home_0005_png"
+		},
+		{
+			"url": "assets/gameui/2_home/btn_word_home_0011.png",
+			"type": "image",
+			"name": "btn_word_home_0011_png"
+		},
+		{
+			"url": "assets/icon/item/6.png",
+			"type": "image",
+			"name": "6_png"
+		},
+		{
+			"url": "assets/icon/head/pet/12001.png",
+			"type": "image",
+			"name": "12001_png"
+		},
+		{
+			"url": "assets/gameui/4_afk/bg_afk_001.png",
+			"type": "image",
+			"name": "bg_afk_001_png"
+		},
+		{
+			"url": "assets/gameui/4_afk/bg_afk_0022.png",
+			"type": "image",
+			"name": "bg_afk_0022_png"
+		},
+		{
+			"url": "assets/gameui/3_bag/bg_bag_0006.png",
+			"type": "image",
+			"name": "bg_bag_0006_png",
+			"scale9grid": "32,16,192,100"
+		},
+		{
+			"url": "assets/gameui/16_champion_challenge/bg_champion_challenge_0006.png",
+			"type": "image",
+			"name": "bg_champion_challenge_0006_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_002.png",
+			"type": "image",
+			"name": "bg_hero_002_png",
+			"scale9grid": "80,38,351,22"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0010.png",
+			"type": "image",
+			"name": "bg_hero_0010_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0014.png",
+			"type": "image",
+			"name": "bg_hero_0014_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0096.png",
+			"type": "image",
+			"name": "bg_hero_0096_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0097.png",
+			"type": "image",
+			"name": "bg_hero_0097_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0098.png",
+			"type": "image",
+			"name": "bg_hero_0098_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0099.png",
+			"type": "image",
+			"name": "bg_hero_0099_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0100.png",
+			"type": "image",
+			"name": "bg_hero_0100_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0108.png",
+			"type": "image",
+			"name": "bg_hero_0108_png"
+		},
+		{
+			"url": "assets/gameui/33_act/6_loginin/bg_loginin_0001.png",
+			"type": "image",
+			"name": "bg_loginin_0001_png"
+		},
+		{
+			"url": "assets/gameui/15_tower/bg_tower_0006.png",
+			"type": "image",
+			"name": "bg_tower_0006_png"
+		},
+		{
+			"url": "assets/gameui/73_trainer_treasure/bg_trainer_treasure_004.png",
+			"type": "image",
+			"name": "bg_trainer_treasure_004_png"
+		},
+		{
+			"url": "assets/gameui/73_trainer_treasure/bg_trainer_treasure_006.png",
+			"type": "image",
+			"name": "bg_trainer_treasure_006_png"
+		},
+		{
+			"url": "assets/gameui/common/common_0010.png",
+			"type": "image",
+			"name": "common_0010_png"
+		},
+		{
+			"url": "assets/gameui/common/common_0051.png",
+			"type": "image",
+			"name": "common_0051_png",
+			"scale9grid": "27,26,86,88"
+		},
+		{
+			"url": "assets/gameui/common/common_0055.png",
+			"type": "image",
+			"name": "common_0055_png"
+		},
+		{
+			"url": "assets/gameui/common/common_133.png",
+			"type": "image",
+			"name": "common_133_png"
+		},
+		{
+			"url": "assets/gameui/common/common_140.png",
+			"type": "image",
+			"name": "common_140_png"
+		},
+		{
+			"url": "assets/gameui/73_trainer_treasure/icon_trainer_treasure_002.png",
+			"type": "image",
+			"name": "icon_trainer_treasure_002_png"
+		},
+		{
+			"url": "assets/gameui/common/shadow_s.png",
+			"type": "image",
+			"name": "shadow_s_png"
+		},
+		{
+			"url": "assets/gameui/4_afk/5.10/word_bg_afk_0021.png",
+			"type": "image",
+			"name": "word_bg_afk_0021_png"
+		},
+		{
+			"url": "assets/gameui/common/word_common_0054.png",
+			"type": "image",
+			"name": "word_common_0054_png"
+		},
+		{
+			"url": "assets/gameui/common/word_common_0055.png",
+			"type": "image",
+			"name": "word_common_0055_png"
+		},
+		{
+			"url": "assets/icon/item/1.png",
+			"type": "image",
+			"name": "1_png"
+		},
+		{
+			"url": "assets/icon/item/2.png",
+			"type": "image",
+			"name": "2_png"
+		},
+		{
+			"url": "assets/icon/item/28.png",
+			"type": "image",
+			"name": "28_png"
+		},
+		{
+			"url": "assets/icon/item/32.png",
+			"type": "image",
+			"name": "32_png"
+		},
+		{
+			"url": "assets/icon/item/41101.png",
+			"type": "image",
+			"name": "41101_png"
+		},
+		{
+			"url": "assets/gameui/28_guide/actor.png",
+			"type": "image",
+			"name": "actor_png"
+		},
+		{
+			"url": "assets/icon/title/13000.png",
+			"type": "image",
+			"name": "13000_png"
+		},
+		{
+			"url": "assets/gameui/1_fight/buff/bar_fight_0002.png",
+			"type": "image",
+			"name": "bar_fight_0002_png",
+			"scale9grid": "4,0,71,5"
+		},
+		{
+			"url": "assets/gameui/1_fight/buff/bar_fight_0001.png",
+			"type": "image",
+			"name": "bar_fight_0001_png"
+		},
+		{
+			"url": "assets/gameui/1_fight/buff/bar_fight_0003.png",
+			"type": "image",
+			"name": "bar_fight_0003_png",
+			"scale9grid": "4,0,71,4"
+		},
+		{
+			"url": "assets/gameui/4_afk/7.15/bg_afk_000004.png",
+			"type": "image",
+			"name": "bg_afk_000004_png"
+		},
+		{
+			"url": "assets/gameui/4_afk/7.15/bg_afk_000005.png",
+			"type": "image",
+			"name": "bg_afk_000005_png"
+		},
+		{
+			"url": "assets/gameui/4_afk/7.15/bg_afk_000006.png",
+			"type": "image",
+			"name": "bg_afk_000006_png"
+		},
+		{
+			"url": "assets/gameui/4_afk/bg_afk_0021.png",
+			"type": "image",
+			"name": "bg_afk_0021_png"
+		},
+		{
+			"url": "assets/gameui/16_champion_challenge/bg_champion_challenge_0001.png",
+			"type": "image",
+			"name": "bg_champion_challenge_0001_png"
+		},
+		{
+			"url": "assets/gameui/16_champion_challenge/bg_champion_challenge_0002.png",
+			"type": "image",
+			"name": "bg_champion_challenge_0002_png"
+		},
+		{
+			"url": "assets/gameui/16_champion_challenge/bg_champion_challenge_0003.png",
+			"type": "image",
+			"name": "bg_champion_challenge_0003_png",
+			"scale9grid": "25,22,157,137"
+		},
+		{
+			"url": "assets/gameui/16_champion_challenge/bg_champion_challenge_0004.png",
+			"type": "image",
+			"name": "bg_champion_challenge_0004_png",
+			"scale9grid": "25,22,157,137"
+		},
+		{
+			"url": "assets/gameui/16_champion_challenge/bg_champion_challenge_0005.png",
+			"type": "image",
+			"name": "bg_champion_challenge_0005_png",
+			"scale9grid": "25,22,157,137"
+		},
+		{
+			"url": "assets/gameui/33_act/4_first_charge/bg_first_charge_0005.png",
+			"type": "image",
+			"name": "bg_first_charge_0005_png"
+		},
+		{
+			"url": "assets/gameui/28_guide/bg_guide_0004.png",
+			"type": "image",
+			"name": "bg_guide_0004_png"
+		},
+		{
+			"url": "assets/gameui/33_act/19_egg/bg_egg_0014.png",
+			"type": "image",
+			"name": "bg_egg_0014_png"
+		},
+		{
+			"url": "assets/gameui/69_heart_soul/bg_heart_soul_0001.png",
+			"type": "image",
+			"name": "bg_heart_soul_0001_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0032.png",
+			"type": "image",
+			"name": "bg_hero_0032_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0040.png",
+			"type": "image",
+			"name": "bg_hero_0040_png",
+			"scale9grid": "287,139,81,45"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0091.png",
+			"type": "image",
+			"name": "bg_hero_0091_png"
+		},
+		{
+			"url": "assets/gameui/4_afk/bg_afk_0011.png",
+			"type": "image",
+			"name": "bg_afk_0011_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0092.png",
+			"type": "image",
+			"name": "bg_hero_0092_png"
+		},
+		{
+			"url": "assets/gameui/48_maze/bg_maze_0012.png",
+			"type": "image",
+			"name": "bg_maze_0012_png"
+		},
+		{
+			"url": "assets/gameui/51_mission_task/bg_mission_task_0001.png",
+			"type": "image",
+			"name": "bg_mission_task_0001_png"
+		},
+		{
+			"url": "assets/gameui/51_mission_task/bg_mission_task_0002.png",
+			"type": "image",
+			"name": "bg_mission_task_0002_png"
+		},
+		{
+			"url": "assets/gameui/51_mission_task/bg_mission_task_0003.png",
+			"type": "image",
+			"name": "bg_mission_task_0003_png"
+		},
+		{
+			"url": "assets/gameui/63_quick_claw/bg_quick_claw_0001.png",
+			"type": "image",
+			"name": "bg_quick_claw_0001_png"
+		},
+		{
+			"url": "assets/gameui/56_ring/bg_ring_0001.png",
+			"type": "image",
+			"name": "bg_ring_0001_png",
+			"scale9grid": "14,0,48,48"
+		},
+		{
+			"url": "assets/gameui/11_role/5.16/bg_role_0032.png",
+			"type": "image",
+			"name": "bg_role_0032_png"
+		},
+		{
+			"url": "assets/gameui/51_mission_task/bg_mission_task_0004.png",
+			"type": "image",
+			"name": "bg_mission_task_0004_png"
+		},
+		{
+			"url": "assets/gameui/15_tower/bg_tower_0005.png",
+			"type": "image",
+			"name": "bg_tower_0005_png"
+		},
+		{
+			"url": "assets/gameui/65_train_tower/bg_train_tower_0004.png",
+			"type": "image",
+			"name": "bg_train_tower_0004_png"
+		},
+		{
+			"url": "assets/gameui/4_afk/7.15/bg_word_afk_00007.png",
+			"type": "image",
+			"name": "bg_word_afk_00007_png"
+		},
+		{
+			"url": "assets/gameui/72_limit_warorder/bg_word_limit_warorder_003.png",
+			"type": "image",
+			"name": "bg_word_limit_warorder_003_png"
+		},
+		{
+			"url": "assets/gameui/51_mission_task/bg_word_mission_task_0001.png",
+			"type": "image",
+			"name": "bg_word_mission_task_0001_png"
+		},
+		{
+			"url": "assets/gameui/4_afk/2.28/btn_afk_00022.png",
+			"type": "image",
+			"name": "btn_afk_00022_png"
+		},
+		{
+			"url": "assets/gameui/56_ring/btn_ring_0001.png",
+			"type": "image",
+			"name": "btn_ring_0001_png"
+		},
+		{
+			"url": "assets/gameui/common/common_001.png",
+			"type": "image",
+			"name": "common_001_png",
+			"scale9grid": "37,37,224,210"
+		},
+		{
+			"url": "assets/gameui/common/common_006.png",
+			"type": "image",
+			"name": "common_006_png",
+			"scale9grid": "80,0,480,12"
+		},
+		{
+			"url": "assets/gameui/common/currency/common_08.png",
+			"type": "image",
+			"name": "common_08_png"
+		},
+		{
+			"url": "assets/gameui/common/common_008.png",
+			"type": "image",
+			"name": "common_008_png"
+		},
+		{
+			"url": "assets/gameui/common/common_009.png",
+			"type": "image",
+			"name": "common_009_png",
+			"scale9grid": "17,19,64,61"
+		},
+		{
+			"url": "assets/gameui/common/common_010.png",
+			"type": "image",
+			"name": "common_010_png"
+		},
+		{
+			"url": "assets/gameui/common/common_021.png",
+			"type": "image",
+			"name": "common_021_png"
+		},
+		{
+			"url": "assets/gameui/common/common_023.png",
+			"type": "image",
+			"name": "common_023_png"
+		},
+		{
+			"url": "assets/gameui/common/common_030.png",
+			"type": "image",
+			"name": "common_030_png"
+		},
+		{
+			"url": "assets/gameui/common/common_0043.png",
+			"type": "image",
+			"name": "common_0043_png"
+		},
+		{
+			"url": "assets/gameui/common/common_105.png",
+			"type": "image",
+			"name": "common_105_png",
+			"scale9grid": "4,4,6,6"
+		},
+		{
+			"url": "assets/gameui/common/common_116.png",
+			"type": "image",
+			"name": "common_116_png"
+		},
+		{
+			"url": "assets/gameui/common/common_124.png",
+			"type": "image",
+			"name": "common_124_png"
+		},
+		{
+			"url": "assets/gameui/common/common_125.png",
+			"type": "image",
+			"name": "common_125_png",
+			"scale9grid": "18,0,23,21"
+		},
+		{
+			"url": "assets/gameui/common/common_126.png",
+			"type": "image",
+			"name": "common_126_png"
+		},
+		{
+			"url": "assets/gameui/common/common_127.png",
+			"type": "image",
+			"name": "common_127_png"
+		},
+		{
+			"url": "assets/gameui/common/common_134.png",
+			"type": "image",
+			"name": "common_134_png"
+		},
+		{
+			"url": "assets/gameui/common/common_135.png",
+			"type": "image",
+			"name": "common_135_png"
+		},
+		{
+			"url": "assets/gameui/common/common_136.png",
+			"type": "image",
+			"name": "common_136_png"
+		},
+		{
+			"url": "assets/gameui/common/common_137.png",
+			"type": "image",
+			"name": "common_137_png"
+		},
+		{
+			"url": "assets/gameui/common/common_141.png",
+			"type": "image",
+			"name": "common_141_png"
+		},
+		{
+			"url": "assets/gameui/common/common_142.png",
+			"type": "image",
+			"name": "common_142_png"
+		},
+		{
+			"url": "assets/gameui/common/common_143.png",
+			"type": "image",
+			"name": "common_143_png"
+		},
+		{
+			"url": "assets/gameui/common/common_144.png",
+			"type": "image",
+			"name": "common_144_png"
+		},
+		{
+			"url": "assets/gameui/28_guide/dialog1.png",
+			"type": "image",
+			"name": "dialog1_png",
+			"scale9grid": "34,0,54,104"
+		},
+		{
+			"url": "assets/gameui/common/common_156.png",
+			"type": "image",
+			"name": "common_156_png"
+		},
+		{
+			"url": "assets/gameui/common/number/float_damage.png",
+			"type": "image",
+			"name": "float_damage_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_cmlx.png",
+			"type": "image",
+			"name": "home_btn_cmlx_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_czlb.png",
+			"type": "image",
+			"name": "home_btn_czlb_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_gjzl.png",
+			"type": "image",
+			"name": "home_btn_gjzl_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_gjtz_1.png",
+			"type": "image",
+			"name": "home_btn_gjtz_1_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_qjzp.png",
+			"type": "image",
+			"name": "home_btn_qjzp_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_rcrw.png",
+			"type": "image",
+			"name": "home_btn_rcrw_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_sc.png",
+			"type": "image",
+			"name": "home_btn_sc_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_tkzz.png",
+			"type": "image",
+			"name": "home_btn_tkzz_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_tq.png",
+			"type": "image",
+			"name": "home_btn_tq_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_xshd.png",
+			"type": "image",
+			"name": "home_btn_xshd_png"
+		},
+		{
+			"url": "assets/map/map_101.jpg",
+			"type": "image",
+			"name": "map_101_jpg"
+		},
+		{
+			"url": "assets/map/map_102.png",
+			"type": "image",
+			"name": "map_102_png"
+		},
+		{
+			"url": "assets/map/map_103.png",
+			"type": "image",
+			"name": "map_103_png"
+		},
+		{
+			"url": "assets/map/map_104.png",
+			"type": "image",
+			"name": "map_104_png"
+		},
+		{
+			"url": "assets/map/map_cloud.png",
+			"type": "image",
+			"name": "map_cloud_png"
+		},
+		{
+			"url": "assets/gameui/8_balance/word_balance_0013.png",
+			"type": "image",
+			"name": "word_balance_0013_png"
+		},
+		{
+			"url": "assets/gameui/common/transparency.png",
+			"type": "image",
+			"name": "transparency_png"
+		},
+		{
+			"url": "assets/gameui/4_afk/5.10/word_afk_0023.png",
+			"type": "image",
+			"name": "word_afk_0023_png"
+		},
+		{
+			"url": "assets/gameui/common/number/word_commen_0003.png",
+			"type": "image",
+			"name": "word_commen_0003_png"
+		},
+		{
+			"url": "assets/gameui/16_champion_challenge/word_champion_challenge_0001.png",
+			"type": "image",
+			"name": "word_champion_challenge_0001_png"
+		},
+		{
+			"url": "assets/gameui/26_battle_tower/word_battle_tower_0002.png",
+			"type": "image",
+			"name": "word_battle_tower_0002_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/word_hero_0020.png",
+			"type": "image",
+			"name": "word_hero_0020_png"
+		},
+		{
+			"url": "assets/gameui/common/number/word_vip_charge_0012.png",
+			"type": "image",
+			"name": "word_vip_charge_0012_png"
+		},
+		{
+			"url": "assets/icon/head/frame/30002.png",
+			"type": "image",
+			"name": "30002_png"
+		},
+		{
+			"url": "assets/gameui/common/word_common_0061.png",
+			"type": "image",
+			"name": "word_common_0061_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/bar_hero_0001.png",
+			"type": "image",
+			"name": "bar_hero_0001_png",
+			"scale9grid": "7,8,334,10"
+		},
+		{
+			"url": "assets/icon/head/pet/20001.png",
+			"type": "image",
+			"name": "20001_png"
+		},
+		{
+			"url": "assets/gameui/common/bg_afk_0005.png",
+			"type": "image",
+			"name": "bg_afk_0005_png"
+		},
+		{
+			"url": "assets/gameui/common/bg_afk_0006.png",
+			"type": "image",
+			"name": "bg_afk_0006_png"
+		},
+		{
+			"url": "assets/gameui/4_afk/bg_afk_014.png",
+			"type": "image",
+			"name": "bg_afk_014_png"
+		},
+		{
+			"url": "assets/gameui/common/bg_afk_0007.png",
+			"type": "image",
+			"name": "bg_afk_0007_png"
+		},
+		{
+			"url": "assets/gameui/14_dailydun/bg_dailydun_0013.jpg",
+			"type": "image",
+			"name": "bg_dailydun_0013_jpg"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0036.png",
+			"type": "image",
+			"name": "bg_hero_0036_png",
+			"scale9grid": "10,0,213,14"
+		},
+		{
+			"url": "assets/gameui/9_hero/bg_hero_0046.png",
+			"type": "image",
+			"name": "bg_hero_0046_png"
+		},
+		{
+			"url": "assets/gameui/2_home/bg_home_0005.png",
+			"type": "image",
+			"name": "bg_home_0005_png",
+			"scale9grid": "9,7,12,14"
+		},
+		{
+			"url": "assets/gameui/2_home/bg_home_0014.png",
+			"type": "image",
+			"name": "bg_home_0014_png"
+		},
+		{
+			"url": "assets/gameui/2_home/bg_home_0023.png",
+			"type": "image",
+			"name": "bg_home_0023_png",
+			"scale9grid": "0,86,0,3"
+		},
+		{
+			"url": "assets/gameui/2_home/bg_home_0015.png",
+			"type": "image",
+			"name": "bg_home_0015_png"
+		},
+		{
+			"url": "assets/gameui/33_act/1_vip_charge/bg_vip_charge_0006.png",
+			"type": "image",
+			"name": "bg_vip_charge_0006_png",
+			"scale9grid": "28,66,134,45"
+		},
+		{
+			"url": "assets/gameui/33_act/1_vip_charge/bg_vip_charge_0007.png",
+			"type": "image",
+			"name": "bg_vip_charge_0007_png"
+		},
+		{
+			"url": "assets/gameui/33_act/1_vip_charge/bg_vip_charge_0014.png",
+			"type": "image",
+			"name": "bg_vip_charge_0014_png"
+		},
+		{
+			"url": "assets/gameui/common/common_007.png",
+			"type": "image",
+			"name": "common_007_png"
+		},
+		{
+			"url": "assets/gameui/common/currency/common_12.png",
+			"type": "image",
+			"name": "common_12_png"
+		},
+		{
+			"url": "assets/gameui/common/common_017.png",
+			"type": "image",
+			"name": "common_017_png",
+			"scale9grid": "26,1,1,25"
+		},
+		{
+			"url": "assets/gameui/common/common_019.png",
+			"type": "image",
+			"name": "common_019_png"
+		},
+		{
+			"url": "assets/gameui/common/common_020.png",
+			"type": "image",
+			"name": "common_020_png",
+			"scale9grid": "1,3,8,8"
+		},
+		{
+			"url": "assets/gameui/common/common_0040.png",
+			"type": "image",
+			"name": "common_0040_png"
+		},
+		{
+			"url": "assets/gameui/common/common_0039.png",
+			"type": "image",
+			"name": "common_0039_png"
+		},
+		{
+			"url": "assets/gameui/common/common_0053.png",
+			"type": "image",
+			"name": "common_0053_png"
+		},
+		{
+			"url": "assets/gameui/common/common_0044.png",
+			"type": "image",
+			"name": "common_0044_png"
+		},
+		{
+			"url": "assets/gameui/common/common_70.png",
+			"type": "image",
+			"name": "common_70_png",
+			"scale9grid": "14,16,172,37"
+		},
+		{
+			"url": "assets/gameui/common/common_148.png",
+			"type": "image",
+			"name": "common_148_png"
+		},
+		{
+			"url": "assets/gameui/common/common_158.png",
+			"type": "image",
+			"name": "common_158_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_grzx.png",
+			"type": "image",
+			"name": "home_btn_grzx_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_hy.png",
+			"type": "image",
+			"name": "home_btn_hy_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_wybq.png",
+			"type": "image",
+			"name": "home_btn_wybq_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_btn_yj.png",
+			"type": "image",
+			"name": "home_btn_yj_png"
+		},
+		{
+			"url": "assets/icon/act/icon_word_viptq.png",
+			"type": "image",
+			"name": "icon_word_viptq_png"
+		},
+		{
+			"url": "assets/icon/act/icon_word_vipzssd.png",
+			"type": "image",
+			"name": "icon_word_vipzssd_png"
+		},
+		{
+			"url": "assets/icon/act/icon_word_zs.png",
+			"type": "image",
+			"name": "icon_word_zs_png"
+		},
+		{
+			"url": "assets/gameui/common/number/number_lucky_cat_0012.png",
+			"type": "image",
+			"name": "number_lucky_cat_0012_png"
+		},
+		{
+			"url": "assets/gameui/33_act/3_direct_gift/word_direct_gift_0003.png",
+			"type": "image",
+			"name": "word_direct_gift_0003_png"
+		},
+		{
+			"url": "assets/gameui/common/number/word_vip_charge_0011.png",
+			"type": "image",
+			"name": "word_vip_charge_0011_png"
+		},
+		{
+			"url": "assets/gameui/0_login/bar_LoginPanel_0001.png",
+			"type": "image",
+			"name": "bar_LoginPanel_0001_png",
+			"scale9grid": "29,0,176,14"
+		},
+		{
+			"url": "assets/gameui/0_login/bar_LoginPanel_0002.png",
+			"type": "image",
+			"name": "bar_LoginPanel_0002_png",
+			"scale9grid": "10,0,326,10"
+		},
+		{
+			"url": "assets/gameui/0_login/loginBg.jpg",
+			"type": "image",
+			"name": "loginBg_jpg"
+		},
+		{
+			"url": "assets/gameui/0_login/word_login_0001.png",
+			"type": "image",
+			"name": "word_login_0001_png"
+		},
+		{
+			"url": "assets/gameui/common/reconnect.png",
+			"type": "image",
+			"name": "reconnect_png"
+		},
+		{
+			"url": "assets/gameui/0_login/home_btn_qlhc.png",
+			"type": "image",
+			"name": "home_btn_qlhc_png"
+		},
+		{
+			"url": "assets/gameui/9_hero/5.57/bg_hero_0082.jpg",
+			"type": "image",
+			"name": "bg_hero_0082_jpg"
+		},
+		{
+			"url": "assets/gameui/46_explore/explore_bg.jpg",
+			"type": "image",
+			"name": "explore_bg_jpg"
+		},
+		{
+			"url": "assets/gameui/2_home/home_bg_0002.png",
+			"type": "image",
+			"name": "home_bg_0002_png"
+		},
+		{
+			"url": "assets/gameui/2_home/home_0011.png",
+			"type": "image",
+			"name": "home_0011_png"
+		},
+		{
+			"url": "assets/gameui/0_login/viAgeIcon.png",
+			"type": "image",
+			"name": "viAgeIcon_png"
+		}
+	]
+}

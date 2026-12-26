@@ -1,0 +1,29 @@
+{
+  "_ghi_chu": "Cấu hình Demo Clan (Guild) offline. Vào game mở Guild sẽ thấy sẵn 'Thần Thú Hội' (tự động duyệt vào ngay, có 5 thành viên bot, đơn xin vào, lì xì, Boss Hội và Thí Luyện Hội).",
+  "demoGuilds": [
+    {
+      "guild_id": 1001,
+      "icon": 1,
+      "name": "Thần Thú Hội",
+      "leader_name": "Cynthia Sinnoh",
+      "lev": 5,
+      "exp": 2500,
+      "need_lev": 1,
+      "apply_cond": 0,
+      "notice": "Chào mừng đến Demo Clan! Thử Quyên góp, Lì Xì, Boss Hội và Thí Luyện Hội ngay nhé!"
+    },
+    {
+      "guild_id": 1002,
+      "icon": 2,
+      "name": "Hội Quán Kanto",
+      "leader_name": "Red Kanto",
+      "lev": 4,
+      "exp": 1600,
+      "need_lev": 1,
+      "apply_cond": 0,
+      "notice": "Clan demo số 2 — quy tụ các Huấn Luyện Viên Kanto!"
+    }
+  ],
+  "bossCardId": 1460315,
+  "bossLev": 120
+}

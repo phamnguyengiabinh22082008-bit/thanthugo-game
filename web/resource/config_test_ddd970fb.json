@@ -1,0 +1,879 @@
+{
+    "groups": [
+        {
+            "keys": "userDefault_json,role_level_basic_json,PacketCfg_json,error_code_json",
+            "name": "config_test_json"
+        },
+        {
+            "keys": "world_boss_score_json,world_boss_basic_json,vip_priv_json,vip_desc_json,title_up_stage_json,title_basic_json,sys_open_basic_json,sys_basic_json,stone_up_stage_json,stone_basic_json,skill_scene_json,skill_passivity_json,skill_initiative_json,skill_attr_json,sign_heap_json,sign_json,shop_refresh_json,shop_item_json,shop_basic_json,role_level_privilege_json,role_head_frame_json,role_head_json,role_change_name_json,rank_basic_json,pmdex_resonate_basic_json,pmdex_normal_card_basic_json,pmdex_item_basic_json,pmdex_gold_card_basic_json,pmdex_card_basic_json,park_plus_team_json,park_plus_special_event_2_json,park_plus_special_event_1_json,park_plus_rocket_attack_json,park_plus_luckybox_json,park_plus_job_group_json,park_plus_dogz_json,park_plus_discount_item_json,park_plus_basic_json,park_plus_area_json,park_area_stage_json,park_area_json,monster_special_show_json,monster_show_basic_json,maze_rune_json,maze_node_json,lineup_config_json,lineup_condition_json,item_use_json,item_to_fragment_json,item_sell_json,item_id_json,item_hero_json,item_compound_json,item_buy_json,item_basic_json,item_bag_json,ios_charge_json,hero_upstage_attr_json,hero_upgrade_item_json,hero_upgrade_json,hero_strive_up_json,hero_stone_skill_json,hero_slate_skill_json,hero_reward_json,hero_recovery_ratio_json,hero_recommend_json,hero_reborn_info_json,hero_reborn_cost_json,hero_lineup_recommend_json,hero_fate_active_json,hero_evolution_json,hero_decompose_json,hero_combination_json,hero_break_up_json,hero_bits_json,hero_basic_json,hero_advanced_json,help_basic_json,guild_trial_reward_rank_json,guild_red_packet_json,guild_log_json,guild_level_json,guild_basic_json,guild_authority_json,guide_task_json,guide_step_json,guide_finger_target_json,guide_condition_json,guide_battle_step_json,guide_battle_json,guard_basic_json,god_eqm_suit_json,god_eqm_pos_json,god_eqm_basic_json,fight_result_special_params_json,fight_resource_json,fight_effect_json,fight_config_json,fight_behavior_json,fight_basic_json,fight_action_json,fashion_up_star_json,fashion_info_json,fashion_cos_up_stage_json,eqm_up_star_json,eqm_type_json,eqm_stren_cost_basic_json,eqm_stren_basic_json,eqm_refine_item_exp_json,eqm_refine_exp_json,eqm_master_json,eqm_basic_json,eqm_awake_json,dun_type_dunid_json,dun_tower_json,dun_score_reward_json,dun_score_config_json,dun_report_json,dun_recovery_json,dun_monster_json,dun_gymchallenge_gym_dun_json,dun_gymchallenge_gym_json,dun_gymchallenge_arena_json,dun_general_json,dun_elite_four_challenge_json,dun_daily_dun_json,dun_condition_json,dun_chapter_json,dun_champion_task_json,dun_champion_json,dun_box_json,dun_basic_json,dun_afk_json,daily_task_reward_json,daily_task_basic_json,cross_battle_tower_inspire_json,cross_battle_tower_floor_json,cross_battle_show_reward_json,cross_battle_price_json,cross_battle_basic_json,chest_score_json,chest_reward_json,chest_basic_json,buffer_basic_json,berry_star_up_json,berry_reborn_reset_json,berry_break_up_json,berry_basic_json,berry_attr_json,auction_item_json,auction_group_basic_json,auction_filter_page_json,attr_power_weight_json,attr_json,arena_show_reward_json,arena_score_reward_json,arena_rank_reward_json,arena_rank_lucky_json,arena_price_json,arena_cross_vip_json,arena_cross_reward_json,arena_cross_price_json,arena_cross_box_json,arena_cross_basic_json,arena_basic_json,arena_ach_reward_json,afk_boss_dialog_json,ach_reward_json,ach_basic_json",
+            "name": "config_test_s_json"
+        }
+    ],
+    "resources": [
+        {
+            "name": "ach_basic_json",
+            "type": "json",
+            "url": "config_test/ach_basic.json"
+        },
+        {
+            "name": "ach_reward_json",
+            "type": "json",
+            "url": "config_test/ach_reward.json"
+        },
+        {
+            "name": "afk_boss_dialog_json",
+            "type": "json",
+            "url": "config_test/afk_boss_dialog.json"
+        },
+        {
+            "name": "arena_ach_reward_json",
+            "type": "json",
+            "url": "config_test/arena_ach_reward.json"
+        },
+        {
+            "name": "arena_basic_json",
+            "type": "json",
+            "url": "config_test/arena_basic.json"
+        },
+        {
+            "name": "arena_cross_basic_json",
+            "type": "json",
+            "url": "config_test/arena_cross_basic.json"
+        },
+        {
+            "name": "arena_cross_box_json",
+            "type": "json",
+            "url": "config_test/arena_cross_box.json"
+        },
+        {
+            "name": "arena_cross_price_json",
+            "type": "json",
+            "url": "config_test/arena_cross_price.json"
+        },
+        {
+            "name": "arena_cross_reward_json",
+            "type": "json",
+            "url": "config_test/arena_cross_reward.json"
+        },
+        {
+            "name": "arena_cross_vip_json",
+            "type": "json",
+            "url": "config_test/arena_cross_vip.json"
+        },
+        {
+            "name": "arena_price_json",
+            "type": "json",
+            "url": "config_test/arena_price.json"
+        },
+        {
+            "name": "arena_rank_lucky_json",
+            "type": "json",
+            "url": "config_test/arena_rank_lucky.json"
+        },
+        {
+            "name": "arena_rank_reward_json",
+            "type": "json",
+            "url": "config_test/arena_rank_reward.json"
+        },
+        {
+            "name": "arena_score_reward_json",
+            "type": "json",
+            "url": "config_test/arena_score_reward.json"
+        },
+        {
+            "name": "arena_show_reward_json",
+            "type": "json",
+            "url": "config_test/arena_show_reward.json"
+        },
+        {
+            "name": "attr_json",
+            "type": "json",
+            "url": "config_test/attr.json"
+        },
+        {
+            "name": "attr_power_weight_json",
+            "type": "json",
+            "url": "config_test/attr_power_weight.json"
+        },
+        {
+            "name": "auction_filter_page_json",
+            "type": "json",
+            "url": "config_test/auction_filter_page.json"
+        },
+        {
+            "name": "auction_group_basic_json",
+            "type": "json",
+            "url": "config_test/auction_group_basic.json"
+        },
+        {
+            "name": "auction_item_json",
+            "type": "json",
+            "url": "config_test/auction_item.json"
+        },
+        {
+            "name": "berry_attr_json",
+            "type": "json",
+            "url": "config_test/berry_attr.json"
+        },
+        {
+            "name": "berry_basic_json",
+            "type": "json",
+            "url": "config_test/berry_basic.json"
+        },
+        {
+            "name": "berry_break_up_json",
+            "type": "json",
+            "url": "config_test/berry_break_up.json"
+        },
+        {
+            "name": "berry_reborn_reset_json",
+            "type": "json",
+            "url": "config_test/berry_reborn_reset.json"
+        },
+        {
+            "name": "berry_star_up_json",
+            "type": "json",
+            "url": "config_test/berry_star_up.json"
+        },
+        {
+            "name": "buffer_basic_json",
+            "type": "json",
+            "url": "config_test/buffer_basic.json"
+        },
+        {
+            "name": "chest_basic_json",
+            "type": "json",
+            "url": "config_test/chest_basic.json"
+        },
+        {
+            "name": "chest_reward_json",
+            "type": "json",
+            "url": "config_test/chest_reward.json"
+        },
+        {
+            "name": "chest_score_json",
+            "type": "json",
+            "url": "config_test/chest_score.json"
+        },
+        {
+            "name": "cross_battle_basic_json",
+            "type": "json",
+            "url": "config_test/cross_battle_basic.json"
+        },
+        {
+            "name": "cross_battle_price_json",
+            "type": "json",
+            "url": "config_test/cross_battle_price.json"
+        },
+        {
+            "name": "cross_battle_show_reward_json",
+            "type": "json",
+            "url": "config_test/cross_battle_show_reward.json"
+        },
+        {
+            "name": "cross_battle_tower_floor_json",
+            "type": "json",
+            "url": "config_test/cross_battle_tower_floor.json"
+        },
+        {
+            "name": "cross_battle_tower_inspire_json",
+            "type": "json",
+            "url": "config_test/cross_battle_tower_inspire.json"
+        },
+        {
+            "name": "daily_task_basic_json",
+            "type": "json",
+            "url": "config_test/daily_task_basic.json"
+        },
+        {
+            "name": "daily_task_reward_json",
+            "type": "json",
+            "url": "config_test/daily_task_reward.json"
+        },
+        {
+            "name": "dun_afk_json",
+            "type": "json",
+            "url": "config_test/dun_afk.json"
+        },
+        {
+            "name": "dun_basic_json",
+            "type": "json",
+            "url": "config_test/dun_basic.json"
+        },
+        {
+            "name": "dun_box_json",
+            "type": "json",
+            "url": "config_test/dun_box.json"
+        },
+        {
+            "name": "dun_champion_json",
+            "type": "json",
+            "url": "config_test/dun_champion.json"
+        },
+        {
+            "name": "dun_champion_task_json",
+            "type": "json",
+            "url": "config_test/dun_champion_task.json"
+        },
+        {
+            "name": "dun_chapter_json",
+            "type": "json",
+            "url": "config_test/dun_chapter.json"
+        },
+        {
+            "name": "dun_condition_json",
+            "type": "json",
+            "url": "config_test/dun_condition.json"
+        },
+        {
+            "name": "dun_daily_dun_json",
+            "type": "json",
+            "url": "config_test/dun_daily_dun.json"
+        },
+        {
+            "name": "dun_elite_four_challenge_json",
+            "type": "json",
+            "url": "config_test/dun_elite_four_challenge.json"
+        },
+        {
+            "name": "dun_general_json",
+            "type": "json",
+            "url": "config_test/dun_general.json"
+        },
+        {
+            "name": "dun_gymchallenge_arena_json",
+            "type": "json",
+            "url": "config_test/dun_gymchallenge_arena.json"
+        },
+        {
+            "name": "dun_gymchallenge_gym_json",
+            "type": "json",
+            "url": "config_test/dun_gymchallenge_gym.json"
+        },
+        {
+            "name": "dun_gymchallenge_gym_dun_json",
+            "type": "json",
+            "url": "config_test/dun_gymchallenge_gym_dun.json"
+        },
+        {
+            "name": "dun_monster_json",
+            "type": "json",
+            "url": "config_test/dun_monster.json"
+        },
+        {
+            "name": "dun_recovery_json",
+            "type": "json",
+            "url": "config_test/dun_recovery.json"
+        },
+        {
+            "name": "dun_report_json",
+            "type": "json",
+            "url": "config_test/dun_report.json"
+        },
+        {
+            "name": "dun_score_config_json",
+            "type": "json",
+            "url": "config_test/dun_score_config.json"
+        },
+        {
+            "name": "dun_score_reward_json",
+            "type": "json",
+            "url": "config_test/dun_score_reward.json"
+        },
+        {
+            "name": "dun_tower_json",
+            "type": "json",
+            "url": "config_test/dun_tower.json"
+        },
+        {
+            "name": "dun_type_dunid_json",
+            "type": "json",
+            "url": "config_test/dun_type_dunid.json"
+        },
+        {
+            "name": "eqm_awake_json",
+            "type": "json",
+            "url": "config_test/eqm_awake.json"
+        },
+        {
+            "name": "eqm_basic_json",
+            "type": "json",
+            "url": "config_test/eqm_basic.json"
+        },
+        {
+            "name": "eqm_master_json",
+            "type": "json",
+            "url": "config_test/eqm_master.json"
+        },
+        {
+            "name": "eqm_refine_exp_json",
+            "type": "json",
+            "url": "config_test/eqm_refine_exp.json"
+        },
+        {
+            "name": "eqm_refine_item_exp_json",
+            "type": "json",
+            "url": "config_test/eqm_refine_item_exp.json"
+        },
+        {
+            "name": "eqm_stren_basic_json",
+            "type": "json",
+            "url": "config_test/eqm_stren_basic.json"
+        },
+        {
+            "name": "eqm_stren_cost_basic_json",
+            "type": "json",
+            "url": "config_test/eqm_stren_cost_basic.json"
+        },
+        {
+            "name": "eqm_type_json",
+            "type": "json",
+            "url": "config_test/eqm_type.json"
+        },
+        {
+            "name": "eqm_up_star_json",
+            "type": "json",
+            "url": "config_test/eqm_up_star.json"
+        },
+        {
+            "name": "error_code_json",
+            "type": "json",
+            "url": "config_test/error_code.json"
+        },
+        {
+            "name": "fashion_cos_up_stage_json",
+            "type": "json",
+            "url": "config_test/fashion_cos_up_stage.json"
+        },
+        {
+            "name": "fashion_info_json",
+            "type": "json",
+            "url": "config_test/fashion_info.json"
+        },
+        {
+            "name": "fashion_up_star_json",
+            "type": "json",
+            "url": "config_test/fashion_up_star.json"
+        },
+        {
+            "name": "fight_action_json",
+            "type": "json",
+            "url": "config_test/fight_action.json"
+        },
+        {
+            "name": "fight_basic_json",
+            "type": "json",
+            "url": "config_test/fight_basic.json"
+        },
+        {
+            "name": "fight_behavior_json",
+            "type": "json",
+            "url": "config_test/fight_behavior.json"
+        },
+        {
+            "name": "fight_config_json",
+            "type": "json",
+            "url": "config_test/fight_config.json"
+        },
+        {
+            "name": "fight_effect_json",
+            "type": "json",
+            "url": "config_test/fight_effect.json"
+        },
+        {
+            "name": "fight_resource_json",
+            "type": "json",
+            "url": "config_test/fight_resource.json"
+        },
+        {
+            "name": "fight_result_special_params_json",
+            "type": "json",
+            "url": "config_test/fight_result_special_params.json"
+        },
+        {
+            "name": "god_eqm_basic_json",
+            "type": "json",
+            "url": "config_test/god_eqm_basic.json"
+        },
+        {
+            "name": "god_eqm_pos_json",
+            "type": "json",
+            "url": "config_test/god_eqm_pos.json"
+        },
+        {
+            "name": "god_eqm_suit_json",
+            "type": "json",
+            "url": "config_test/god_eqm_suit.json"
+        },
+        {
+            "name": "guard_basic_json",
+            "type": "json",
+            "url": "config_test/guard_basic.json"
+        },
+        {
+            "name": "guide_battle_json",
+            "type": "json",
+            "url": "config_test/guide_battle.json"
+        },
+        {
+            "name": "guide_battle_step_json",
+            "type": "json",
+            "url": "config_test/guide_battle_step.json"
+        },
+        {
+            "name": "guide_condition_json",
+            "type": "json",
+            "url": "config_test/guide_condition.json"
+        },
+        {
+            "name": "guide_finger_target_json",
+            "type": "json",
+            "url": "config_test/guide_finger_target.json"
+        },
+        {
+            "name": "guide_step_json",
+            "type": "json",
+            "url": "config_test/guide_step.json"
+        },
+        {
+            "name": "guide_task_json",
+            "type": "json",
+            "url": "config_test/guide_task.json"
+        },
+        {
+            "name": "guild_authority_json",
+            "type": "json",
+            "url": "config_test/guild_authority.json"
+        },
+        {
+            "name": "guild_basic_json",
+            "type": "json",
+            "url": "config_test/guild_basic.json"
+        },
+        {
+            "name": "guild_level_json",
+            "type": "json",
+            "url": "config_test/guild_level.json"
+        },
+        {
+            "name": "guild_log_json",
+            "type": "json",
+            "url": "config_test/guild_log.json"
+        },
+        {
+            "name": "guild_red_packet_json",
+            "type": "json",
+            "url": "config_test/guild_red_packet.json"
+        },
+        {
+            "name": "guild_trial_reward_rank_json",
+            "type": "json",
+            "url": "config_test/guild_trial_reward_rank.json"
+        },
+        {
+            "name": "help_basic_json",
+            "type": "json",
+            "url": "config_test/help_basic.json"
+        },
+        {
+            "name": "hero_advanced_json",
+            "type": "json",
+            "url": "config_test/hero_advanced.json"
+        },
+        {
+            "name": "hero_basic_json",
+            "type": "json",
+            "url": "config_test/hero_basic.json"
+        },
+        {
+            "name": "hero_bits_json",
+            "type": "json",
+            "url": "config_test/hero_bits.json"
+        },
+        {
+            "name": "hero_break_up_json",
+            "type": "json",
+            "url": "config_test/hero_break_up.json"
+        },
+        {
+            "name": "hero_combination_json",
+            "type": "json",
+            "url": "config_test/hero_combination.json"
+        },
+        {
+            "name": "hero_decompose_json",
+            "type": "json",
+            "url": "config_test/hero_decompose.json"
+        },
+        {
+            "name": "hero_evolution_json",
+            "type": "json",
+            "url": "config_test/hero_evolution.json"
+        },
+        {
+            "name": "hero_fate_active_json",
+            "type": "json",
+            "url": "config_test/hero_fate_active.json"
+        },
+        {
+            "name": "hero_lineup_recommend_json",
+            "type": "json",
+            "url": "config_test/hero_lineup_recommend.json"
+        },
+        {
+            "name": "hero_reborn_cost_json",
+            "type": "json",
+            "url": "config_test/hero_reborn_cost.json"
+        },
+        {
+            "name": "hero_reborn_info_json",
+            "type": "json",
+            "url": "config_test/hero_reborn_info.json"
+        },
+        {
+            "name": "hero_recommend_json",
+            "type": "json",
+            "url": "config_test/hero_recommend.json"
+        },
+        {
+            "name": "hero_recovery_ratio_json",
+            "type": "json",
+            "url": "config_test/hero_recovery_ratio.json"
+        },
+        {
+            "name": "hero_reward_json",
+            "type": "json",
+            "url": "config_test/hero_reward.json"
+        },
+        {
+            "name": "hero_slate_skill_json",
+            "type": "json",
+            "url": "config_test/hero_slate_skill.json"
+        },
+        {
+            "name": "hero_stone_skill_json",
+            "type": "json",
+            "url": "config_test/hero_stone_skill.json"
+        },
+        {
+            "name": "hero_strive_up_json",
+            "type": "json",
+            "url": "config_test/hero_strive_up.json"
+        },
+        {
+            "name": "hero_upgrade_json",
+            "type": "json",
+            "url": "config_test/hero_upgrade.json"
+        },
+        {
+            "name": "hero_upgrade_item_json",
+            "type": "json",
+            "url": "config_test/hero_upgrade_item.json"
+        },
+        {
+            "name": "hero_upstage_attr_json",
+            "type": "json",
+            "url": "config_test/hero_upstage_attr.json"
+        },
+        {
+            "name": "ios_charge_json",
+            "type": "json",
+            "url": "config_test/ios_charge.json"
+        },
+        {
+            "name": "item_bag_json",
+            "type": "json",
+            "url": "config_test/item_bag.json"
+        },
+        {
+            "name": "item_basic_json",
+            "type": "json",
+            "url": "config_test/item_basic.json"
+        },
+        {
+            "name": "item_buy_json",
+            "type": "json",
+            "url": "config_test/item_buy.json"
+        },
+        {
+            "name": "item_compound_json",
+            "type": "json",
+            "url": "config_test/item_compound.json"
+        },
+        {
+            "name": "item_hero_json",
+            "type": "json",
+            "url": "config_test/item_hero.json"
+        },
+        {
+            "name": "item_id_json",
+            "type": "json",
+            "url": "config_test/item_id.json"
+        },
+        {
+            "name": "item_sell_json",
+            "type": "json",
+            "url": "config_test/item_sell.json"
+        },
+        {
+            "name": "item_to_fragment_json",
+            "type": "json",
+            "url": "config_test/item_to_fragment.json"
+        },
+        {
+            "name": "item_use_json",
+            "type": "json",
+            "url": "config_test/item_use.json"
+        },
+        {
+            "name": "lineup_condition_json",
+            "type": "json",
+            "url": "config_test/lineup_condition.json"
+        },
+        {
+            "name": "lineup_config_json",
+            "type": "json",
+            "url": "config_test/lineup_config.json"
+        },
+        {
+            "name": "maze_node_json",
+            "type": "json",
+            "url": "config_test/maze_node.json"
+        },
+        {
+            "name": "maze_rune_json",
+            "type": "json",
+            "url": "config_test/maze_rune.json"
+        },
+        {
+            "name": "monster_show_basic_json",
+            "type": "json",
+            "url": "config_test/monster_show_basic.json"
+        },
+        {
+            "name": "monster_special_show_json",
+            "type": "json",
+            "url": "config_test/monster_special_show.json"
+        },
+        {
+            "name": "PacketCfg_json",
+            "type": "json",
+            "url": "config_test/PacketCfg.json"
+        },
+        {
+            "name": "park_area_json",
+            "type": "json",
+            "url": "config_test/park_area.json"
+        },
+        {
+            "name": "park_area_stage_json",
+            "type": "json",
+            "url": "config_test/park_area_stage.json"
+        },
+        {
+            "name": "park_plus_area_json",
+            "type": "json",
+            "url": "config_test/park_plus_area.json"
+        },
+        {
+            "name": "park_plus_basic_json",
+            "type": "json",
+            "url": "config_test/park_plus_basic.json"
+        },
+        {
+            "name": "park_plus_discount_item_json",
+            "type": "json",
+            "url": "config_test/park_plus_discount_item.json"
+        },
+        {
+            "name": "park_plus_dogz_json",
+            "type": "json",
+            "url": "config_test/park_plus_dogz.json"
+        },
+        {
+            "name": "park_plus_job_group_json",
+            "type": "json",
+            "url": "config_test/park_plus_job_group.json"
+        },
+        {
+            "name": "park_plus_luckybox_json",
+            "type": "json",
+            "url": "config_test/park_plus_luckybox.json"
+        },
+        {
+            "name": "park_plus_rocket_attack_json",
+            "type": "json",
+            "url": "config_test/park_plus_rocket_attack.json"
+        },
+        {
+            "name": "park_plus_special_event_1_json",
+            "type": "json",
+            "url": "config_test/park_plus_special_event_1.json"
+        },
+        {
+            "name": "park_plus_special_event_2_json",
+            "type": "json",
+            "url": "config_test/park_plus_special_event_2.json"
+        },
+        {
+            "name": "park_plus_team_json",
+            "type": "json",
+            "url": "config_test/park_plus_team.json"
+        },
+        {
+            "name": "pmdex_card_basic_json",
+            "type": "json",
+            "url": "config_test/pmdex_card_basic.json"
+        },
+        {
+            "name": "pmdex_gold_card_basic_json",
+            "type": "json",
+            "url": "config_test/pmdex_gold_card_basic.json"
+        },
+        {
+            "name": "pmdex_item_basic_json",
+            "type": "json",
+            "url": "config_test/pmdex_item_basic.json"
+        },
+        {
+            "name": "pmdex_normal_card_basic_json",
+            "type": "json",
+            "url": "config_test/pmdex_normal_card_basic.json"
+        },
+        {
+            "name": "pmdex_resonate_basic_json",
+            "type": "json",
+            "url": "config_test/pmdex_resonate_basic.json"
+        },
+        {
+            "name": "rank_basic_json",
+            "type": "json",
+            "url": "config_test/rank_basic.json"
+        },
+        {
+            "name": "role_change_name_json",
+            "type": "json",
+            "url": "config_test/role_change_name.json"
+        },
+        {
+            "name": "role_head_json",
+            "type": "json",
+            "url": "config_test/role_head.json"
+        },
+        {
+            "name": "role_head_frame_json",
+            "type": "json",
+            "url": "config_test/role_head_frame.json"
+        },
+        {
+            "name": "role_level_basic_json",
+            "type": "json",
+            "url": "config_test/role_level_basic.json"
+        },
+        {
+            "name": "role_level_privilege_json",
+            "type": "json",
+            "url": "config_test/role_level_privilege.json"
+        },
+        {
+            "name": "shop_basic_json",
+            "type": "json",
+            "url": "config_test/shop_basic.json"
+        },
+        {
+            "name": "shop_item_json",
+            "type": "json",
+            "url": "config_test/shop_item.json"
+        },
+        {
+            "name": "shop_refresh_json",
+            "type": "json",
+            "url": "config_test/shop_refresh.json"
+        },
+        {
+            "name": "sign_json",
+            "type": "json",
+            "url": "config_test/sign.json"
+        },
+        {
+            "name": "sign_heap_json",
+            "type": "json",
+            "url": "config_test/sign_heap.json"
+        },
+        {
+            "name": "skill_attr_json",
+            "type": "json",
+            "url": "config_test/skill_attr.json"
+        },
+        {
+            "name": "skill_initiative_json",
+            "type": "json",
+            "url": "config_test/skill_initiative.json"
+        },
+        {
+            "name": "skill_passivity_json",
+            "type": "json",
+            "url": "config_test/skill_passivity.json"
+        },
+        {
+            "name": "skill_scene_json",
+            "type": "json",
+            "url": "config_test/skill_scene.json"
+        },
+        {
+            "name": "stone_basic_json",
+            "type": "json",
+            "url": "config_test/stone_basic.json"
+        },
+        {
+            "name": "stone_up_stage_json",
+            "type": "json",
+            "url": "config_test/stone_up_stage.json"
+        },
+        {
+            "name": "sys_basic_json",
+            "type": "json",
+            "url": "config_test/sys_basic.json"
+        },
+        {
+            "name": "sys_open_basic_json",
+            "type": "json",
+            "url": "config_test/sys_open_basic.json"
+        },
+        {
+            "name": "title_basic_json",
+            "type": "json",
+            "url": "config_test/title_basic.json"
+        },
+        {
+            "name": "title_up_stage_json",
+            "type": "json",
+            "url": "config_test/title_up_stage.json"
+        },
+        {
+            "name": "userDefault_json",
+            "type": "json",
+            "url": "config_test/userDefault.json"
+        },
+        {
+            "name": "vip_desc_json",
+            "type": "json",
+            "url": "config_test/vip_desc.json"
+        },
+        {
+            "name": "vip_priv_json",
+            "type": "json",
+            "url": "config_test/vip_priv.json"
+        },
+        {
+            "name": "world_boss_basic_json",
+            "type": "json",
+            "url": "config_test/world_boss_basic.json"
+        },
+        {
+            "name": "world_boss_score_json",
+            "type": "json",
+            "url": "config_test/world_boss_score.json"
+        }
+    ]
+}

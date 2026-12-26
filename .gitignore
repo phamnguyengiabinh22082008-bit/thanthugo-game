@@ -1,11 +1,13 @@
 *.apk
 *.00*
 node.exe
-web/
 node_modules/
 ui_shots/
 save.json.bak
 save.bak.*
+save.json.before_fullkit_bak
+*.bak
 error.log
 unhandled.log
 *.zip
+thieu_hinh.txt

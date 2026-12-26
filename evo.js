@@ -57,7 +57,7 @@ function install(G, role) {
   if (CFG.statMode === 'config')
     G.registerSource('evo', h => { const o = {}, f = G.fLevH(h); G.SCALE.forEach((k, i) => { if (h.ref[k] !== undefined) o[k] = h.ref[k] * f * (quaRatio(G, h, i) - 1); }); return o; });
   G.setCapFn(h => capOfCard(G, h.card_id));
-  if (CFG.roleLev > role.lev) role.lev = CFG.roleLev;
+  if (CFG.roleLev > role.lev) { role.lev = CFG.roleLev; const a4 = (role.attr_list || []).find(a => a.key === 4); if (a4 && a4.value < CFG.roleLev) a4.value = CFG.roleLev; }
 }
 
 function make(ctx) {   // ctx: {heroOf, G}

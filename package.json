@@ -1,5 +1,16 @@
 {
-  "dependencies": {
+  "name": "thanthugo-server",
+  "version": "1.0.0",
+  "description": "Thần Thú GO H5 Server (Node.js thuần, không cần phụ thuộc ngoài khi chạy)",
+  "main": "boot.js",
+  "scripts": {
+    "start": "node boot.js",
+    "start:local": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
     "playwright": "^1.66.1"
   }
 }

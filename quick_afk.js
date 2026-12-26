@@ -36,6 +36,7 @@ function make(ctx) { // ctx: { BAG, AFK, getCurDun }
       send(10061, { result: 0, item_id: 10058, reward_minute: CFG.rewardMin, dun_id: ctx.getCurDun(), item_list_1: gain, item_list_2: [] });
       send(10060, info());
     },
+    10062: (r, send) => send(10062, { type: +r.type || 1, gain_value: periodNum }),
     10063: (r, send) => {
       const id = +r.id || 1;
       if (drawn.has(id) || periodNum < 5) return send(10063, { result: 1, id });
@@ -43,6 +44,24 @@ function make(ctx) { // ctx: { BAG, AFK, getCurDun }
       BAG.giveItems([[2, 300], [10006, 3]], send);
       send(10063, { result: 0, id });
       send(10060, info());
+    },
+    10064: (r, send) => {
+      const role = ctx.role || { role_id: 1, name: 'Binh', lev: 200, role_icon: { face_id: 1, frame_id: 0 } };
+      const bots = ctx.PVP ? ctx.PVP.bots() : [];
+      const rows = bots.map((b, i) => ({
+        rank: 0, name: b.name, role_id: b.role_id, rank_val: 20 - i * 3,
+        role_lev: b.lev || 180, icon: { face_id: b.face_id || 1, frame_id: b.frame_id || 0 },
+        reward: [{ id: 2, num: 500 - i * 80 }], desc: 'Treo máy nhanh',
+      }));
+      rows.push({
+        rank: 0, name: role.name || 'Binh', role_id: role.role_id || 1, rank_val: periodNum,
+        role_lev: role.lev || 200, icon: role.role_icon || { face_id: 1, frame_id: 0 },
+        reward: [{ id: 2, num: 300 }], desc: 'Treo máy nhanh',
+      });
+      rows.sort((a, b) => b.rank_val - a.rank_val);
+      rows.forEach((x, i) => { x.rank = i + 1; });
+      const own = rows.find(x => x.role_id === (role.role_id || 1)) || rows[0];
+      send(10064, { result: 0, afk_rank_list: rows, own_rank: own });
     },
   };
   const dump = () => ({ v: 1, freeLeft, goldLeft, itemUsed, periodNum, day, drawn: [...drawn] });

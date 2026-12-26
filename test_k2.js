@@ -23,8 +23,8 @@ t('skillfx 力量代价 203124: trừ 20% HP, đại chiêu +50%, hồi chiêu 4
 // ===== D1c: hàng / phạm vi =====
 const U = (pos, hp) => ({ index: pos, pos, hp: hp || 100, hpMax: 100, atk: 10, spatk: 10, st: [] });
 const six = () => [1, 2, 3, 4, 5, 6].map(p => U(p));
-let pf = new Set(), pb = new Set(); for (let i = 0; i < 60; i++) { pf.add(TG.pick({ k: 'single', n: 1 }, six())[0].pos); }
-t('đơn thể: ưu tiên HÀNG TRƯỚC (pos 4,5,6)', [...pf].every(p => p >= 4) && pf.size >= 2, [...pf].sort());
+let pf = new Set(); for (let i = 0; i < 60; i++) { pf.add(TG.pick({ k: 'single', n: 1 }, six())[0].pos); }
+t('đơn thể: ưu tiên cố định hàng trước pos 6 -> 5 -> 4 -> 3 -> 2 -> 1', [...pf].length === 1 && [...pf][0] === 6 && TG.pick({ k: 'single', n: 1 }, [U(1), U(2), U(3), U(4), U(5)])[0].pos === 5 && TG.pick({ k: 'single', n: 1 }, [U(1), U(2), U(3)])[0].pos === 3, [...pf].sort());
 const only = [U(1), U(2)]; t('hàng trước hết người -> đánh hàng sau', TG.pick({ k: 'single', n: 1 }, only).length === 1);
 t('"前排" cả hàng = 3 con pos 4-6', TG.pick({ k: 'col', col: 'front', n: 0 }, six()).map(u => u.pos).sort().join() === '4,5,6');
 t('"后排" cả hàng = 3 con pos 1-3', TG.pick({ k: 'col', col: 'back', n: 0 }, six()).map(u => u.pos).sort().join() === '1,2,3');
@@ -108,7 +108,8 @@ t('"全体": cả 6 con', TG.pick({ k: 'all', n: 0 }, six()).length === 6);
 
 // ===== D1c: nộ, đòn thêm, hồi chiêu =====
 { const s = sim([mk(4, { 24: 300 }, { normal: 103107, big: 203107 })], [mk(4, weak, { normal: 103107, big: 103107 })]); const ids = evs(s).filter(e => e.index[0] === 1).map(e => e.skill_id);
-  t('nộ: +50 mỗi lượt, đủ 100 thì ra đại chiêu rồi về 0 (N,N,ULT,N,N,ULT)', ids.slice(0, 6).join() === [103107, 103107, 203107, 103107, 103107, 203107].join(), ids.slice(0, 6).join()); }
+  const initA = s.actors[0].attr_list.find(a => a.key === 26).value;
+  t('nộ: đầu trận 50 (nửa thanh), đánh 1 hiệp đủ 100 ra đại chiêu ở hiệp 2 (N,ULT,N,N,ULT)', initA === 50 && ids.slice(0, 5).join() === [103107, 203107, 103107, 103107, 203107].join(), 'init=' + initA + ' ' + ids.slice(0, 6).join()); }
 { const s = sim([mk(4, { 24: 300 }, { normal: 103107, big: 203107 })], [mk(4, weak, { normal: 103107, big: 103107 })]); const a26 = evs(s).flatMap(e => e.event.flatMap(x => x.attr_change.filter(c => c.attr_type === 26))); t('sự kiện nộ (attr 26) đúng giá trị', a26.length > 0 && a26.every(c => c.value >= 0 && c.value <= 100)); }
 { const s = sim([mk(4, { 24: 300 }, { normal: 103158, big: 103158 })], [mk(4, weak, { normal: 103107, big: 103107 })]); const d = evs(s).flatMap(e => e.event.flatMap(x => x.attr_change.filter(c => c.attr_type === 26 && c.index === 2 && c.value_change < 0)));
   t('"减少目标300怒气": địch bị trừ nộ (300 điểm = 30 nộ)', d.length > 0 && d[0].value_change <= -30 || s.units[1].anger < 100, d[0] && d[0].value_change); }
@@ -120,7 +121,7 @@ t('"全体": cả 6 con', TG.pick({ k: 'all', n: 0 }, six()).length === 6);
 { const e = SX.get(203137).effects.find(x => x.k === 'execute'); const old = e.hpPct; e.hpPct = 101;
   const s = sim([mk(4, { 24: 300 }, { normal: 203137, big: 203137 })], [mk(4, weak, { normal: 103107, big: 103107 })]); e.hpPct = old; t('chém tử (斩杀): mục tiêu dưới ngưỡng HP chết ngay', s.win && s.rounds === 1, 'hiệp ' + s.rounds); }
 { const s = sim([mk(4, { 24: 300 }, { normal: 103107, big: 203124 })], [mk(4, weak, { normal: 103107, big: 103107 })]); const ids = evs(s).filter(e => e.index[0] === 1).map(e => e.skill_id);
-  t('力量代价: dùng đại chiêu xong về đủ nộ, hiệp sau ra đại chiêu tiếp (N,N,U,U,N,N,...)', ids.slice(0, 5).join() === [103107, 103107, 203124, 203124, 103107].join(), ids.slice(0, 6).join());
+  t('力量代价: dùng đại chiêu xong về đủ nộ, hiệp sau ra đại chiêu tiếp (N,U,U,N,N,U)', ids.slice(0, 6).join() === [103107, 203124, 203124, 103107, 103107, 203124].join(), ids.slice(0, 6).join());
   const hpl = hpCh(s).filter(h => h.index === 1 && h.value_change < 0); t('力量代价: trừ 20% HP hiện tại', hpl.length >= 1); }
 { B.CFG.fx.ultCooldown = 3; const s = sim([mk(4, { 24: 300 }, { normal: 103107, big: 203107 })], [mk(4, weak, { normal: 103107, big: 103107 })]); B.CFG.fx.ultCooldown = 0; const ids = evs(s).filter(e => e.index[0] === 1).map(e => e.skill_id);
   const u = ids.indexOf(203107), u2 = ids.indexOf(203107, u + 1); t('hồi chiêu đại chiêu (ultCooldown=3): cách nhau ≥ 4 lượt', u >= 0 && (u2 < 0 || u2 - u >= 4), ids.slice(0, 9).join()); }

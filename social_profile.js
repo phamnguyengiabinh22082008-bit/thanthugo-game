@@ -1,0 +1,435 @@
+// Thần Thú GO – Đợt 7 (Social & Profile):
+// - Mở sẵn Thẻ Tuần/Tháng/Nửa năm (attr 23/24/25 = 1) -> mở khóa Bỏ qua trận & Tăng tốc x2/x3 + Tự động chiến đấu
+// - Đổi tên/Avatar/Khung (4002–4005), Danh hiệu cộng chỉ số thật (4381–4385), Huy chương (4730–4732)
+// - Hòm thư / Mail (4101–4107), Bạn bè & Xem đội hình người khác (4411–4420)
+// - Đồ Giám Pokédex cộng chỉ số thật (4321–4325), Thành tựu (4351–4354)
+// - Chiến báo / Replay (15003, 15005), Nhập Giftcode trực tiếp trong game (9310)
+const C = require('./cfg');
+const now = () => Math.floor(Date.now() / 1000);
+
+function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PVP, TK, getCurDun, getStage }
+  const { role, BAG, G, B, PVP, TK } = ctx;
+
+  // Mở sẵn Thẻ Tuần (23), Thẻ Tháng (24), Thẻ Nửa Năm (25) để mở khóa Bỏ qua trận & Tăng tốc x2/x3
+  [23, 24, 25].forEach(k => {
+    let a = role.attr_list.find(x => x.key === k);
+    if (!a) { a = { key: k, value: 1 }; role.attr_list.push(a); }
+    else if (!a.value) a.value = 1;
+  });
+
+  const st = {
+    name: role.name || 'Binh',
+    faceId: (role.role_icon && role.role_icon.face_id) || 1,
+    frameId: (role.role_icon && role.role_icon.frame_id) || 0,
+    frames: [0, 1, 2, 3, 4, 5],
+    // Danh hiệu: title_id -> { status: 0=đã mở, 1=đang đeo, title_stage: 1.. }
+    titles: {
+      1: { title_id: 1, status: 1, valid_time: 0, title_stage: 1, bonusOn: false },
+      2: { title_id: 2, status: 0, valid_time: 0, title_stage: 1, bonusOn: false },
+      3: { title_id: 3, status: 0, valid_time: 0, title_stage: 1, bonusOn: false },
+      4: { title_id: 4, status: 0, valid_time: 0, title_stage: 1, bonusOn: false },
+      5: { title_id: 5, status: 0, valid_time: 0, title_stage: 1, bonusOn: false },
+    },
+    medalId: 101,
+    medals: [{ id: 101, lev: 3, value: 500, is_new: 0 }],
+    // Hòm thư khởi đầu
+    mails: [
+      {
+        mail_id: 1001, title: 'Chào mừng đến Thần Thú GO Offline!',
+        content: 'Cảm ơn bạn đã trải nghiệm bản Offline đầy đủ! Tặng bạn quà khởi đầu gồm Vé Gacha Cao Cấp, Kim Cương và Đá Đột Phá. Đã mở sẵn Thẻ Tháng (Bỏ qua trận & x3 tốc độ), Hồi sinh tướng, Boss Thế Giới, Điện Tinh Linh, Đập Trứng và Nhà Pet!',
+        time: now() - 7200, has_read: 0, has_get: 0,
+        item_list: [{ id: 2, num: 10000 }, { id: 10006, num: 50 }, { id: 20601, num: 20000 }, { id: 10055, num: 20 }],
+      },
+      {
+        mail_id: 1002, title: 'Thưởng Xếp Hạng Đấu Trường',
+        content: 'Chúc mừng Huấn Luyện Viên đạt thứ hạng cao tại Đấu Trường Offline. Nhận thưởng xu, kim cương và mảnh thần thú!',
+        time: now() - 3600, has_read: 0, has_get: 0,
+        item_list: [{ id: 1, num: 500000 }, { id: 2, num: 3000 }, { id: 10153, num: 5 }],
+      },
+      {
+        mail_id: 1003, title: 'Danh sách Giftcode miễn phí',
+        content: 'Bạn có thể nhập trực tiếp các mã trong Cài đặt -> Mã đổi: TANTHU, THANTHUGO, ECHDIEUKY, POKEMON, QUOCDAN, PICHU4SAO, GROUP3K, GROUP5K, GROUP8K, GROUP10K, MUNGRAMAT, MUNGGAMETOP1, MUNGSINHNHAT.',
+        time: now() - 1800, has_read: 0, has_get: 0,
+        item_list: [{ id: 2, num: 2000 }, { id: 27, num: 500000 }],
+      },
+      {
+        mail_id: 1004, title: 'Quà cập nhật Đợt 7 (YouTube Audit)',
+        content: 'Đã bổ sung Hồi sinh tướng 100% tài nguyên, Đồ Giám Pokédex, Danh Hiệu cộng chỉ số, Boss Thế Giới, Điện Tinh Linh, Đập Trứng Vàng, Nhà Pet, Thành Tựu, Chiến Báo Replay và Vòng Sáng Đội Hình!',
+        time: now() - 300, has_read: 0, has_get: 0,
+        item_list: [{ id: 10006, num: 30 }, { id: 10055, num: 30 }, { id: 13002, num: 2 }],
+      },
+    ],
+    // Bạn bè (lấy mặc định 3 bot đầu làm bạn, 2 bot còn lại trong gợi ý)
+    friends: [],
+    blackList: [],
+    applyList: [],
+    // Đồ Giám Pokédex
+    goldCardGroup: 0,
+    normalArenaActive: {}, // area -> [group_index]
+    pmdexCards: {},        // card_item_id -> num
+    // Thành Tựu
+    achDrawn: [],          // [index]
+    achValDrawn: [],       // [target_achieve_point]
+  };
+
+  function initDefaults() {
+    if (!st.friends.length) {
+      const bots = PVP.bots();
+      st.friends = bots.slice(0, 3).map(b => b.role_id);
+      st.applyList = bots.slice(3, 4).map(b => b.role_id);
+    }
+    if (!Object.keys(st.pmdexCards).length) {
+      try {
+        const cards = C.get('pmdex_card_basic_json') || {};
+        Object.keys(cards).slice(0, 24).forEach(cid => { st.pmdexCards[+cid] = 2; });
+      } catch {}
+    }
+  }
+  initDefaults();
+
+  // ===== Nguồn chỉ số Danh Hiệu & Đồ Giám cho toàn đội (growth.js) =====
+  // Chỉ cộng khi người chơi tự kích hoạt/nâng bậc danh hiệu (4383/4385) hoặc kích hoạt nhóm Đồ Giám (4323/4324), tránh làm lệch HP gốc của pet khi test fresh save
+  function calcTitleBonus() {
+    const out = {};
+    let cfg = {};
+    try { cfg = C.get('title_up_stage_json') || {}; } catch {}
+    Object.values(st.titles).forEach(t => {
+      if (t.bonusOn === false) return;
+      const row = (cfg[t.title_id] || {})[t.title_stage || 1];
+      if (row && Array.isArray(row.attr)) row.attr.forEach(([k, v]) => { out[k] = (out[k] || 0) + v; });
+    });
+    return out;
+  }
+  function calcPmdexBonus() {
+    const out = {};
+    try {
+      const nCfg = C.get('pmdex_normal_card_basic_json') || {};
+      Object.keys(st.normalArenaActive).forEach(area => {
+        (st.normalArenaActive[area] || []).forEach(gi => {
+          const row = (nCfg[area] || {})[gi];
+          if (row && Array.isArray(row[1])) row[1].forEach(([k, v]) => { out[k] = (out[k] || 0) + v; });
+        });
+      });
+      const gCfg = C.get('pmdex_gold_card_basic_json') || {};
+      for (let g = 1; g <= st.goldCardGroup; g++) {
+        const row = gCfg[g];
+        if (row && Array.isArray(row.attr)) row.attr.forEach(([k, v]) => { out[k] = (out[k] || 0) + v; });
+      }
+    } catch {}
+    return out;
+  }
+  G.registerSource('title', () => calcTitleBonus());
+  G.registerSource('pmdex', () => calcPmdexBonus());
+  function recalcAll(send) {
+    const updated = [];
+    ctx.live().forEach(h => { if (h.ref) { G.recalc(h); updated.push(h); } });
+    if (send && updated.length) send(4001, { hero_list: updated.slice(0, 30) });
+  }
+
+  function botToFriend(b, type) {
+    const sr = PVP.botSimpleRole(b);
+    return {
+      type: type || 1, f_role_id: sr.role_id, name: sr.name, role_icon: sr.role_icon,
+      lev: sr.lev, last_visit_time: now() - 60, power: sr.power, guild_id: 1001, guild_name: sr.guild_name,
+    };
+  }
+  const findBotById = id => PVP.bots().find(b => b.role_id === +id);
+
+  // ===== Tính danh sách Thành Tựu thật =====
+  function buildAchData() {
+    let basic = {};
+    try { basic = C.get('ach_basic_json') || {}; } catch {}
+    const livePets = ctx.live();
+    const uniqueHeroes = new Set(livePets.map(h => h.hero_id)).size;
+    const maxLev = livePets.reduce((m, h) => Math.max(m, h.lev || 1), 1);
+    const curDun = ctx.getCurDun ? ctx.getCurDun() : 100101;
+    const achList = [];
+    let achVal = 0;
+    Object.keys(basic).forEach(achIdStr => {
+      const achId = +achIdStr;
+      const group = basic[achIdStr];
+      if (!group || typeof group !== 'object') return;
+      const entries = Object.values(group).filter(Array.isArray).sort((a, b) => a[0] - b[0]);
+      // Chọn mục đầu tiên chưa nhận (hoặc mục cuối nếu đã nhận hết)
+      let picked = null;
+      for (const row of entries) {
+        const idx = row[0], pts = row[5] || 0;
+        if (st.achDrawn.includes(idx)) { achVal += pts; continue; }
+        if (!picked) picked = row;
+      }
+      if (!picked && entries.length) picked = entries[entries.length - 1];
+      if (!picked) return;
+      const idx = picked[0], need = picked[6] || 1, cond = String(picked[10] || '');
+      let fin = 0;
+      if (cond === 'dun') fin = curDun >= need ? need : curDun;
+      else if (cond === 'hero_id_num') fin = uniqueHeroes;
+      else if (cond.includes('lev')) fin = maxLev;
+      else fin = Math.min(need, Math.max(1, ctx.getStage ? ctx.getStage() * 2 : 10));
+      const drawn = st.achDrawn.includes(idx);
+      const status = drawn ? 2 : (fin >= need ? 1 : 0);
+      achList.push({ ach_id: achId, index: idx, finish_num: Math.min(fin, need), need_num: need, status });
+    });
+    return { ach_value: achVal, draw_ach_value_list: st.achValDrawn, ach_list: achList };
+  }
+
+  const mailHeader = m => ({
+    mail_id: m.mail_id, title: m.title, time: m.time, has_read: m.has_read,
+    item_list: (m.item_list || []).map(x => ({ id: x.id, num: x.num })), has_get: m.has_get,
+  });
+
+  const H = {
+    // ===== Hồ sơ nhân vật (4002–4005) =====
+    4002: (r, send) => {
+      const nm = String(r.name || '').trim().slice(0, 20) || role.name;
+      st.name = role.name = nm;
+      send(4002, { result: 0, name: nm });
+    },
+    4003: (r, send) => {
+      st.faceId = +r.face_id || 1;
+      role.role_icon = Object.assign(role.role_icon || {}, { face_id: st.faceId });
+      send(4003, { result: 0, face_id: st.faceId });
+    },
+    4004: (r, send) => {
+      st.frameId = +r.frame_id || 0;
+      role.role_icon = Object.assign(role.role_icon || {}, { frame_id: st.frameId });
+      send(4004, { result: 0, frame_id: st.frameId, type: 1 });
+    },
+    4005: (r, send) => send(4005, { frame_id_list: st.frames.map(f => ({ frame_id: f, is_new: 0, expire_time: 0 })) }),
+
+    // ===== Hòm Thư / Mail (4101–4106) =====
+    4101: (r, send) => send(4101, { mail: st.mails.map(mailHeader) }),
+    4102: (r, send) => {
+      const m = st.mails.find(x => x.mail_id === +r.mail_id);
+      if (!m) return send(4102, { result: 1, mail: { mail_id: +r.mail_id || 0, content: '', item_list: [] } });
+      m.has_read = 1;
+      send(4102, { result: 0, mail: { mail_id: m.mail_id, content: m.content, item_list: m.item_list } });
+    },
+    4103: (r, send) => {
+      const m = st.mails.find(x => x.mail_id === +r.mail_id);
+      if (!m || m.has_get) return send(4103, { result: 1, mail_id: +r.mail_id || 0 });
+      m.has_read = 1; m.has_get = 1;
+      if (m.item_list.length) BAG.giveItems(m.item_list.map(x => [x.id, x.num]), send);
+      send(4103, { result: 0, mail_id: m.mail_id });
+    },
+    4104: (r, send) => {
+      const ids = [], all = [];
+      st.mails.forEach(m => {
+        if (!m.has_get && m.item_list.length) {
+          m.has_read = 1; m.has_get = 1; ids.push(m.mail_id);
+          m.item_list.forEach(x => all.push([x.id, x.num]));
+        }
+      });
+      if (all.length) BAG.giveItems(all, send);
+      send(4104, { result: 0, mail_id_list: ids });
+    },
+    4105: (r, send) => {
+      const delIds = [];
+      st.mails = st.mails.filter(m => {
+        const removable = m.has_read && (m.has_get || !m.item_list.length);
+        if (removable) { delIds.push(m.mail_id); return false; }
+        return true;
+      });
+      send(4105, { mail: delIds });
+    },
+    4106: (r, send) => {
+      const m = st.mails.find(x => x.mail_id === +r.mail_id);
+      if (m) m.has_read = 1;
+      send(4106, { result: 0, mail_id: +r.mail_id || 0 });
+    },
+
+    // ===== Đồ Giám / Pokédex (4321–4325) =====
+    4321: (r, send) => send(4321, {
+      gold_card_group: st.goldCardGroup,
+      normal_card_arena: Object.keys(st.normalArenaActive).map(a => ({ arena: +a, active_group_list: st.normalArenaActive[a] })),
+    }),
+    4322: (r, send) => send(4322, {
+      card_item_list: Object.keys(st.pmdexCards).filter(k => st.pmdexCards[k] > 0).map(k => ({ id: +k, num: st.pmdexCards[k] })),
+    }),
+    4323: (r, send) => {
+      st.goldCardGroup++;
+      recalcAll(send);
+      send(4323, { result: 0 });
+    },
+    4324: (r, send) => {
+      const area = +r.area || 1, gi = +r.group_index || 1;
+      const arr = st.normalArenaActive[area] || (st.normalArenaActive[area] = []);
+      if (!arr.includes(gi)) arr.push(gi);
+      recalcAll(send);
+      send(4324, { result: 0, arena: area, group_index: gi });
+    },
+    4325: (r, send) => {
+      const cid = +r.card_item_id || 0, n = Math.max(1, +r.num || 1);
+      const cur = st.pmdexCards[cid] || 0;
+      const take = Math.min(cur, n);
+      st.pmdexCards[cid] = Math.max(0, cur - take);
+      if (take > 0) BAG.giveItems([[19, 10 * take], [1, 5000 * take]], send);
+      send(4325, { result: 0, card_item_id: cid, remain_num: st.pmdexCards[cid] });
+    },
+
+    // ===== Thành Tựu (4351–4354) =====
+    4351: (r, send) => send(4351, buildAchData()),
+    4352: (r, send) => {
+      const ids = r.ach_id_list || [], rewards = [];
+      let basic = {}; try { basic = C.get('ach_basic_json') || {}; } catch {}
+      const byIdx = {};
+      Object.values(basic).forEach(grp => Object.values(grp || {}).forEach(row => { if (Array.isArray(row)) byIdx[row[0]] = row; }));
+      ids.forEach(idx => {
+        if (!st.achDrawn.includes(idx)) {
+          st.achDrawn.push(idx);
+          const row = byIdx[idx];
+          if (row && Array.isArray(row[7])) row[7].forEach(([id, num]) => rewards.push([id, num]));
+          else rewards.push([2, 200]);
+        }
+      });
+      if (rewards.length) BAG.giveItems(rewards, send);
+      send(4352, { result: 0, ach_id_list: ids });
+      const d = buildAchData();
+      send(4353, { ach_value: d.ach_value, ach_list: d.ach_list });
+    },
+    4354: (r, send) => {
+      const val = +r.ach_value || 0;
+      if (!st.achValDrawn.includes(val)) {
+        st.achValDrawn.push(val);
+        let rew = [[2, 250]];
+        try {
+          const hit = Object.values(C.get('ach_reward_json') || {}).find(x => x.target_achieve_point === val);
+          if (hit && Array.isArray(hit.reward)) rew = hit.reward;
+        } catch {}
+        BAG.giveItems(rew, send);
+      }
+      send(4354, { result: 0, ach_value: val });
+    },
+
+    // ===== Danh Hiệu (4381–4385) & Huy Chương (4730–4732) =====
+    4381: (r, send) => send(4381, { title_list: Object.values(st.titles) }),
+    4382: (r, send) => {
+      const tid = +r.title_id || 1;
+      if (!st.titles[tid]) st.titles[tid] = { title_id: tid, status: 0, valid_time: 0, title_stage: 1 };
+      const cur = st.titles[tid].status;
+      Object.values(st.titles).forEach(t => { if (t.status === 1) t.status = 0; });
+      st.titles[tid].status = cur === 1 ? 0 : 1;
+      send(4382, { result: 0 });
+      send(4384, { title_list: Object.values(st.titles) });
+    },
+    4383: (r, send) => {
+      const tid = +r.title_id || 1;
+      if (!st.titles[tid]) st.titles[tid] = { title_id: tid, status: 0, valid_time: 0, title_stage: 1, bonusOn: true };
+      else st.titles[tid].bonusOn = true;
+      recalcAll(send);
+      send(4383, { result: 0 });
+      send(4384, { title_list: [st.titles[tid]] });
+    },
+    4385: (r, send) => {
+      const tid = +r.title_id || 1;
+      if (!st.titles[tid]) st.titles[tid] = { title_id: tid, status: 0, valid_time: 0, title_stage: 1, bonusOn: true };
+      st.titles[tid].bonusOn = true;
+      st.titles[tid].title_stage = Math.min(10, (st.titles[tid].title_stage || 1) + 1);
+      recalcAll(send);
+      send(4385, { result: 0 });
+      send(4384, { title_list: [st.titles[tid]] });
+    },
+    4730: (r, send) => send(4730, { medal_id: st.medalId, medal_list: st.medals }),
+    4731: (r, send) => { st.medalId = +r.medal_id || 0; send(4731, { result: 0, medal_id: st.medalId }); },
+    4732: (r, send) => {
+      const m = st.medals.find(x => x.id === +r.medal_id);
+      if (m) m.is_new = 0;
+      send(4732, { result: 0, medal_id: +r.medal_id || 0 });
+    },
+
+    // ===== Bạn Bè & Xem Đội Hình Người Khác (4411–4420) =====
+    4411: (r, send) => send(4411, {
+      good_list: st.friends.map(findBotById).filter(Boolean).map(b => botToFriend(b, 1)),
+      apply_list: st.applyList.map(findBotById).filter(Boolean).map(b => botToFriend(b, 2)),
+      black_list: st.blackList.map(findBotById).filter(Boolean).map(b => botToFriend(b, 3)),
+    }),
+    4412: (r, send) => {
+      const id = +r.f_role_id;
+      if (id && !st.friends.includes(id) && findBotById(id)) st.friends.push(id);
+      send(4412, { result: 0, f_role_id: id });
+      const b = findBotById(id);
+      if (b) send(4419, { op: 1, friend_info: botToFriend(b, 1) });
+    },
+    4413: (r, send) => {
+      const id = +r.f_role_id;
+      st.friends = st.friends.filter(x => x !== id);
+      send(4413, { result: 0 });
+    },
+    4414: (r, send) => {
+      const id = +r.f_role_id;
+      st.applyList = st.applyList.filter(x => x !== id);
+      if (r.is_agree && !st.friends.includes(id) && findBotById(id)) st.friends.push(id);
+      send(4414, { result: 0 });
+    },
+    4415: (r, send) => {
+      const id = +r.f_role_id;
+      st.friends = st.friends.filter(x => x !== id);
+      if (!st.blackList.includes(id) && findBotById(id)) st.blackList.push(id);
+      send(4415, { result: 0 });
+    },
+    4416: (r, send) => {
+      st.blackList = st.blackList.filter(x => x !== +r.f_role_id);
+      send(4416, { result: 0 });
+    },
+    4417: (r, send) => {
+      const q = String(r.name || '').toLowerCase();
+      const hits = PVP.bots().filter(b => !q || b.name.toLowerCase().includes(q)).map(b => botToFriend(b, 1));
+      send(4417, { result: 0, select_list: hits });
+    },
+    4418: (r, send) => send(4418, {
+      select_list: PVP.bots().filter(b => !st.friends.includes(b.role_id)).map(b => botToFriend(b, 1)),
+    }),
+    4420: (r, send) => {
+      const id = +r.t_role_id;
+      if (id === (role.role_id || 1)) {
+        const myHeroes = (ctx.lineup ? ctx.lineup() : []).map(l => ctx.heroOf(l.uid)).filter(Boolean);
+        return send(4420, { result: 0, t_role: PVP.mySimpleRole(), hero_list: myHeroes });
+      }
+      const b = findBotById(id) || PVP.bots()[0];
+      if (!b) return send(4420, { result: 1, t_role: PVP.mySimpleRole(), hero_list: [] });
+      const bt = PVP.buildBotTeam(b);
+      send(4420, { result: 0, t_role: PVP.botSimpleRole(b), hero_list: bt.heroInfos });
+    },
+
+    // ===== Thông báo thần hữu Bless (5171–5172) =====
+    5171: (r, send) => send(5171, { god_bless_list: [] }),
+    5172: (r, send) => send(5172, { group_id: r.group_id || 0, result: 0 }),
+
+    // ===== Nhập Giftcode trực tiếp trong game (9310) =====
+    9310: (r, send) => {
+      const res = TK.redeemGiftcode(r.card_id, send);
+      send(9310, { result: res.ok ? 0 : (res.code || 1), card_id: r.card_id || '' });
+    },
+
+    // ===== Chiến Báo / Lịch Sử Trận & Replay (15003, 15005) =====
+    15003: (r, send) => send(15003, { report_type: r.report_type || 0, log_list: B.listBattleLogs(r.report_type || 0) }),
+    15005: (r, send) => {
+      const rec = B.getBattleLog(r.battle_id);
+      if (!rec) return send(15005, { result: 1, report_type: r.report_type || 0, battle_id: r.battle_id || 0, data: { battle_id: 0, max_big_round_num: 15, battles: [], stat: [], result: 1, bg_map: 'bg_101', atk_icon: { face_id: 1, frame_id: 0 }, def_icon: { face_id: 1, frame_id: 0 }, guide_group_list: [], show_flag: 0 }, item_list: [], spe_list: [] });
+      send(15005, { result: 0, report_type: r.report_type || 0, battle_id: rec.data.battle_id, data: rec.data, item_list: [], spe_list: [] });
+    },
+  };
+
+  function pushInit(send) {
+    send(4101, { mail: st.mails.map(mailHeader) });
+    send(4381, { title_list: Object.values(st.titles) });
+    send(4351, buildAchData());
+    send(4730, { medal_id: st.medalId, medal_list: st.medals });
+  }
+
+  return {
+    handlers: H,
+    pushInit,
+    recalcAll,
+    dump: () => ({ v: 1, st }),
+    load: d => {
+      if (d && d.st) {
+        Object.assign(st, d.st);
+        if (st.name) role.name = st.name;
+        if (st.faceId) role.role_icon = Object.assign(role.role_icon || {}, { face_id: st.faceId });
+        if (st.frameId !== undefined) role.role_icon = Object.assign(role.role_icon || {}, { frame_id: st.frameId });
+      }
+      initDefaults();
+    },
+  };
+}
+module.exports = { make };

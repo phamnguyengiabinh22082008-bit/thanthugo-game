@@ -1,0 +1,23 @@
+{"file":"number_hero.png","frames":{
+ "₫":{"x":1,"y":0,"w":43,"h":52,"offX":0,"offY":0,"sourceW":43,"sourceH":52},
+ "₹":{"x":45,"y":0,"w":43,"h":52,"offX":0,"offY":0,"sourceW":43,"sourceH":52},
+ ".":{"x":89,"y":0,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "-":{"x":128,"y":0,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "l":{"x":167,"y":0,"w":68,"h":52,"offX":0,"offY":0,"sourceW":68,"sourceH":52},
+ "+":{"x":1,"y":53,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "7":{"x":40,"y":53,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "6":{"x":79,"y":53,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "5":{"x":118,"y":53,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "4":{"x":157,"y":53,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "3":{"x":196,"y":53,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "2":{"x":1,"y":106,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "1":{"x":40,"y":106,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "0":{"x":79,"y":106,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "$":{"x":118,"y":106,"w":43,"h":52,"offX":0,"offY":0,"sourceW":43,"sourceH":52},
+ "/":{"x":162,"y":106,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "￥":{"x":201,"y":106,"w":43,"h":52,"offX":0,"offY":0,"sourceW":43,"sourceH":52},
+ "亿":{"x":1,"y":159,"w":43,"h":52,"offX":0,"offY":0,"sourceW":43,"sourceH":52},
+ "万":{"x":45,"y":159,"w":43,"h":52,"offX":0,"offY":0,"sourceW":43,"sourceH":52},
+ "9":{"x":89,"y":159,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52},
+ "8":{"x":128,"y":159,"w":38,"h":52,"offX":0,"offY":0,"sourceW":38,"sourceH":52}
+}}

@@ -1,7 +1,7 @@
 // Thần Thú GO – B7a/B7b/B7c: Thần khí cổ / cao cấp (5151 ghép, 5152 cường hóa). Bảng: god_adv_json, god_adv_exp_json.
 // Cộng chỉ số qua nguồn 'adv_god' của G.calcHero; ghi hiệu ứng thần thoại/kết hợp vào battleData (A4) cho D2c.
 const C = require('./cfg');
-const CFG = { giftVersion: 1, startIds: [72111, 72121, 72131, 72141], mythicSkill: { type: 'artifact_active', round: 1, dmg_pct: 26, turns: 2 }, comboFx: {} };
+const CFG = { giftVersion: 1, startIds: [72111, 72121, 72131, 72141], mythicSkill: null, comboFx: {} };
 try { Object.assign(CFG, require('./adv_god.json')); } catch (e) { console.log('adv_god.json lỗi:', e.message); }
 const UID0 = 4000000;
 

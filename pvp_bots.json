@@ -1,0 +1,75 @@
+{
+  "_ghi_chu": "Danh sách 5 Bot PvP/BXH/Giải đấu LSV offline (đội hình full E3 15★ Lv.500, trâu & mạnh theo 5 bậc để test trận dài nhiều lượt).",
+  "bots": [
+    {
+      "role_id": 100001,
+      "name": "Red Kanto",
+      "lev": 500,
+      "vip_lev": 20,
+      "face_id": 1,
+      "frame_id": 0,
+      "srv_id": 1,
+      "guild_name": "Hội Quán Kanto",
+      "powerScale": 1.42,
+      "towerDun": 101010,
+      "score": 2650,
+      "cards": [1460315, 1410315, 1690315, 1730315, 1740315, 1860315]
+    },
+    {
+      "role_id": 100002,
+      "name": "Cynthia Sinnoh",
+      "lev": 500,
+      "vip_lev": 18,
+      "face_id": 2,
+      "frame_id": 0,
+      "srv_id": 1,
+      "guild_name": "Thần Thú Hội",
+      "powerScale": 1.25,
+      "towerDun": 101008,
+      "score": 2420,
+      "cards": [1650315, 1660315, 1670315, 1510315, 1520315, 1870315]
+    },
+    {
+      "role_id": 100003,
+      "name": "Steven Hoenn",
+      "lev": 500,
+      "vip_lev": 16,
+      "face_id": 3,
+      "frame_id": 0,
+      "srv_id": 2,
+      "guild_name": "Thần Thú Hội",
+      "powerScale": 1.10,
+      "towerDun": 101006,
+      "score": 2180,
+      "cards": [1470315, 1480315, 1450315, 1500315, 1710315, 1720315]
+    },
+    {
+      "role_id": 100004,
+      "name": "Blue Oak",
+      "lev": 500,
+      "vip_lev": 15,
+      "face_id": 4,
+      "frame_id": 0,
+      "srv_id": 2,
+      "guild_name": "Thần Thú Hội",
+      "powerScale": 0.98,
+      "towerDun": 101004,
+      "score": 1950,
+      "cards": [1590315, 1530315, 1520315, 1420315, 1880315, 1440315]
+    },
+    {
+      "role_id": 100005,
+      "name": "Leon Galar",
+      "lev": 500,
+      "vip_lev": 12,
+      "face_id": 5,
+      "frame_id": 0,
+      "srv_id": 3,
+      "guild_name": "Thần Thú Hội",
+      "powerScale": 0.85,
+      "towerDun": 101002,
+      "score": 1720,
+      "cards": [1240315, 1250315, 1260315, 1330315, 1340315, 1350315]
+    }
+  ]
+}

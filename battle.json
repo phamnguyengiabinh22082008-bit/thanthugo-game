@@ -18,10 +18,13 @@
   "speedDefault": 100,
   "speedJitter": 0,
   "enemy": {
-    "baseStage1": 0.55,
-    "perStage": 0.04,
-    "maxFactor": 4,
-    "secondaryRatio": 0.5,
+    "baseStage1": 0.72,
+    "perStage": 0.02,
+    "maxFactor": 3.5,
+    "hpScale": 1.75,
+    "atkScale": 0.82,
+    "defScale": 1.15,
+    "secondaryRatio": 0.62,
     "secondaryKeys": [
       4,
       5,
@@ -52,7 +55,9 @@
     "bossImmuneDot": true,
     "bossImmuneCtl": false,
     "angerPointScale": 0.1,
+    "initAnger": 50,
     "perAction": 50,
+    "onHitAnger": 15,
     "onKill": 0,
     "ultCooldown": 0,
     "statFloor": 0.3
@@ -62,6 +67,14 @@
       4,
       5,
       6
+    ],
+    "targetPriority": [
+      6,
+      5,
+      4,
+      3,
+      2,
+      1
     ],
     "linePairs": [
       [

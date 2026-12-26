@@ -1,0 +1,11 @@
+{"file":"number_recycle.png","frames":{
+"1":{"x":49,"y":1,"w":10,"h":23,"offX":7,"offY":0,"sourceW":22,"sourceH":24},
+"2":{"x":1,"y":51,"w":21,"h":23,"offX":0,"offY":0,"sourceW":22,"sourceH":24},
+"3":{"x":24,"y":51,"w":21,"h":23,"offX":0,"offY":0,"sourceW":22,"sourceH":24},
+"4":{"x":24,"y":76,"w":20,"h":23,"offX":1,"offY":0,"sourceW":22,"sourceH":24},
+"5":{"x":1,"y":1,"w":22,"h":23,"offX":0,"offY":0,"sourceW":22,"sourceH":24},
+"6":{"x":25,"y":1,"w":22,"h":23,"offX":0,"offY":0,"sourceW":22,"sourceH":24},
+"7":{"x":1,"y":101,"w":18,"h":23,"offX":3,"offY":0,"sourceW":22,"sourceH":24},
+"8":{"x":1,"y":26,"w":21,"h":23,"offX":0,"offY":0,"sourceW":22,"sourceH":24},
+"9":{"x":24,"y":26,"w":21,"h":23,"offX":0,"offY":0,"sourceW":22,"sourceH":24},
+"0":{"x":1,"y":76,"w":21,"h":23,"offX":0,"offY":0,"sourceW":22,"sourceH":24}}}

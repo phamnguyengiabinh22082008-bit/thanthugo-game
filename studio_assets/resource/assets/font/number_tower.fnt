@@ -1,0 +1,14 @@
+{"file":"number_tower.png","frames":{
+"5":{"x":233,"y":72,"w":69,"h":69,"offX":1,"offY":3,"sourceW":72,"sourceH":72},
+"6":{"x":304,"y":72,"w":69,"h":69,"offX":1,"offY":3,"sourceW":72,"sourceH":72},
+"7":{"x":446,"y":1,"w":64,"h":69,"offX":3,"offY":3,"sourceW":72,"sourceH":72},
+"8":{"x":375,"y":1,"w":69,"h":69,"offX":1,"offY":3,"sourceW":72,"sourceH":72},
+"9":{"x":233,"y":1,"w":69,"h":69,"offX":1,"offY":3,"sourceW":72,"sourceH":72},
+"第":{"x":1,"y":1,"w":75,"h":71,"offX":2,"offY":1,"sourceW":80,"sourceH":72},
+"关":{"x":78,"y":1,"w":75,"h":71,"offX":2,"offY":1,"sourceW":80,"sourceH":72},
+"阶":{"x":155,"y":1,"w":76,"h":70,"offX":1,"offY":2,"sourceW":80,"sourceH":72},
+"0":{"x":155,"y":73,"w":68,"h":69,"offX":2,"offY":3,"sourceW":72,"sourceH":72},
+"1":{"x":446,"y":72,"w":41,"h":69,"offX":15,"offY":3,"sourceW":72,"sourceH":72},
+"2":{"x":375,"y":72,"w":69,"h":69,"offX":1,"offY":3,"sourceW":72,"sourceH":72},
+"3":{"x":304,"y":1,"w":69,"h":69,"offX":1,"offY":3,"sourceW":72,"sourceH":72},
+"4":{"x":1,"y":74,"w":66,"h":69,"offX":3,"offY":3,"sourceW":72,"sourceH":72}}}

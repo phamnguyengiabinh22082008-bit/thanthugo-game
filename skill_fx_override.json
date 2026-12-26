@@ -1,13 +1,109 @@
 {
-  "_ghi_chu": "D1e: Ghi đè hiệu ứng các skill quan trọng còn sót trong skill_fx_report.txt (số liệu đối chiếu mô tả config, phần không có công thức server gốc ghi CHƯA XÁC MINH).",
-  "203119": { "target": { "k": "all" }, "effects": [{ "k": "stat", "who": "self", "stat": "boost", "pct": 20, "rounds": 2, "max": 1, "chance": 1 }] },
-  "203129": { "target": { "k": "front" }, "effects": [{ "k": "stat", "who": "hit", "stat": "vuln", "pct": 18, "rounds": 2, "max": 1, "chance": 1 }] },
-  "203138": { "target": { "k": "random", "n": 1 }, "effects": [{ "k": "extra_true", "curTargetPct": 10 }] },
-  "203143": { "target": { "k": "all" }, "effects": [{ "k": "dot", "dot": "burn", "stacks": 1, "maxStack": 5, "rounds": 2, "atkPct": 35, "of": "spatk" }] },
-  "203146": { "target": { "k": "all" }, "effects": [{ "k": "dot", "dot": "bleed", "stacks": 1, "maxStack": 2, "rounds": 2, "atkPct": 90, "of": "spatk", "noDispel": true }] },
-  "203147": { "target": { "k": "max_atk" }, "effects": [{ "k": "stat", "who": "hit", "stat": "healRecv", "pct": -100, "rounds": 1, "max": 1, "chance": 1 }] },
-  "203156": { "target": { "k": "random", "n": 2 }, "effects": [{ "k": "stat", "who": "hit", "stat": "crit", "pct": -50, "rounds": 1, "max": 1, "chance": 0.75 }] },
-  "203162": { "target": { "k": "line" }, "effects": [{ "k": "stat", "who": "self", "stat": "boost", "pct": 30, "rounds": 1, "max": 1, "chance": 1 }] },
-  "203172": { "target": { "k": "all" }, "effects": [{ "k": "stat", "who": "hit", "stat": "vuln", "pct": 25, "rounds": 3, "max": 1, "chance": 1 }] },
-  "203173": { "target": { "k": "back" }, "effects": [{ "k": "stat", "who": "self", "stat": "ultBoost", "pct": 25, "rounds": 1, "max": 1, "chance": 1 }] }
+  "_ghi_chu": "Fix15: Đồng bộ 100% mục tiêu (col/line/all/highatk/sym_line) và hiệu ứng chuẩn mô tả chiêu thức của toàn bộ PKM & 6 Pet Origin (giữ nguyên 100% skill_id & effect gốc).",
+  "203119": {
+    "target": { "k": "line", "n": 2 },
+    "effects": [
+      { "k": "stat", "who": "self", "stat": "boost", "pct": 10, "rounds": 2, "max": 1, "chance": 1 },
+      { "k": "dmg_bonus", "cond": "has_dot", "pct": 20 }
+    ]
+  },
+  "203129": {
+    "target": { "k": "line", "n": 2 },
+    "effects": [
+      { "k": "dot", "dot": "bleed", "stacks": 1, "maxStack": 4, "rounds": 4, "atkPct": 20, "of": "spatk" },
+      { "k": "stat", "who": "hit", "stat": "dotVuln", "pct": 18, "rounds": 2, "max": 1, "chance": 1 }
+    ]
+  },
+  "203138": {
+    "target": { "k": "all", "n": 0 },
+    "effects": [
+      { "k": "extra_true", "who": "highhp", "curTargetPct": 8 },
+      { "k": "extra_true", "who": "random1", "curTargetPct": 10, "onCrit": true }
+    ]
+  },
+  "203143": {
+    "target": { "k": "col", "col": "back", "n": 0 },
+    "effects": [
+      { "k": "dot", "dot": "burn", "stacks": 1, "maxStack": 2, "rounds": 3, "atkPct": 30, "of": "atk" },
+      { "k": "dmg_bonus", "cond": "burn_ge", "n": 2, "pct": 35 }
+    ]
+  },
+  "203146": {
+    "target": { "k": "all", "n": 0 },
+    "effects": [
+      { "k": "dot", "dot": "bleed", "stacks": 1, "maxStack": 1, "rounds": 2, "atkPct": 90, "of": "spatk", "noDispel": true, "backBonusPct": 25, "healPct": 35 }
+    ]
+  },
+  "203147": {
+    "target": { "k": "highatk", "n": 1 },
+    "effects": [
+      { "k": "dmg_bonus", "cond": "target_anger", "pct": 35 },
+      { "k": "stat", "who": "hit", "stat": "healRecv", "pct": -100, "rounds": 1, "max": 1, "chance": 1 }
+    ]
+  },
+  "203156": {
+    "target": { "k": "all", "n": 0 },
+    "effects": [
+      { "k": "dot", "dot": "flame", "stacks": 2, "maxStack": 3, "rounds": 2, "atkPct": 45, "of": "spatk" },
+      { "k": "stat", "who": "hit", "stat": "crit", "pct": -100, "rounds": 1, "max": 1, "chance": 0.75 }
+    ]
+  },
+  "203162": {
+    "target": { "k": "line", "n": 2 },
+    "effects": [
+      { "k": "dmg_bonus", "cond": "target_shield", "pct": 30 }
+    ]
+  },
+  "203172": {
+    "target": { "k": "all", "n": 0 },
+    "effects": [
+      { "k": "stat", "who": "hit", "stat": "burnVuln", "pct": 80, "rounds": 3, "max": 1, "chance": 1 },
+      { "k": "ctl", "ctl": "petrify", "chance": 0.15, "rounds": 1 }
+    ]
+  },
+  "203173": {
+    "target": { "k": "col", "col": "back", "n": 0 },
+    "effects": [
+      { "k": "missing_target_bonus", "base": 3, "pct": 25 },
+      { "k": "stat", "who": "self", "stat": "crit", "pct": 15, "rounds": 99, "max": 4, "chance": 1, "stoneMin": 6 }
+    ]
+  },
+  "201301": {
+    "target": { "k": "all", "n": 0 },
+    "effects": [
+      { "k": "stat", "who": "self", "stat": "red", "pct": 10, "rounds": 1, "max": 1, "chance": 1 },
+      { "k": "stat", "who": "linked_ally", "stat": "red", "pct": 30, "rounds": 2, "max": 1, "chance": 1 }
+    ]
+  },
+  "201302": {
+    "target": { "k": "all", "n": 0 },
+    "effects": [
+      { "k": "prison_back1", "rounds": 1 }
+    ]
+  },
+  "201303": {
+    "target": { "k": "all", "n": 0 },
+    "effects": [
+      { "k": "extra_true", "career": 2, "maxTargetPct": 12 },
+      { "k": "stat", "who": "foes_front", "stat": "healRecv", "pct": -30, "rounds": 2, "max": 1, "chance": 1 }
+    ]
+  },
+  "201304": {
+    "target": { "k": "all", "n": 0 },
+    "effects": [
+      { "k": "dmg_bonus", "cond": "light_stacks", "pct": 30 }
+    ]
+  },
+  "201305": {
+    "target": { "k": "sym_line", "n": 2 },
+    "effects": [
+      { "k": "extra_true", "cumLostSelfPct": 40 }
+    ]
+  },
+  "201306": {
+    "target": { "k": "all", "n": 0 },
+    "effects": [
+      { "k": "frostbite", "rounds": 1 }
+    ]
+  }
 }

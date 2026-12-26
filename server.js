@@ -1,9 +1,9 @@
 // Thần Thú GO – server offline (không cần cài thêm gói nào). Chạy: node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin');
+const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save');
 const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unhandled.log');
 const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
-const WEB=path.join(__dirname,'web'),PORT=+process.env.PORT||30001;
+const WEB=path.join(__dirname,'web'),STUDIO=path.join(__dirname,'studio_assets','resource','assets'),PORT=+process.env.PORT||30001,HOST=process.env.HOST||'0.0.0.0';
 const INT={int8:1,uint8:1,int16:2,uint16:2,int32:4,uint32:4,int64:8,uint64:8,number:8};
 function prim(t,v){
   if(t==='string'){const s=Buffer.from(String(v??''));const h=Buffer.alloc(2);h.writeUInt16BE(s.length);return Buffer.concat([h,s]);}
@@ -38,18 +38,47 @@ function packet(op,obj){
 }
 function frame(d){const n=d.length;let h;if(n<126)h=Buffer.from([0x82,n]);else if(n<65536){h=Buffer.from([0x82,126,n>>8,n&255]);}else{h=Buffer.alloc(10);h[0]=0x82;h[1]=127;h.writeBigUInt64BE(BigInt(n),2);}return Buffer.concat([h,d]);}
 const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg'};
-// Tìm ảnh theo tên gốc (bỏ mã băm) vì một số đường dẫn trỏ tới thư mục thử nghiệm
-const bare=p=>path.basename(p).replace(/_[0-9a-f]{6,8}(?=\.\w+$)/,'');
+// Tìm ảnh theo tên gốc (bỏ mã băm) trong web/, nếu thiếu thì lấy từ 4.718 file gốc nhà phát hành trong studio_assets/
+const bare=p=>path.basename(p).replace(/_[0-9a-f]{6,10}(?=\.\w+$)/,'');
+function findStudio(f){
+  const rel=path.posix.normalize(f.replace(/\\/g,'/')).replace(/^.*?resource\/assets(?:_[a-z]+)?\/(test\/)?/,'');
+  const p=path.join(STUDIO,path.dirname(rel),bare(rel));
+  return fs.existsSync(p)?p:null;
+}
 function find(f){
   const rel=path.posix.normalize(f.replace(/\\/g,'/')).replace(/^.*?resource\/assets(_vi)?\/(test\/)?/,'');
   for(const root of ['assets_vi','assets']){const dir=path.join(WEB,'resource',root,path.dirname(rel));
     try{const hit=fs.readdirSync(dir).find(x=>bare(x)===bare(rel));if(hit)return path.join(dir,hit);}catch{}}
+  return findStudio(f);
 }
 try{console.log('Icon pet thiếu (đã có icon thay):',IF.report(WEB,path.join(__dirname,'thieu_hinh.txt')));}catch{}
+const CLIENTS=new Set();
+const pushAll=(op,obj)=>CLIENTS.forEach(fn=>fn(op,obj));
+const readJson=q=>new Promise(res=>{let d='';q.on('data',c=>d+=c);q.on('end',()=>{try{res(JSON.parse(d||'{}'));}catch{res({});}});});
 const srv=http.createServer((q,r)=>{
-  if(ADM.handle(q,r,H))return;
+  if(ADM.handle(q,r,H,pushAll))return;
+  if(q.method==='POST'&&q.url.split('?')[0]==='/api/quick_level'){
+    readJson(q).then(b=>{
+      const res=H._api&&H._api.quickLevelUp?H._api.quickLevelUp(b.hero_uid,pushAll):{ok:false,code:3};
+      r.writeHead(200,{'content-type':'application/json; charset=utf-8'});r.end(JSON.stringify(res));
+    });
+    return;
+  }
   let f=decodeURIComponent(q.url.split('?')[0]);if(f==='/')f='/index.html';
+  if(f==='/health'||f==='/ping'){
+    r.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});
+    return r.end(JSON.stringify({ok:true,status:'alive',uptime:Math.floor(process.uptime()),clients:CLIENTS.size,memMB:Math.round(process.memoryUsage().rss/1048576),cloudSave:SAVE.isCloudEnabled()}));
+  }
   if(f==='/log'){r.writeHead(204);return r.end();}
+  // Ảnh banner Gacha Thường (Pichu theo yêu cầu) & Gacha VIP (không sửa file gốc trong web/)
+  if(/bg_word_chest_0018/.test(f)){const cf=path.join(__dirname,'custom_assets','gacha_thuong.png');if(fs.existsSync(cf))return fs.readFile(cf,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});}
+  if(/bg_word_chest_0022/.test(f)){const cf=path.join(__dirname,'custom_assets','gacha_vip.png');if(fs.existsSync(cf))return fs.readFile(cf,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});}
+  // Phục vụ mặt nạ thẻ Pet Origin (bg_hero_origin_014/015/021) chưa có trong APK/studio_assets
+  const cui=IF.resolveCustomUi(f);
+  if(cui&&cui.file)return fs.readFile(cui.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});
+  // Đồng bộ ảnh đại diện cho 4 pet Origin (303-306) & 12 Flash chưa có trên CDN gốc 2022-01 (tuyệt đối giữ nguyên 100% ảnh gốc có sẵn trong APK & studio_assets)
+  const syncedHead=IF.resolveSyncedHead(f,WEB,BF.getMap(WEB));
+  if(syncedHead&&syncedHead.file)return fs.readFile(syncedHead.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});
   let full=path.join(WEB,path.normalize(f));
   if(!fs.existsSync(full)&&f.startsWith('/resource/'))full=find(f)||full;
   fs.readFile(full,(e,d)=>{
@@ -62,12 +91,16 @@ const srv=http.createServer((q,r)=>{
     if(!e&&/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const r=CP(d);d=r.d;if(!srv.logged){srv.logged=1;console.log('Vá client (bỏ hiệu ứng thiếu file):',r.n+'/'+r.total);}}
     if(!e&&/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const b=BF.patch(d,WEB);d=b.d;if(!srv.bf){srv.bf=1;console.log('Vá hình pet thiếu (bonesfix):',b.n+'/1',b.info);}}
     if(!e&&/\/js\/assetsmanager\.min/.test(f)&&!process.env.TTG_NOPATCH)d=String(d).replace(/(\.call\(o,null,[ir]\)),Promise\.reject\(null\)/g,'$1,Promise.resolve(null)');
-    if(e){if(/\.mp3$/.test(f)){r.writeHead(204);return r.end();}const ic=IF.resolve(f,WEB);if(ic){if(ic.file)return fs.readFile(ic.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});r.writeHead(200,{'content-type':'image/png'});return r.end(ic.buf);}console.log('404',f);r.writeHead(404);return r.end();}
+    if(e){if(/\.mp3$/.test(f)){r.writeHead(204);return r.end();}if(/\/font\/number_vip_[^/]+\.fnt$/.test(f)){const vf=path.join(WEB,'resource','assets','font','vip_charge_2b987c26.fnt');if(fs.existsSync(vf))return fs.readFile(vf,(e2,d2)=>{r.writeHead(200,{'content-type':'application/json'});r.end(d2||'');});}const ic=IF.resolve(f,WEB);if(ic){if(ic.file)return fs.readFile(ic.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});r.writeHead(200,{'content-type':'image/png'});return r.end(ic.buf);}console.log('404',f);r.writeHead(404);return r.end();}
     if(f==='/index.html')d=String(d)
       .replace(/window\.SERVER_CONFIG\s*=\s*\[[^\]]*\]/,'window.SERVER_CONFIG=[location.host,location.host,location.host]')
       .replace('window.isTest = true','window.isTest = false')
       .replace(/window\.(logURL|errorURL) = '[^']*'/g,"window.$1 = '/log'");
-    r.writeHead(200,{'content-type':MIME[path.extname(full)]||'application/octet-stream'});r.end(d);
+    const isStaticAsset=/^\/resource\//.test(f)&&/\.(png|jpg|jpeg|mp3|fnt|json|webp)$/i.test(f);
+    const hdr={'content-type':MIME[path.extname(full)]||'application/octet-stream'};
+    if(isStaticAsset)hdr['cache-control']='public, max-age=86400';
+    else if(f==='/index.html'||/\/js\/main\.min/.test(f))hdr['cache-control']='no-store';
+    r.writeHead(200,hdr);r.end(d);
   });
 });
 srv.on('upgrade',(q,s)=>{
@@ -75,6 +108,11 @@ srv.on('upgrade',(q,s)=>{
   s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+key+'\r\n\r\n');
   let buf=Buffer.alloc(0),data=Buffer.alloc(0);s.on('error',()=>{});
   const send=(op,obj)=>{try{s.write(frame(packet(op,obj||{})));}catch(e){console.log('encode',op,e.message);}};
+  // Giữ kết nối WebSocket ổn định qua proxy Cloud (Render / Hugging Face / Cloudflare) bằng RFC-6455 Ping mỗi 25s
+  const pingTimer=setInterval(()=>{try{if(!s.destroyed)s.write(Buffer.from([0x89,0x00]));}catch{}},25000);
+  if(pingTimer.unref)pingTimer.unref();
+  const cleanup=()=>{clearInterval(pingTimer);CLIENTS.delete(send);};
+  CLIENTS.add(send);s.on('close',cleanup);s.on('end',cleanup);
   s.on('data',d=>{
     buf=Buffer.concat([buf,d]);
     for(;;){
@@ -83,15 +121,18 @@ srv.on('upgrade',(q,s)=>{
       if(buf.length<i+4+n)return;
       const op0=buf[0]&15,m=buf.subarray(i,i+4),pl=Buffer.from(buf.subarray(i+4,i+4+n));buf=buf.subarray(i+4+n);
       pl.forEach((_,k)=>pl[k]^=m[k&3]);
-      if(op0===8)return s.end();if(op0>8)continue;
+      if(op0===8)return s.end();
+      if(op0===9){try{s.write(Buffer.from([0x8a,0x00]));}catch{}continue;}
+      if(op0>8)continue;
       data=Buffer.concat([data,pl]);
       while(data.length>=7&&data.length>=data.readUInt32BE(0)){
         const len=data.readUInt32BE(0),op=data.readUInt16BE(4),body=data.subarray(7,len);data=data.subarray(len);
         const def=P[op];if(!def)continue;let req={};try{req=dec(def.c,{b:body,i:0});}catch(e){}
         console.log('>',op,def.m,JSON.stringify(req).slice(0,120));
-        if(H[op])H[op](req,send,q.headers.host);else{logLine(LOG_UNH,op+' '+(def.m||'')+' '+(def.d||''));if(def.s)send(op,{});}
+        const isHttps=(q.headers['x-forwarded-proto']==='https')||/https/i.test(q.headers['cf-visitor']||'')||/^https:/i.test(q.headers.origin||'');
+        if(H[op])H[op](req,send,q.headers.host,isHttps);else{logLine(LOG_UNH,op+' '+(def.m||'')+' '+(def.d||''));if(def.s)send(op,{});}
       }
     }
   });
 });
-srv.listen(PORT,()=>console.log('Mở trình duyệt: http://localhost:'+PORT));
+srv.listen(PORT,HOST,()=>console.log('Mở trình duyệt: http://localhost:'+PORT+' (bind '+HOST+':'+PORT+')'));

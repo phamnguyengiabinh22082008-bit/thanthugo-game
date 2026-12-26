@@ -19,7 +19,7 @@ function make(ctx) {   // ctx: {bag, role, heroOf, del, heroes, BASE_N, POOL, li
   // kiểm nguyên liệu: gán mỗi uid trong costUids cho 1 dòng evolution_item; trả mảng uid dùng hoặc null nếu thiếu
   function pickMats(x, row, costUids) {
     const items = row[5].slice().sort((a, b) => (a[0] === 0) - (b[0] === 0));   // dòng chỉ định pet cụ thể trước, dòng "bất kỳ" sau (giống client)
-    const pool = [...new Set(costUids || [])].filter(u => u !== x.uid && heroOf(u) && !heroOf(u).lock && !ctx.lineup().some(l => l.uid === u));
+    const pool = [...new Set(costUids || [])].filter(u => u !== x.uid && heroOf(u) && !heroOf(u).lock);
     const used = [];
     for (const [hid, star, race, num] of items) {
       let n = 0;
@@ -75,8 +75,8 @@ function make(ctx) {   // ctx: {bag, role, heroOf, del, heroes, BASE_N, POOL, li
       console.log('  nâng sao pet', x.hero_id, g.ok ? '-> ' + starOf(x) + ' sao, thẻ ' + x.card_id + ', tiêu ' + g.mats.length + ' pet' : 'thất bại, mã ' + g.code);
       if (!g.ok) return send(5005, { result: g.code, hero_uid: r.hero_uid });
       consume(g.mats, send);
-      send(5005, { result: 0, hero_uid: r.hero_uid });
       send(4001, { hero_list: [x], del_hero_list: g.mats });
+      send(5005, { result: 0, hero_uid: r.hero_uid });
     },
     // Nâng sao hàng loạt (nút "Tiến hóa thông minh"/ghép nhanh)
     5006: (r, send) => {
@@ -87,8 +87,8 @@ function make(ctx) {   // ctx: {bag, role, heroOf, del, heroes, BASE_N, POOL, li
         consume(g.mats, send); done.push(x.uid); got.push(x); g.mats.forEach(u => gone.push(u));
       });
       console.log('  nâng sao hàng loạt:', done.length, 'pet');
-      send(5006, { result: done.length ? 0 : 2, hero_uid: done });
       if (done.length) send(4001, { hero_list: got, del_hero_list: gone });
+      send(5006, { result: done.length ? 0 : 2, hero_uid: done });
     },
     // Ghép mảnh: mảnh riêng (chipitemid của pet) hoặc mảnh 5 sao theo hệ (10143–10147...)
     4028: (r, send) => {

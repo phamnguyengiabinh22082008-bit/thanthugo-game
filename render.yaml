@@ -1,0 +1,26 @@
+# Blueprint 1-click triển khai Thần Thú GO lên Render.com Free (750 giờ/tháng = 24/7, không cần thẻ)
+services:
+  - type: web
+    name: thanthugo-game
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: "echo 'Node.js thuần – không cần cài gói ngoài'"
+    startCommand: "node boot.js"
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: HOST
+        value: "0.0.0.0"
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=384"
+      # Đặt mật khẩu khóa trang /admin khi mở công khai trên web (tùy chọn)
+      - key: ADMIN_PASS
+        sync: false
+      # Lưu save.json vĩnh viễn lên GitHub Gist miễn phí (chống mất save khi Render khởi động lại)
+      - key: TTG_GIST_ID
+        sync: false
+      - key: TTG_GITHUB_TOKEN
+        sync: false

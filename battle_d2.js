@@ -1,9 +1,66 @@
 // Thần Thú GO – D2a–D2e: Thực thi hiệu ứng từ kho A4 (bộ ngọc, tiềm lực, quả bị động, thần khí, Soul Heart, ấn ký, Origin) trong trận.
 // Được gọi trực tiếp bởi battle.js tại các mốc: start, roundStart, afterHurt, death, roundEnd.
-const ST = require('./star_tables.json');
+const ST = require('./star_tables.json'), C = require('./cfg');
+
+function findRings(cards) {
+  let ringCfg;
+  try { ringCfg = C.get('hero_ring_json'); } catch { return []; }
+  const cnt = [0, 0, 0, 0, 0, 0];
+  cards.forEach(c => { const r = (ST.heroes[Math.floor(c / 10000)] || {}).race || 0; if (r >= 1 && r <= 5) cnt[r]++; });
+  const matchCond = (cond, used) => {
+    if (!cond) return -1;
+    const ty = cond[0], need = cond[1];
+    if (ty === 3) return cnt[4] >= need ? 4 : -1;
+    if (ty === 4) return cnt[5] >= need ? 5 : -1;
+    for (const r of [1, 2, 3]) if (!used.includes(r) && cnt[r] >= need) return r;
+    return -1;
+  };
+  const out = [];
+  Object.keys(ringCfg || {}).forEach(g => {
+    const grp = ringCfg[g], nMax = Object.keys(grp).length;
+    if (+g === 1) {
+      // Nhóm 1 (Nước/Lửa/Cỏ): lấy bậc cao nhất thỏa mãn
+      for (let i = nMax; i >= 1; i--) {
+        const s = grp[i]; if (!s || !s.condition_1) continue;
+        const used = []; let ok = true;
+        for (const c of s.condition_1) { const r = matchCond(c, used); if (r <= 0) { ok = false; break; } used.push(r); }
+        if (ok) { out.push(s); break; }
+      }
+    } else {
+      // Nhóm 2 (Ánh Sáng) & 3 (Bóng Tối): cộng dồn mọi mốc <= số lượng tướng hệ đó
+      for (let i = 1; i <= nMax; i++) {
+        const s = grp[i]; if (!s || !s.condition_1) continue;
+        const used = []; let ok = true;
+        for (const c of s.condition_1) { const r = matchCond(c, used); if (r <= 0) { ok = false; break; } used.push(r); }
+        if (ok) out.push(s);
+      }
+    }
+  });
+  return out;
+}
 
 function make(FXE, CFG) {
   function onStart(U) {
+    // Vòng Sáng Đội Hình (hero_ring_json): cộng % HP / ATK / Phá Giáp / Đỡ / Tăng-Giảm DMG / Bạo cho từng phe (bỏ qua unit giả lập test kỹ năng)
+    [1, 2].forEach(camp => {
+      const units = U.filter(u => u.camp === camp);
+      if (!units.length || units.some(u => u._customSk)) return;
+      const rings = findRings(units.map(u => u.card));
+      if (!rings.length) return;
+      const sum = {};
+      rings.forEach(r => (r.add_attr || []).forEach(([k, v]) => { sum[k] = (sum[k] || 0) + v; }));
+      units.forEach(u => {
+        if (sum[57]) { const m = 1 + sum[57] / 10000; u.hpMax = Math.round(u.hpMax * m); u.hp = Math.round(u.hp * m); }
+        if (sum[54]) u.atk = Math.round(u.atk * (1 + sum[54] / 10000));
+        if (sum[55]) u.spatk = Math.round(u.spatk * (1 + sum[55] / 10000));
+        if (sum[10]) u.boost = (u.boost || 0) + sum[10];
+        if (sum[14]) u.red = (u.red || 0) + sum[14];
+        if (sum[111]) u.crit = (u.crit || 0) + sum[111];
+        if (sum[112]) u.critRes = (u.critRes || 0) + sum[112];
+        if (sum[7]) u.block = (u.block || 0) + sum[7];
+        if (sum[9]) u.pierce = (u.pierce || 0) + sum[9];
+      });
+    });
     U.forEach(u => {
       (u.fx || []).forEach(x => {
         // D2a: bộ ngọc (stats chưa cộng qua calcHero)
@@ -14,9 +71,9 @@ function make(FXE, CFG) {
             else if (a === 127) u.critInt += v;
           });
         }
-        // D2c: kết hợp thần khí (guardian >= 3 -> phản kích)
+        // D2c: kết hợp Cổ Thần Khí Bảo Vệ (tối đa 1 lần phản kích mỗi hiệp)
         if (x.type === 'artifact_combo' && x.combo === 'guardian') {
-          FXE.add(u, { kind: 'counter', rounds: 99, max: 1, pos: true, src: u.index, data: { pct: x.counter_atk_pct || 100, chance: 1, healPct: x.heal_of_counter_pct || 50 } }, null);
+          FXE.add(u, { kind: 'counter', rounds: 99, max: 1, pos: true, src: u.index, data: { pct: x.counter_atk_pct || 100, chance: 1, healPct: x.heal_of_counter_pct || 50, maxPerRound: 1 } }, null);
         }
         // D2d: Origin bonus
         if (x.type === 'origin_bonus') {
@@ -28,6 +85,17 @@ function make(FXE, CFG) {
           u.boost += Math.round(x.dmg_pct * 100);
         }
       });
+      // Nội tại đặc trưng 6 Pet Origin (301–306) theo bản gốc
+      const hid = Math.floor(u.card / 10000);
+      if (hid === 301) {
+        // Origin Rayquaza: hiệp 1 bất tử (>=1 HP), liên kết Delta Stream (-30% DMG) cho đồng đội gần nhất
+        FXE.add(u, { kind: 'undying', rounds: 1, max: 1, pos: true, src: u.index, data: {} }, null);
+        const ally = U.find(a => a.camp === u.camp && a.index !== u.index && a.hp > 0);
+        if (ally) FXE.add(ally, { kind: 'stat', sub: 'red', rounds: 2, max: 1, pos: true, src: u.index, data: { pct: 30 } }, null);
+      } else if (hid === 302) {
+        // Origin Lugia: hàng sau đồng đội giảm 10% sát thương vật lý nhận vào
+        U.filter(a => a.camp === u.camp && a.pos <= 3).forEach(a => { a.pRed = (a.pRed || 0) + 1000; });
+      }
     });
   }
 
@@ -36,6 +104,16 @@ function make(FXE, CFG) {
     U.forEach(u => {
       if (u.hp <= 0) return;
       const friends = aliveOf(u.camp), foes = aliveOf(u.camp === 1 ? 2 : 1);
+      const hid = Math.floor(u.card / 10000);
+      if (hid === 301 && r >= 2 && u.hp < u.hpMax) {
+        const hl = FXE.heal(u, Math.round((u.hpMax - u.hp) * 0.25), eff);
+        u.statHeal = (u.statHeal || 0) + hl;
+      } else if (hid === 304) {
+        u.lightStacks = Math.min(5, (u.lightStacks || 0) + 1);
+      } else if (hid === 306) {
+        FXE.add(u, { kind: 'stat', sub: 'crit', rounds: 99, max: 5, pos: true, src: u.index, data: { pct: 8 } }, null);
+        FXE.add(u, { kind: 'stat', sub: 'block', rounds: 99, max: 5, pos: true, src: u.index, data: { pct: 8 } }, null);
+      }
       (u.fx || []).forEach(x => {
         // D2e: Soul Heart (từ hiệp 3 ATK +15%)
         if (x.type === 'soul_heart_suit' && x.cond === 'round_ge' && r === (x.n || 3) && x.atk_pct) {
@@ -45,7 +123,7 @@ function make(FXE, CFG) {
         // D2c: Thần khí Thần Thoại kích hoạt đầu trận (2 hiệp, gây % HP/ATK sát thương)
         if (x.type === 'artifact_active' && r <= (x.turns || 2) && foes.length) {
           const dmg = Math.max(1, Math.round(Math.max(u.atk, u.spatk) * (x.dmg_pct || 26) / 100));
-          foes.forEach(t => { if (t.hp > 0) FXE.hurt(t, dmg, eff, 0, { stage: 2 }); });
+          foes.forEach(t => { if (t.hp > 0) { const r0 = FXE.hurt(t, dmg, eff, 0, { stage: 2 }); u.statDmg = (u.statDmg || 0) + r0; t.statTank = (t.statTank || 0) + r0; } });
         }
         // D2a: Tiềm lực theo số đồng đội còn sống (alive_lt / alive_ge)
         if (x.type === 'potential' && !x._potApplied && x.cond) {
@@ -105,24 +183,25 @@ function make(FXE, CFG) {
       const isBack = t.pos <= 3;
       const dmg = Math.max(1, Math.round(m.atk * (m.pct / 100) * (isBack ? 1 + m.backBonus / 100 : 1)));
       const real = Math.min(dmg, t.hp); t.hp -= real;
+      t.statTank = (t.statTank || 0) + real; if (src) src.statDmg = (src.statDmg || 0) + real;
       endEv.push({ index: t.index, buff_index: 0, buff_id: 24, remain_round: 0, attr_change: [{ index: t.index, attr_type: 27, change_flag: 0, value_change: -real, value: t.hp }], buff_change: [] });
       if (src && m.life > 0) {
         const hl = Math.min(Math.round(real * m.life / 100), src.hpMax - src.hp);
-        if (hl > 0) { src.hp += hl; endEv.push({ index: src.index, buff_index: 0, buff_id: 1, remain_round: 0, attr_change: [{ index: src.index, attr_type: 27, change_flag: 0, value_change: hl, value: src.hp }], buff_change: [] }); }
+        if (hl > 0) { src.hp += hl; src.statHeal = (src.statHeal || 0) + hl; endEv.push({ index: src.index, buff_index: 0, buff_id: 1, remain_round: 0, attr_change: [{ index: src.index, attr_type: 27, change_flag: 0, value_change: hl, value: src.hp }], buff_change: [] }); }
       }
     });
   }
 
-  // D1d: khắc chế hệ (1 Nước > 2 Lửa > 3 Cỏ > 1 Nước; 4 Ánh Sáng <-> 5 Bóng Tối)
+  // D1d: khắc chế hệ chuẩn bản gốc (+25% DMG: 1 Nước > 2 Lửa > 3 Cỏ > 1 Nước; 4 Ánh Sáng <-> 5 Bóng Tối)
   const COUNTER = { 1: 2, 2: 3, 3: 1 };
   const raceOfCard = card => { const c = Math.floor(card / 10000); return (ST.heroes[c] || {}).race || 0; };
   function raceMul(atkCard, defCard) {
     const a = raceOfCard(atkCard), d = raceOfCard(defCard);
     if (!a || !d) return { mul: 1, restrain: false };
-    if (COUNTER[a] === d || (a === 4 && d === 5) || (a === 5 && d === 4)) return { mul: 1.15, restrain: true };
+    if (COUNTER[a] === d || (a === 4 && d === 5) || (a === 5 && d === 4)) return { mul: 1.25, restrain: true };
     return { mul: 1, restrain: false };
   }
 
-  return { onStart, onRoundStart, onAfterHurt, onDeath, onRoundEnd, raceMul };
+  return { onStart, onRoundStart, onAfterHurt, onDeath, onRoundEnd, raceMul, findRings };
 }
-module.exports = { make };
+module.exports = { make, findRings };
