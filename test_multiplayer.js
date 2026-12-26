@@ -255,15 +255,17 @@ async function run() {
     const o303 = await reqHttp('/resource/assets/icon/head/pet/30301.png');
     const blkRef = fs.readFileSync(path.join(D, 'custom_assets/icon/head/pet/origin_black.png')).toString('utf8');
     t('6 Origin: 301/302 dùng ảnh Origin thật, 303-306 dùng ảnh đen sạch (không mượn pkm khác)', o301.status === 200 && o302.status === 200 && o303.status === 200 && o303.body === blkRef && o301.body !== blkRef && o302.body !== blkRef);
-    // Kiểm tra hiệu ứng đánh thường & video tuyệt kỹ của Origin 301 & 302
+    // Kiểm tra hiệu ứng đánh thường, khung Origin (common_173/174) & video tuyệt kỹ bản gốc MP4 của Origin 301 & 302
     const e301 = await reqHttp('/resource/assets/bones/effect/e30101_ske_deadbeef.dbbin');
     const a302 = await reqHttp('/resource/assets/bones/effect/a30201_ske_deadbeef.dbbin');
-    const cut301 = await reqHttp('/custom_assets/cutscene/ulti_301_eyes.jpg');
-    const cut302 = await reqHttp('/custom_assets/cutscene/ulti_302_eyes.jpg');
+    const c173 = await reqHttp('/resource/assets/gameui/common/common_173.png');
+    const c174 = await reqHttp('/resource/assets/gameui/common/common_174.png');
+    const cut301 = await reqHttp('/custom_assets/cutscene/ulti_301.mp4');
+    const cut302 = await reqHttp('/custom_assets/cutscene/ulti_302.mp4');
     const idxHtml2 = (await reqHttp('/')).body;
-    t('Origin 301 & 302 có đủ hiệu ứng đánh thường (e30101/a30201) + video tuyệt kỹ toàn màn hình',
+    t('Origin 301 & 302 có đủ hiệu ứng đánh thường (e30101/a30201), khung đỏ-vàng (common_173/174) + video tuyệt kỹ gốc MP4',
       e301.status === 200 && e301.body.startsWith('{') && a302.status === 200 && a302.body.startsWith('{') &&
-      cut301.status === 200 && cut302.status === 200 && idxHtml2.includes('__ttgPlayOriginCutscene'));
+      c173.status === 200 && c174.status === 200 && cut301.status === 200 && cut302.status === 200 && idxHtml2.includes('ttgOriginVideo'));
 
     const health = JSON.parse((await reqHttp('/health')).body);
     t('/health báo đúng 2 người chơi online & 3 tài khoản (gồm Admin)', health.onlinePlayers === 2 && health.registeredUsers === 3);

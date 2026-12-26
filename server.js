@@ -37,7 +37,7 @@ function packet(op,obj){
   const body=Buffer.concat(enc(P[op].s,obj,[])),h=Buffer.alloc(7);h.writeUInt32BE(7+body.length);h.writeUInt16BE(op,4);return Buffer.concat([h,body]);
 }
 function frame(d){const n=d.length;let h;if(n<126)h=Buffer.from([0x82,n]);else if(n<65536){h=Buffer.from([0x82,126,n>>8,n&255]);}else{h=Buffer.alloc(10);h[0]=0x82;h[1]=127;h.writeBigUInt64BE(BigInt(n),2);}return Buffer.concat([h,d]);}
-const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg','.mp4':'video/mp4'};
 // Tìm ảnh theo tên gốc (bỏ mã băm) trong web/, nếu thiếu thì lấy từ 4.718 file gốc nhà phát hành trong studio_assets/
 const bare=p=>path.basename(p).replace(/_[0-9a-f]{6,10}(?=\.\w+$)/,'');
 const CUSTOM=path.join(__dirname,'custom_assets');
@@ -80,10 +80,21 @@ const srv=http.createServer((q,r)=>{
     return r.end(JSON.stringify({ok:true,status:'alive',uptime:Math.floor(process.uptime()),clients:CLIENTS.size,onlinePlayers:SESS.hub.onlineCount(),registeredUsers:AUTH.listUsers().length,memMB:Math.round(process.memoryUsage().rss/1048576),cloudSave:STORE.isGistEnabled()?'gist':SAVE.isCloudEnabled()}));
   }
   if(f==='/log'){r.writeHead(204);return r.end();}
-  // Phục vụ ảnh nền hoạt ảnh Tuyệt Kỹ Origin (301/302)
-  if(/^\/custom_assets\/cutscene\/[a-z0-9_.-]+\.(jpg|png|webp)$/i.test(f)){
+  // Phục vụ video Tuyệt Kỹ bản gốc Origin (301/302) hỗ trợ HTTP Range (206 Partial Content) chuẩn cho PC/Android/iOS Safari
+  if(/^\/custom_assets\/cutscene\/[a-z0-9_.-]+\.(mp4|jpg|png|webp)$/i.test(f)){
     const cf=path.join(__dirname,path.normalize(f));
-    if(fs.existsSync(cf))return fs.readFile(cf,(e2,d2)=>{r.writeHead(200,{'content-type':MIME[path.extname(cf)]||'image/jpeg','cache-control':'public, max-age=86400'});r.end(d2||'');});
+    if(fs.existsSync(cf)){
+      const st=fs.statSync(cf), ext=path.extname(cf).toLowerCase(), ct=MIME[ext]||'application/octet-stream';
+      const rng=q.headers.range;
+      if(rng&&ext==='.mp4'){
+        const m=rng.match(/bytes=(\d+)-(\d*)/);
+        const start=m?parseInt(m[1],10):0, end=(m&&m[2])?Math.min(parseInt(m[2],10),st.size-1):(st.size-1);
+        r.writeHead(206,{'content-type':ct,'accept-ranges':'bytes','content-range':`bytes ${start}-${end}/${st.size}`,'content-length':end-start+1,'cache-control':'public, max-age=86400'});
+        return fs.createReadStream(cf,{start,end}).pipe(r);
+      }
+      r.writeHead(200,{'content-type':ct,'accept-ranges':'bytes','content-length':st.size,'cache-control':'public, max-age=86400'});
+      return fs.createReadStream(cf).pipe(r);
+    }
   }
   // Ảnh banner Gacha Thường (Pichu theo yêu cầu) & Gacha VIP (không sửa file gốc trong web/)
   if(/bg_word_chest_0018/.test(f)){const cf=path.join(__dirname,'custom_assets','gacha_thuong.png');if(fs.existsSync(cf))return fs.readFile(cf,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});}
