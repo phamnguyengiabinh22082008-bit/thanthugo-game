@@ -6,8 +6,8 @@ try { Object.assign(CFG, require('./guild.json')); } catch (e) { console.log('gu
 
 const now = () => Math.floor(Date.now() / 1000);
 
-function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP }
-  const { role, B, BAG, PVP } = ctx;
+function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP, hub }
+  const { role, B, BAG, PVP, hub } = ctx;
   const st = {
     myGuildId: 0,       // 0 = chưa vào (hiện danh sách demo clan -> bấm gia nhập là vào ngay!)
     myJob: 1,           // 1 = Hội trưởng để thử được mọi tính năng quản lý clan
@@ -36,20 +36,52 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP }
   };
 
   function allGuilds() {
+    if (hub) return hub.listGuilds();
     const map = {};
     (CFG.demoGuilds || []).forEach(g => { map[g.guild_id] = Object.assign({}, g); });
     Object.values(st.customGuilds).forEach(g => { map[g.guild_id] = Object.assign({}, map[g.guild_id] || {}, g); });
     return Object.values(map);
   }
-  const getGuild = id => allGuilds().find(g => g.guild_id === id) || null;
+  const getGuild = id => hub ? hub.getGuild(id) : (allGuilds().find(g => g.guild_id === id) || null);
   const myGuild = () => st.myGuildId ? getGuild(st.myGuildId) : null;
 
   function ensureCustom(g) {
+    if (hub) { hub.touchWorld(); return g; }
     if (!st.customGuilds[g.guild_id]) st.customGuilds[g.guild_id] = Object.assign({}, g);
     return st.customGuilds[g.guild_id];
   }
 
   function membersList() {
+    if (hub) {
+      const g = myGuild();
+      const list = [];
+      if (g && g.members) {
+        Object.values(g.members).forEach(m => {
+          const p = hub.getProfile(m.role_id);
+          const isMe = m.role_id === (role.role_id || 1);
+          list.push({
+            role_id: m.role_id,
+            name: isMe ? (role.name || 'HLV') : ((p && p.name) || ('HLV_' + m.role_id)),
+            role_icon: isMe ? (role.role_icon || { face_id: 1, frame_id: 0 }) : { face_id: (p && p.face_id) || 1, frame_id: (p && p.frame_id) || 0 },
+            job: m.job || 3,
+            lev: isMe ? (role.lev || 1) : ((p && p.lev) || 1),
+            donate: m.donate || 0,
+            vip: isMe ? (role.vip_lev || 6) : ((p && p.vip_lev) || 6),
+            last_visit_time: isMe ? now() : ((p && p.lastSeen) || now()),
+            is_old: 1,
+          });
+        });
+      }
+      if (g && g.isDemo) {
+        (PVP ? PVP.bots() : []).forEach((b, i) => {
+          list.push({
+            role_id: b.role_id, name: b.name, role_icon: { face_id: b.face_id || 1, frame_id: b.frame_id || 0 },
+            job: i === 0 ? 2 : 3, lev: b.lev || 180, donate: 1200 - i * 150, vip: b.vip_lev || 15, last_visit_time: now() - (i + 1) * 600, is_old: 1,
+          });
+        });
+      }
+      return list;
+    }
     const bots = (PVP ? PVP.bots() : []).filter(b => !st.kickedBots.includes(b.role_id));
     const list = [];
     if (st.myGuildId) {
@@ -144,30 +176,44 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP }
       const guild_list = allGuilds().map(g => ({
         guild_id: g.guild_id, icon: g.icon || 1, name: g.name, leader_name: g.leader_name,
         lev: g.lev || 5, exp: g.exp || 2500, need_lev: g.need_lev || 1,
-        has_apply: 0, mem_num: Math.max(5, bots.length), apply_cond: g.apply_cond || 0,
+        has_apply: 0,
+        mem_num: hub ? (Object.keys(g.members || {}).length + (g.isDemo ? bots.length : 0)) : Math.max(5, bots.length),
+        apply_cond: g.apply_cond || 0,
       }));
       send(8002, { index: r.index || 1, guild_list });
     },
     8003: (r, send) => {
       const g = getGuild(r.guild_id) || allGuilds()[0];
       if (!g) return send(8003, { result: 1, guild_id: r.guild_id });
-      st.myGuildId = g.guild_id;
-      st.myJob = 1; // cấp quyền Hội trưởng để test trọn bộ tính năng Clan
-      st.logs.unshift({ log_time: now(), role_id: role.role_id || 1, name: role.name || 'Binh', log_type: 1 });
-      console.log('  Gia nhập Demo Clan:', g.name);
+      if (hub) {
+        hub.joinGuild(g.guild_id, role.role_id || 1, role.name || 'HLV');
+        st.myGuildId = g.guild_id;
+        st.myJob = (g.members && g.members[role.role_id || 1] && g.members[role.role_id || 1].job) || 3;
+      } else {
+        st.myGuildId = g.guild_id;
+        st.myJob = 1; // cấp quyền Hội trưởng để test trọn bộ tính năng Clan
+        st.logs.unshift({ log_time: now(), role_id: role.role_id || 1, name: role.name || 'Binh', log_type: 1 });
+      }
+      console.log('  Gia nhập Clan:', g.name);
       send(8003, { result: 0, guild_id: g.guild_id });
       pushGuildId(send);
       send(8001, { result: 0, guild_info: guildInfoObj(g) });
     },
     8004: (r, send) => {
-      const gid = 2000 + Object.keys(st.customGuilds).length + 1;
-      const g = {
-        guild_id: gid, icon: r.icon || 1, name: (r.name || 'Clan Mới').trim() || 'Clan Mới',
-        leader_name: role.name || 'Binh', lev: 1, exp: 0, need_lev: 1, apply_cond: 0,
-        notice: 'Chào mừng tới ' + (r.name || 'Clan Mới') + '!',
-      };
-      st.customGuilds[gid] = g;
-      st.myGuildId = gid; st.myJob = 1;
+      let g;
+      if (hub) {
+        g = hub.createGuild(role.role_id || 1, role.name || 'HLV', r.name, r.icon || 1);
+        st.myGuildId = g.guild_id; st.myJob = 1;
+      } else {
+        const gid = 2000 + Object.keys(st.customGuilds).length + 1;
+        g = {
+          guild_id: gid, icon: r.icon || 1, name: (r.name || 'Clan Mới').trim() || 'Clan Mới',
+          leader_name: role.name || 'Binh', lev: 1, exp: 0, need_lev: 1, apply_cond: 0,
+          notice: 'Chào mừng tới ' + (r.name || 'Clan Mới') + '!',
+        };
+        st.customGuilds[gid] = g;
+        st.myGuildId = gid; st.myJob = 1;
+      }
       console.log('  Tạo Clan mới:', g.name);
       send(8004, { result: 0 });
       pushGuildId(send);
@@ -201,12 +247,12 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP }
         lev: a.lev, vip: a.vip, last_visit_time: now() - 300,
       })),
     }),
-    8014: (r, send) => { st.myGuildId = 0; send(8014, { result: 0 }); pushGuildId(send); },
+    8014: (r, send) => { if (hub && st.myGuildId) hub.leaveGuild(st.myGuildId, role.role_id || 1); st.myGuildId = 0; send(8014, { result: 0 }); pushGuildId(send); },
     8015: (r, send) => {
       const q = (r.name || '').toLowerCase();
       const guild_list = allGuilds().filter(g => !q || g.name.toLowerCase().includes(q)).map(g => ({
         guild_id: g.guild_id, icon: g.icon || 1, name: g.name, leader_name: g.leader_name,
-        lev: g.lev || 5, exp: g.exp || 2500, need_lev: g.need_lev || 1, has_apply: 0, mem_num: 5, apply_cond: g.apply_cond || 0,
+        lev: g.lev || 5, exp: g.exp || 2500, need_lev: g.need_lev || 1, has_apply: 0, mem_num: hub ? Math.max(1, Object.keys(g.members || {}).length) : 5, apply_cond: g.apply_cond || 0,
       }));
       send(8015, { guild_list });
     },
@@ -215,30 +261,53 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP }
       const isGold = r.type === 2;
       const addExp = isGold ? 30 : 10, addDon = isGold ? 100 : 10, rewCoin = isGold ? 200 : 40;
       st.donate += addDon; st.donateTimes++;
-      if (g) ensureCustom(g).exp = (g.exp || 2500) + addExp;
+      if (hub && g) hub.donateGuild(g.guild_id, role.role_id || 1, role.name || 'HLV', addExp, addDon);
+      else if (g) ensureCustom(g).exp = (g.exp || 2500) + addExp;
       BAG.giveItems([[16, rewCoin], [1, 30000]], send);
       st.logs.unshift({ log_time: now(), role_id: role.role_id || 1, name: role.name || 'Binh', log_type: 2 });
       send(8016, { result: 0 });
       if (g) send(8001, { result: 0, guild_info: guildInfoObj(getGuild(g.guild_id)) });
     },
     8017: (r, send) => {
-      const baseLogs = st.logs.length ? st.logs : [
+      const g = myGuild();
+      const baseLogs = (hub && g && g.logs && g.logs.length) ? g.logs : (st.logs.length ? st.logs : [
         { log_time: now() - 3600, role_id: 100002, name: 'Cynthia Sinnoh', log_type: 1 },
         { log_time: now() - 1800, role_id: 100003, name: 'Steven Hoenn', log_type: 2 },
-      ];
+      ]);
       send(8017, { log_list: baseLogs.slice(0, 20) });
     },
     8018: (r, send) => { const g = myGuild(); if (g && r.name) ensureCustom(g).name = r.name; send(8018, { result: 0, name: r.name || '' }); pushGuildId(send); },
     8019: (r, send) => send(8019, { result: 0 }),
-    8020: (r, send) => { st.myGuildId = 0; send(8020, { result: 0 }); pushGuildId(send); },
+    8020: (r, send) => { if (hub && st.myGuildId) hub.leaveGuild(st.myGuildId, role.role_id || 1); st.myGuildId = 0; send(8020, { result: 0 }); pushGuildId(send); },
 
     // ===== LÌ XÌ CLAN (8030–8032) =====
-    8030: (r, send) => send(8030, {
-      my_red_bag_list: [{ red_index: 1, target_num: 1, num: 1, status: 1 }],
-      guild_red_bag_list: st.redBags.map(rb => ({ id: rb.id, role_id: rb.source_role_id, red_index: rb.red_index, status: rb.claimed ? 2 : 1 })),
-      get_num: st.redBagGetNum,
-    }),
+    8030: (r, send) => {
+      const g = myGuild();
+      const bags = (hub && g && Array.isArray(g.redBags)) ? g.redBags : st.redBags;
+      const rid = role.role_id || 1;
+      send(8030, {
+        my_red_bag_list: [{ red_index: 1, target_num: 1, num: 1, status: 1 }],
+        guild_red_bag_list: bags.map(rb => ({ id: rb.id, role_id: rb.source_role_id, red_index: rb.red_index, status: (rb.claimed || (rb.claimedBy && rb.claimedBy.includes(rid))) ? 2 : 1 })),
+        get_num: st.redBagGetNum,
+      });
+    },
     8031: (r, send) => {
+      if (hub && st.myGuildId) {
+        const res = hub.claimGuildRedBag(st.myGuildId, r.id, role.role_id || 1);
+        const rb = res && res.bag;
+        const gold = rb && !res.already ? rb.gold : 200;
+        if (rb && !res.already) { st.redBagGetNum++; BAG.giveItems([[2, gold]], send); }
+        return send(8031, {
+          result: 0, gold,
+          red_bag_info: {
+            id: rb ? rb.id : 1, red_index: rb ? rb.red_index : 1, max_num: 10,
+            record_list: [{ role_id: role.role_id || 1, name: role.name || 'HLV', gold }],
+            source_role_id: rb ? rb.source_role_id : 100002,
+            source_role_name: rb ? rb.source_role_name : 'Cynthia Sinnoh',
+            source_role_icon: { face_id: rb ? rb.face_id : 2, frame_id: 0 },
+          },
+        });
+      }
       const rb = st.redBags.find(x => x.id === r.id) || st.redBags[0];
       const gold = rb && !rb.claimed ? rb.gold : 200;
       if (rb && !rb.claimed) { rb.claimed = true; st.redBagGetNum++; BAG.giveItems([[2, gold]], send); }
@@ -254,6 +323,10 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP }
       });
     },
     8032: (r, send) => {
+      if (hub && st.myGuildId) {
+        hub.addGuildRedBag(st.myGuildId, role.role_id || 1, role.name || 'HLV', (role.role_icon && role.role_icon.face_id) || 1, r.red_index || 1, 500);
+        return send(8032, { result: 0 });
+      }
       const nid = st.redBags.length + 1;
       st.redBags.push({ id: nid, red_index: r.red_index || 1, source_role_id: role.role_id || 1, source_role_name: role.name || 'Binh', face_id: 1, claimed: false, gold: 500 });
       send(8032, { result: 0 });
@@ -324,11 +397,22 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP }
       end_time: now() + 86400,
     }),
     8102: (r, send) => {
+      const g = myGuild();
       const bots = PVP ? PVP.bots() : [];
-      const entries = [
-        { role_id: role.role_id || 1, name: role.name || 'Binh', harm_value: st.bossHarm },
-        ...bots.map((b, i) => ({ role_id: b.role_id, name: b.name, harm_value: 2500000 - i * 350000 })),
-      ].sort((a, b) => b.harm_value - a.harm_value);
+      const entries = [];
+      if (hub && g && g.bossHarm) {
+        Object.entries(g.bossHarm).forEach(([rid, dmg]) => {
+          const p = hub.getProfile(+rid);
+          entries.push({ role_id: +rid, name: (+rid === (role.role_id || 1)) ? (role.name || 'HLV') : ((p && p.name) || ('HLV_' + rid)), harm_value: dmg });
+        });
+      }
+      if (!entries.some(x => x.role_id === (role.role_id || 1))) {
+        entries.push({ role_id: role.role_id || 1, name: role.name || 'Binh', harm_value: st.bossHarm });
+      }
+      if (!hub || (g && g.isDemo)) {
+        bots.forEach((b, i) => entries.push({ role_id: b.role_id, name: b.name, harm_value: 2500000 - i * 350000 }));
+      }
+      entries.sort((a, b) => b.harm_value - a.harm_value);
       const rank_list = entries.map((x, i) => ({ rank: i + 1, role_id: x.role_id, name: x.name, harm_value: x.harm_value }));
       const myRank = rank_list.findIndex(x => x.role_id === (role.role_id || 1)) + 1;
       send(8102, { my_rank: myRank, harm_value: st.bossHarm, rank_list });
@@ -346,6 +430,7 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP }
       const script = B.buildScript(sim, 'bg_102');
       const hurm = Math.max(1, Math.round((sim.stats && sim.stats.dmgMine) || 100000));
       st.bossHarm += hurm;
+      if (hub && st.myGuildId) hub.recordGuildBossDmg(st.myGuildId, role.role_id || 1, hurm);
       if (st.bossRemain > 0) st.bossRemain--;
       BAG.giveItems([[1, 150000], [16, 300], [2, 200]], send);
       console.log('  Boss Clan gây sát thương:', hurm, '| tổng:', st.bossHarm);
@@ -355,6 +440,7 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP }
 
   return {
     handlers,
+    myGuildId: () => st.myGuildId || 0,
     myGuildName: () => (myGuild() || {}).name || '',
     pushGuildId,
     dump: () => ({ v: 1, st }),

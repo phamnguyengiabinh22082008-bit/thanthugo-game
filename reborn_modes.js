@@ -8,8 +8,8 @@
 const C = require('./cfg'), TB = require('./battle_tables.json'), DH = require('./dun_helper');
 const now = () => Math.floor(Date.now() / 1000);
 
-function make(ctx) { // ctx: { role, heroOf, lineup, myTeam, heroes, BASE_N, POOL, BAG, G, LV, B, PVP, getGuildName }
-  const { role, heroOf, BAG, G, LV, B, PVP } = ctx;
+function make(ctx) { // ctx: { role, heroOf, lineup, myTeam, heroes, BASE_N, POOL, BAG, G, LV, B, PVP, getGuildName, hub }
+  const { role, heroOf, BAG, G, LV, B, PVP, hub } = ctx;
 
   const st = {
     // Boss Thế Giới
@@ -84,6 +84,11 @@ function make(ctx) { // ctx: { role, heroOf, lineup, myTeam, heroes, BASE_N, POO
       role_id: b.role_id, rank: 0, role_name: b.name,
       score: Math.round((5 - i) * 350000 + 250000),
     }));
+    if (hub) {
+      hub.allProfiles().filter(p => p.role_id !== (role.role_id || 1) && (p.worldBossDmg || 0) > 0).forEach(p => {
+        list.push({ role_id: p.role_id, rank: 0, role_name: p.name, score: p.worldBossDmg });
+      });
+    }
     list.push({ role_id: role.role_id || 1, rank: 0, role_name: role.name || 'Binh', score: st.wbScore });
     list.sort((a, b) => b.score - a.score);
     list.forEach((x, i) => { x.rank = i + 1; });
@@ -102,6 +107,13 @@ function make(ctx) { // ctx: { role, heroOf, lineup, myTeam, heroes, BASE_N, POO
 
   // ===== 3. Điện Tinh Linh =====
   function seatToElfRole(pos) {
+    const shared = hub && hub.getShrineSeats()[pos];
+    if (shared && shared.role_id) {
+      const isMe = shared.role_id === (role.role_id || 1);
+      const prof = hub.getProfile(shared.role_id);
+      const sr = isMe ? PVP.mySimpleRole() : (prof ? hub.profileToSimpleRole(prof) : PVP.mySimpleRole());
+      return { pos, mon_adv_times: shared.adv_times || 1, simple_role: sr, monster_power: sr.power || 200000 };
+    }
     const seat = st.shrineSeats[pos] || { role_id: 0, adv_times: 1 };
     const isMe = seat.role_id === (role.role_id || 1);
     const bot = PVP.bots().find(b => b.role_id === seat.role_id) || PVP.bots()[0];
@@ -213,6 +225,7 @@ function make(ctx) { // ctx: { role, heroOf, lineup, myTeam, heroes, BASE_N, POO
       const totalDmg = (sim.units || []).filter(u => u.camp === 1).reduce((s, u) => s + (u.statDmg || 0), 0);
       const addScore = Math.max(350000, Math.round(totalDmg * (wbCfg.hurt_score_rate || 1) + (wbCfg.basic_score || 5000)));
       st.wbScore += addScore;
+      if (hub) hub.recordWorldBossDmg(role.role_id || 1, addScore);
       const script = B.buildScript(sim, (dCfg && dCfg.scene) || 'bg_105', {
         report_type: 2, dun_type: 12,
         atk_icon: { power: PVP.teamPower(), type: 1, id: role.role_id || 1, role_icon: role.role_icon || { face_id: 1, frame_id: 0 }, name: role.name || 'Binh' },
@@ -242,20 +255,30 @@ function make(ctx) { // ctx: { role, heroOf, lineup, myTeam, heroes, BASE_N, POO
     },
     12102: (r, send) => {
       const pos = Math.max(1, Math.min(6, +r.pos || 1));
-      const seat = st.shrineSeats[pos] || { role_id: 0, adv_times: 1 };
+      const shared = hub && hub.getShrineSeats()[pos];
+      const seat = shared || st.shrineSeats[pos] || { role_id: 0, adv_times: 1 };
+      const realOcc = hub && seat.role_id && seat.role_id !== (role.role_id || 1) && hub.getProfile(seat.role_id);
       const bot = PVP.bots().find(b => b.role_id === seat.role_id) || PVP.bots()[(pos - 1) % PVP.bots().length];
-      const bt = PVP.buildBotTeam(bot);
-      const sim = B.simulate(ctx.myTeam(), bt.battleUnits);
+      const oppUnits = (realOcc && realOcc.teamSnapshot && realOcc.teamSnapshot.battleUnits && realOcc.teamSnapshot.battleUnits.length)
+        ? realOcc.teamSnapshot.battleUnits
+        : PVP.buildBotTeam(bot).battleUnits;
+      const oppName = realOcc ? realOcc.name : bot.name;
+      const oppId = realOcc ? realOcc.role_id : bot.role_id;
+      const oppPower = realOcc ? (realOcc.power || 200000) : PVP.botSimpleRole(bot).power;
+      const oppFace = realOcc ? (realOcc.face_id || 1) : (bot.face_id || 1);
+      const sim = B.simulate(ctx.myTeam(), oppUnits);
       const logMeta = {
         report_type: 3, dun_type: 31,
         atk_icon: { power: PVP.teamPower(), type: 1, id: role.role_id || 1, role_icon: role.role_icon || { face_id: 1, frame_id: 0 }, name: role.name || 'Binh' },
-        def_icon: { power: PVP.botSimpleRole(bot).power, type: 1, id: bot.role_id, role_icon: { face_id: bot.face_id || 1, frame_id: 0 }, name: bot.name },
+        def_icon: { power: oppPower, type: 1, id: oppId, role_icon: { face_id: oppFace, frame_id: 0 }, name: oppName },
       };
       const script = B.buildScript(sim, 'bg_102', logMeta);
       (st.shrineLogs[pos] = st.shrineLogs[pos] || []).unshift(Object.assign({ battle_id: script.battle_result_1.battle_id, result: sim.win ? 1 : 2, battle_time: now() }, logMeta));
       if (st.shrineLogs[pos].length > 10) st.shrineLogs[pos].length = 10;
       if (sim.win) {
-        st.shrineSeats[pos] = { role_id: role.role_id || 1, adv_times: (seat.adv_times || 1) + 1 };
+        const occ = { role_id: role.role_id || 1, adv_times: (seat.adv_times || 1) + 1 };
+        st.shrineSeats[pos] = occ;
+        if (hub) hub.setShrineSeat(pos, occ);
         BAG.giveItems([[2, 500], [1, 150000]], send);
         send(12103, { elf_role: [seatToElfRole(pos)] });
       }

@@ -1,0 +1,180 @@
+// Thần Thú GO – Hệ thống Đăng Ký / Đăng Nhập tài khoản riêng cho chế độ Nhiều Người Chơi
+// Đăng ký: Tên tài khoản, Mật khẩu, Xác nhận mật khẩu. Đăng nhập: Tên tài khoản, Mật khẩu.
+const crypto = require('crypto');
+const STORE = require('./world_store');
+
+const FILE = 'accounts.json';
+let db = null;
+
+function load() {
+  if (db) return db;
+  const raw = STORE.readJson(FILE, null);
+  db = (raw && typeof raw === 'object' && raw.users)
+    ? Object.assign({ nextRoleId: 10001, users: {}, tokens: {} }, raw)
+    : { nextRoleId: 10001, users: {}, tokens: {} };
+  return db;
+}
+
+function persist() {
+  STORE.writeJson(FILE, load());
+}
+
+function normUser(u) {
+  return String(u || '').trim();
+}
+function userKey(u) {
+  return normUser(u).toLowerCase();
+}
+function hashPass(password, salt) {
+  return crypto.scryptSync(String(password), salt, 32).toString('hex');
+}
+function verifyPass(password, salt, expectedHex) {
+  try {
+    const a = Buffer.from(hashPass(password, salt), 'hex');
+    const b = Buffer.from(String(expectedHex || ''), 'hex');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch { return false; }
+}
+function issueToken(acc) {
+  const data = load();
+  // Dọn bớt token quá cũ (>30 ngày) cho tài khoản này
+  const cutoff = Date.now() - 30 * 86400 * 1000;
+  for (const [tk, info] of Object.entries(data.tokens)) {
+    if (!info || info.createdAt < cutoff) delete data.tokens[tk];
+  }
+  const token = crypto.randomBytes(24).toString('hex');
+  data.tokens[token] = { key: userKey(acc.username), role_id: acc.role_id, createdAt: Date.now() };
+  return token;
+}
+
+function register(usernameRaw, password, confirmPassword) {
+  const data = load();
+  const username = normUser(usernameRaw);
+  const key = userKey(username);
+  if (!username || username.length < 3 || username.length > 20) {
+    return { ok: false, msg: 'Tên tài khoản cần từ 3 đến 20 ký tự.' };
+  }
+  if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+    return { ok: false, msg: 'Tên tài khoản chỉ được dùng chữ không dấu, số và dấu gạch dưới (_).' };
+  }
+  const pw = String(password || '');
+  if (pw.length < 4 || pw.length > 64) {
+    return { ok: false, msg: 'Mật khẩu cần từ 4 đến 64 ký tự.' };
+  }
+  if (pw !== String(confirmPassword || '')) {
+    return { ok: false, msg: 'Xác nhận mật khẩu không khớp.' };
+  }
+  if (data.users[key]) {
+    return { ok: false, msg: 'Tên tài khoản này đã có người đăng ký.' };
+  }
+  const salt = crypto.randomBytes(16).toString('hex');
+  const role_id = data.nextRoleId++;
+  const acc = {
+    role_id,
+    username,
+    salt,
+    hash: hashPass(pw, salt),
+    createdAt: Date.now(),
+    lastLogin: Date.now(),
+  };
+  data.users[key] = acc;
+  const token = issueToken(acc);
+  persist();
+  return { ok: true, token, role_id, username };
+}
+
+function login(usernameRaw, password) {
+  const data = load();
+  const key = userKey(usernameRaw);
+  const acc = data.users[key];
+  if (!acc || !verifyPass(password, acc.salt, acc.hash)) {
+    return { ok: false, msg: 'Sai tên tài khoản hoặc mật khẩu.' };
+  }
+  acc.lastLogin = Date.now();
+  const token = issueToken(acc);
+  persist();
+  return { ok: true, token, role_id: acc.role_id, username: acc.username };
+}
+
+function verifyToken(token) {
+  if (!token) return null;
+  const data = load();
+  const info = data.tokens[String(token)];
+  if (!info) return null;
+  const acc = data.users[info.key];
+  if (!acc) return null;
+  return { role_id: acc.role_id, username: acc.username };
+}
+
+function logout(token) {
+  if (!token) return;
+  const data = load();
+  if (data.tokens[token]) {
+    delete data.tokens[token];
+    persist();
+  }
+}
+
+function listUsers() {
+  const data = load();
+  return Object.values(data.users).map(u => ({
+    role_id: u.role_id,
+    username: u.username,
+    createdAt: u.createdAt,
+    lastLogin: u.lastLogin,
+  }));
+}
+
+function reloadFromDisk() {
+  db = null;
+  return load();
+}
+
+function readJsonBody(req) {
+  return new Promise(res => {
+    let d = '';
+    req.on('data', c => { if (d.length < 32768) d += c; });
+    req.on('end', () => { try { res(JSON.parse(d || '{}')); } catch { res({}); } });
+  });
+}
+
+function handleHttp(q, r) {
+  const pathname = q.url.split('?')[0];
+  if (!pathname.startsWith('/api/auth/')) return false;
+  const json = (o, code = 200) => {
+    r.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    r.end(JSON.stringify(o));
+  };
+  if (q.method === 'POST' && pathname === '/api/auth/register') {
+    readJsonBody(q).then(b => {
+      const res = register(b.username, b.password, b.confirmPassword);
+      json(res, res.ok ? 200 : 400);
+    });
+    return true;
+  }
+  if (q.method === 'POST' && pathname === '/api/auth/login') {
+    readJsonBody(q).then(b => {
+      const res = login(b.username, b.password);
+      json(res, res.ok ? 200 : 401);
+    });
+    return true;
+  }
+  if (q.method === 'GET' && pathname === '/api/auth/me') {
+    const u = new URL(q.url, 'http://localhost');
+    const tok = u.searchParams.get('token') || (q.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const acc = verifyToken(tok);
+    json(acc ? { ok: true, user: acc } : { ok: false }, acc ? 200 : 401);
+    return true;
+  }
+  if (q.method === 'POST' && pathname === '/api/auth/logout') {
+    readJsonBody(q).then(b => {
+      logout(b.token);
+      json({ ok: true });
+    });
+    return true;
+  }
+  json({ ok: false, msg: 'Not found' }, 404);
+  return true;
+}
+
+module.exports = { register, login, verifyToken, logout, listUsers, reloadFromDisk, handleHttp };

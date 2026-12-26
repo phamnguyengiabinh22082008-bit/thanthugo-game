@@ -1,0 +1,56 @@
+// Thần Thú GO – Quản lý Phiên Nhiều Người Chơi (SessionManager)
+// Mỗi tài khoản đăng ký có 1 phiên riêng (handlers.createSession) + tự giải phóng phiên rỗi để tiết kiệm RAM trên Render Free 512MB!
+const H = require('./handlers');
+const STORE = require('./world_store');
+const { createWorldHub } = require('./world_hub');
+
+const MAX_CACHED = 25;
+const hub = createWorldHub();
+const sessions = new Map(); // role_id -> { M, lastUsed, role_id, username }
+
+function getSession(acc) {
+  if (!acc || !acc.role_id) return H;
+  const rid = acc.role_id;
+  let entry = sessions.get(rid);
+  if (entry) {
+    entry.lastUsed = Date.now();
+    return entry.M;
+  }
+  // Nếu vượt quá giới hạn RAM cache, flush & dọn phiên offline lâu nhất
+  if (sessions.size >= MAX_CACHED) {
+    const onlineSet = new Set(hub.onlineIds());
+    let oldestKey = null, oldestTime = Infinity;
+    for (const [k, v] of sessions.entries()) {
+      if (!onlineSet.has(k) && v.lastUsed < oldestTime) { oldestTime = v.lastUsed; oldestKey = k; }
+    }
+    if (oldestKey !== null) {
+      try { sessions.get(oldestKey).M._flush(); } catch {}
+      sessions.delete(oldestKey);
+    }
+  }
+  const M = H.createSession({
+    isMultiplayer: true,
+    roleId: rid,
+    username: acc.username,
+    hub,
+    saveAdapter: STORE.makePlayerSaveAdapter(rid),
+  });
+  entry = { M, lastUsed: Date.now(), role_id: rid, username: acc.username };
+  sessions.set(rid, entry);
+  return M;
+}
+
+function flushAll() {
+  for (const entry of sessions.values()) {
+    try { entry.M._flush(); } catch {}
+  }
+  hub.flushWorld();
+}
+
+['SIGINT', 'SIGTERM'].forEach(sg => process.on(sg, () => {
+  flushAll();
+  STORE.flushCloud();
+}));
+process.on('exit', flushAll);
+
+module.exports = { hub, getSession, flushAll, listActive: () => [...sessions.keys()] };

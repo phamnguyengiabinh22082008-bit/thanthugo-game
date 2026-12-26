@@ -7,8 +7,8 @@
 const C = require('./cfg');
 const now = () => Math.floor(Date.now() / 1000);
 
-function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PVP, TK, getCurDun, getStage }
-  const { role, BAG, G, B, PVP, TK } = ctx;
+function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PVP, TK, getCurDun, getStage, hub }
+  const { role, BAG, G, B, PVP, TK, hub } = ctx;
 
   // Mở sẵn Thẻ Tuần (23), Thẻ Tháng (24), Thẻ Nửa Năm (25) để mở khóa Bỏ qua trận & Tăng tốc x2/x3
   [23, 24, 25].forEach(k => {
@@ -337,13 +337,27 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     },
 
     // ===== Bạn Bè & Xem Đội Hình Người Khác (4411–4420) =====
-    4411: (r, send) => send(4411, {
-      good_list: st.friends.map(findBotById).filter(Boolean).map(b => botToFriend(b, 1)),
-      apply_list: st.applyList.map(findBotById).filter(Boolean).map(b => botToFriend(b, 2)),
-      black_list: st.blackList.map(findBotById).filter(Boolean).map(b => botToFriend(b, 3)),
-    }),
+    4411: (r, send) => {
+      const profToFriend = (p, ftype) => ({
+        type: ftype || 1, f_role_id: p.role_id, name: p.name,
+        role_icon: { face_id: p.face_id || 1, frame_id: p.frame_id || 0 },
+        lev: p.lev || 1, last_visit_time: hub && hub.onlineIds().includes(p.role_id) ? now() : (p.lastSeen || now() - 60),
+        power: p.power || 100000, guild_id: p.guild_id || 0, guild_name: p.guild_name || '',
+      });
+      const realFr = hub ? hub.getFriends(role.role_id || 1).map(id => hub.getProfile(id)).filter(Boolean).map(p => profToFriend(p, 1)) : [];
+      const realReq = hub ? hub.getFriendReqs(role.role_id || 1).map(id => hub.getProfile(id)).filter(Boolean).map(p => profToFriend(p, 2)) : [];
+      send(4411, {
+        good_list: [...realFr, ...st.friends.map(findBotById).filter(Boolean).map(b => botToFriend(b, 1))],
+        apply_list: [...realReq, ...st.applyList.map(findBotById).filter(Boolean).map(b => botToFriend(b, 2))],
+        black_list: st.blackList.map(findBotById).filter(Boolean).map(b => botToFriend(b, 3)),
+      });
+    },
     4412: (r, send) => {
       const id = +r.f_role_id;
+      if (hub && hub.getProfile(id) && id !== (role.role_id || 1)) {
+        hub.sendFriendReq(role.role_id || 1, id);
+        return send(4412, { result: 0, f_role_id: id });
+      }
       if (id && !st.friends.includes(id) && findBotById(id)) st.friends.push(id);
       send(4412, { result: 0, f_role_id: id });
       const b = findBotById(id);
@@ -351,17 +365,20 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     },
     4413: (r, send) => {
       const id = +r.f_role_id;
+      if (hub && hub.getProfile(id)) hub.removeFriend(role.role_id || 1, id);
       st.friends = st.friends.filter(x => x !== id);
       send(4413, { result: 0 });
     },
     4414: (r, send) => {
       const id = +r.f_role_id;
+      if (hub && hub.getProfile(id)) hub.acceptFriend(role.role_id || 1, id, !!r.is_agree);
       st.applyList = st.applyList.filter(x => x !== id);
       if (r.is_agree && !st.friends.includes(id) && findBotById(id)) st.friends.push(id);
       send(4414, { result: 0 });
     },
     4415: (r, send) => {
       const id = +r.f_role_id;
+      if (hub && hub.getProfile(id)) hub.removeFriend(role.role_id || 1, id);
       st.friends = st.friends.filter(x => x !== id);
       if (!st.blackList.includes(id) && findBotById(id)) st.blackList.push(id);
       send(4415, { result: 0 });
@@ -372,17 +389,32 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     },
     4417: (r, send) => {
       const q = String(r.name || '').toLowerCase();
-      const hits = PVP.bots().filter(b => !q || b.name.toLowerCase().includes(q)).map(b => botToFriend(b, 1));
-      send(4417, { result: 0, select_list: hits });
+      const realHits = hub ? hub.allProfiles().filter(p => p.role_id !== (role.role_id || 1) && (!q || p.name.toLowerCase().includes(q))).map(p => ({
+        type: 1, f_role_id: p.role_id, name: p.name, role_icon: { face_id: p.face_id || 1, frame_id: p.frame_id || 0 },
+        lev: p.lev || 1, last_visit_time: p.lastSeen || now(), power: p.power || 100000, guild_id: p.guild_id || 0, guild_name: p.guild_name || '',
+      })) : [];
+      const botHits = PVP.bots().filter(b => !q || b.name.toLowerCase().includes(q)).map(b => botToFriend(b, 1));
+      send(4417, { result: 0, select_list: [...realHits, ...botHits] });
     },
-    4418: (r, send) => send(4418, {
-      select_list: PVP.bots().filter(b => !st.friends.includes(b.role_id)).map(b => botToFriend(b, 1)),
-    }),
+    4418: (r, send) => {
+      const myFr = hub ? hub.getFriends(role.role_id || 1) : [];
+      const realRec = hub ? hub.allProfiles().filter(p => p.role_id !== (role.role_id || 1) && !myFr.includes(p.role_id)).map(p => ({
+        type: 1, f_role_id: p.role_id, name: p.name, role_icon: { face_id: p.face_id || 1, frame_id: p.frame_id || 0 },
+        lev: p.lev || 1, last_visit_time: p.lastSeen || now(), power: p.power || 100000, guild_id: p.guild_id || 0, guild_name: p.guild_name || '',
+      })) : [];
+      send(4418, {
+        select_list: [...realRec, ...PVP.bots().filter(b => !st.friends.includes(b.role_id)).map(b => botToFriend(b, 1))],
+      });
+    },
     4420: (r, send) => {
       const id = +r.t_role_id;
       if (id === (role.role_id || 1)) {
         const myHeroes = (ctx.lineup ? ctx.lineup() : []).map(l => ctx.heroOf(l.uid)).filter(Boolean);
         return send(4420, { result: 0, t_role: PVP.mySimpleRole(), hero_list: myHeroes });
+      }
+      const real = hub && hub.getProfile(id);
+      if (real && real.teamSnapshot) {
+        return send(4420, { result: 0, t_role: hub.profileToSimpleRole(real), hero_list: real.teamSnapshot.heroInfos || [] });
       }
       const b = findBotById(id) || PVP.bots()[0];
       if (!b) return send(4420, { result: 1, t_role: PVP.mySimpleRole(), hero_list: [] });

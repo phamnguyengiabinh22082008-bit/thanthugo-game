@@ -11,8 +11,8 @@ const TB = require('./battle_tables.json');
 const now = () => Math.floor(Date.now() / 1000);
 const toItems = l => (l || []).map(x => Array.isArray(x) ? { id: +x[0], num: +x[1] } : { id: +x.id, num: +x.num });
 
-function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PVP, getCurDun, myTeam, lineup }
-  const { role, BAG, B, G, PVP } = ctx;
+function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PVP, getCurDun, myTeam, lineup, hub, getGuildId }
+  const { role, BAG, B, G, PVP, hub } = ctx;
 
   const st = {
     day: '',
@@ -349,10 +349,29 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PV
         titile_id: 1, name: role.name || 'Binh', time: now(), content,
         vip_lev: role.vip_lev || 15, msg_type: 0, cross_island: [], medal_list: [], bubble: 0,
       };
+      send(4201, { result: 0 });
+      if (hub) {
+        if (chan === 2) {
+          const gid = ctx.getGuildId ? ctx.getGuildId() : 0;
+          if (gid) hub.postGuildChat(gid, msg);
+          else send(4202, { chan: 2, content_list: [msg] });
+        } else {
+          hub.postWorldChat(msg);
+          if (hub.onlineCount() < 2 && PVP && PVP.bots().length) {
+            const bot = PVP.bots()[Math.floor(Math.random() * PVP.bots().length)];
+            hub.postWorldChat({
+              role_id: bot.role_id, srv_id: 1, role_icon: { face_id: bot.face_id || 1, frame_id: bot.frame_id || 0 },
+              titile_id: 1, name: bot.name, time: now() + 1,
+              content: BOT_REPLIES[Math.floor(Math.random() * BOT_REPLIES.length)],
+              vip_lev: bot.vip_lev || 14, msg_type: 0, cross_island: [], medal_list: [], bubble: 0,
+            });
+          }
+        }
+        return;
+      }
       const list = chan === 2 ? st.guildChat : st.worldChat;
       list.push(msg);
       if (list.length > 30) list.shift();
-      send(4201, { result: 0 });
       send(4202, { chan, content_list: [msg] });
       // Bot thân thiện trả lời nhẹ trong phòng chat
       if (PVP && PVP.bots().length) {
@@ -370,25 +389,52 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PV
     },
     4202: (r, send) => {
       const chan = +r.chan || 1;
+      if (hub) {
+        const gid = ctx.getGuildId ? ctx.getGuildId() : 0;
+        return send(4202, { chan, content_list: chan === 2 ? hub.getGuildChat(gid) : hub.getWorldChat() });
+      }
       send(4202, { chan, content_list: chan === 2 ? st.guildChat : st.worldChat });
     },
     4204: (r, send) => send(4204, { result: 0 }),
     4210: (r, send) => {
+      const list = [];
+      if (hub) {
+        hub.allProfiles().filter(p => p.role_id !== (role.role_id || 1)).forEach(p => {
+          const msgs = hub.getPrivateChat(role.role_id || 1, p.role_id);
+          const last = msgs[msgs.length - 1];
+          list.push({
+            role_id: p.role_id, role_icon: { face_id: p.face_id || 1, frame_id: p.frame_id || 0 },
+            title_list: [], name: p.name, unread_num: 0,
+            last_msg_time: last ? last.send_time : (p.lastSeen || now()),
+            content: last ? last.content : 'Người chơi Online — bấm để nhắn tin!',
+          });
+        });
+      }
       const bots = PVP ? PVP.bots() : [];
-      const list = bots.slice(0, 5).map(b => {
+      bots.slice(0, 5).forEach(b => {
         const msgs = st.privChat[b.role_id] || [];
         const last = msgs[msgs.length - 1];
-        return {
+        list.push({
           role_id: b.role_id, role_icon: { face_id: b.face_id || 1, frame_id: b.frame_id || 0 },
           title_list: [], name: b.name, unread_num: 0,
           last_msg_time: last ? last.send_time : now() - 600,
           content: last ? last.content : 'Chào bạn! Khi nào giao lưu 1 trận nhé!',
-        };
+        });
       });
       send(4210, { priv_chat_role_list: list });
     },
     4211: (r, send) => {
-      const bot = (PVP ? PVP.bots() : []).find(b => b.role_id === +r.role_id) || (PVP && PVP.bots()[0]);
+      const rid = +r.role_id || 0;
+      const real = hub && hub.getProfile(rid);
+      if (real) {
+        return send(4211, {
+          priv_chat_role_info: {
+            role_id: real.role_id, role_icon: { face_id: real.face_id || 1, frame_id: real.frame_id || 0 },
+            title_list: [], name: real.name, unread_num: 0, last_msg_time: real.lastSeen || now(), content: 'Người chơi Online',
+          },
+        });
+      }
+      const bot = (PVP ? PVP.bots() : []).find(b => b.role_id === rid) || (PVP && PVP.bots()[0]);
       send(4211, {
         priv_chat_role_info: {
           role_id: bot ? bot.role_id : 100001,
@@ -400,12 +446,21 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PV
     },
     4212: (r, send) => {
       const tid = +r.t_role_id || 100001;
+      if (hub && hub.getProfile(tid)) {
+        return send(4212, { t_role_id: tid, chat_list: hub.getPrivateChat(role.role_id || 1, tid) });
+      }
       const list = st.privChat[tid] || [{ index: 1, is_send: 0, send_time: now() - 300, content: 'Chào bạn! Đội hình hôm nay thế nào?' }];
       send(4212, { t_role_id: tid, chat_list: list });
     },
     4213: (r, send) => {
       const tid = +r.t_role_id || 100001;
       const content = String(r.content || '').trim();
+      if (hub && hub.getProfile(tid)) {
+        const list = hub.postPrivateChat(role.role_id || 1, tid, content);
+        send(4213, { result: 0 });
+        send(4212, { t_role_id: tid, chat_list: list });
+        return;
+      }
       const list = st.privChat[tid] || (st.privChat[tid] = []);
       list.push({ index: list.length + 1, is_send: 1, send_time: now(), content });
       list.push({ index: list.length + 1, is_send: 0, send_time: now() + 1, content: 'Ok bạn ơi, lúc nào cũng sẵn sàng PK!' });

@@ -1,6 +1,6 @@
 // Thần Thú GO – server offline (không cần cài thêm gói nào). Chạy: node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save');
+const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store');
 const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unhandled.log');
 const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
 const WEB=path.join(__dirname,'web'),STUDIO=path.join(__dirname,'studio_assets','resource','assets'),PORT=+process.env.PORT||30001,HOST=process.env.HOST||'0.0.0.0';
@@ -56,10 +56,14 @@ const CLIENTS=new Set();
 const pushAll=(op,obj)=>CLIENTS.forEach(fn=>fn(op,obj));
 const readJson=q=>new Promise(res=>{let d='';q.on('data',c=>d+=c);q.on('end',()=>{try{res(JSON.parse(d||'{}'));}catch{res({});}});});
 const srv=http.createServer((q,r)=>{
-  if(ADM.handle(q,r,H,pushAll))return;
+  if(AUTH.handleHttp(q,r))return;
+  if(ADM.handle(q,r,H,pushAll,SESS,AUTH))return;
   if(q.method==='POST'&&q.url.split('?')[0]==='/api/quick_level'){
     readJson(q).then(b=>{
-      const res=H._api&&H._api.quickLevelUp?H._api.quickLevelUp(b.hero_uid,pushAll):{ok:false,code:3};
+      const acc=AUTH.verifyToken(b.token||(q.headers.authorization||'').replace(/^Bearer\s+/i,''));
+      const targetH=acc?SESS.getSession(acc):H;
+      const pushFn=acc?(op,obj)=>SESS.hub.sendTo(acc.role_id,op,obj):pushAll;
+      const res=targetH._api&&targetH._api.quickLevelUp?targetH._api.quickLevelUp(b.hero_uid,pushFn):{ok:false,code:3};
       r.writeHead(200,{'content-type':'application/json; charset=utf-8'});r.end(JSON.stringify(res));
     });
     return;
@@ -67,7 +71,7 @@ const srv=http.createServer((q,r)=>{
   let f=decodeURIComponent(q.url.split('?')[0]);if(f==='/')f='/index.html';
   if(f==='/health'||f==='/ping'){
     r.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});
-    return r.end(JSON.stringify({ok:true,status:'alive',uptime:Math.floor(process.uptime()),clients:CLIENTS.size,memMB:Math.round(process.memoryUsage().rss/1048576),cloudSave:SAVE.isCloudEnabled()}));
+    return r.end(JSON.stringify({ok:true,status:'alive',uptime:Math.floor(process.uptime()),clients:CLIENTS.size,onlinePlayers:SESS.hub.onlineCount(),registeredUsers:AUTH.listUsers().length,memMB:Math.round(process.memoryUsage().rss/1048576),cloudSave:STORE.isGistEnabled()?'gist':SAVE.isCloudEnabled()}));
   }
   if(f==='/log'){r.writeHead(204);return r.end();}
   // Ảnh banner Gacha Thường (Pichu theo yêu cầu) & Gacha VIP (không sửa file gốc trong web/)
@@ -92,10 +96,13 @@ const srv=http.createServer((q,r)=>{
     if(!e&&/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const b=BF.patch(d,WEB);d=b.d;if(!srv.bf){srv.bf=1;console.log('Vá hình pet thiếu (bonesfix):',b.n+'/1',b.info);}}
     if(!e&&/\/js\/assetsmanager\.min/.test(f)&&!process.env.TTG_NOPATCH)d=String(d).replace(/(\.call\(o,null,[ir]\)),Promise\.reject\(null\)/g,'$1,Promise.resolve(null)');
     if(e){if(/\.mp3$/.test(f)){r.writeHead(204);return r.end();}if(/\/font\/number_vip_[^/]+\.fnt$/.test(f)){const vf=path.join(WEB,'resource','assets','font','vip_charge_2b987c26.fnt');if(fs.existsSync(vf))return fs.readFile(vf,(e2,d2)=>{r.writeHead(200,{'content-type':'application/json'});r.end(d2||'');});}const ic=IF.resolve(f,WEB);if(ic){if(ic.file)return fs.readFile(ic.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});r.writeHead(200,{'content-type':'image/png'});return r.end(ic.buf);}console.log('404',f);r.writeHead(404);return r.end();}
-    if(f==='/index.html')d=String(d)
-      .replace(/window\.SERVER_CONFIG\s*=\s*\[[^\]]*\]/,'window.SERVER_CONFIG=[location.host,location.host,location.host]')
-      .replace('window.isTest = true','window.isTest = false')
-      .replace(/window\.(logURL|errorURL) = '[^']*'/g,"window.$1 = '/log'");
+    if(f==='/index.html'){
+      d=String(d)
+        .replace(/window\.SERVER_CONFIG\s*=\s*\[[^\]]*\]/,'window.SERVER_CONFIG=[location.host,location.host,location.host]')
+        .replace('window.isTest = true','window.isTest = false')
+        .replace(/window\.(logURL|errorURL) = '[^']*'/g,"window.$1 = '/log'");
+      if(process.env.TTG_NOAUTH!=='1')d=AUTH_UI.injectIntoIndexHtml(d);
+    }
     const isStaticAsset=/^\/resource\//.test(f)&&/\.(png|jpg|jpeg|mp3|fnt|json|webp)$/i.test(f);
     const hdr={'content-type':MIME[path.extname(full)]||'application/octet-stream'};
     if(isStaticAsset)hdr['cache-control']='public, max-age=86400';
@@ -107,11 +114,16 @@ srv.on('upgrade',(q,s)=>{
   const key=crypto.createHash('sha1').update(q.headers['sec-websocket-key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+key+'\r\n\r\n');
   let buf=Buffer.alloc(0),data=Buffer.alloc(0);s.on('error',()=>{});
+  let tok='';
+  try{tok=new URL(q.url||'/', 'http://localhost').searchParams.get('token')||'';}catch{}
+  const acc=AUTH.verifyToken(tok);
+  const sessH=acc?SESS.getSession(acc):H;
   const send=(op,obj)=>{try{s.write(frame(packet(op,obj||{})));}catch(e){console.log('encode',op,e.message);}};
   // Giữ kết nối WebSocket ổn định qua proxy Cloud (Render / Hugging Face / Cloudflare) bằng RFC-6455 Ping mỗi 25s
   const pingTimer=setInterval(()=>{try{if(!s.destroyed)s.write(Buffer.from([0x89,0x00]));}catch{}},25000);
   if(pingTimer.unref)pingTimer.unref();
-  const cleanup=()=>{clearInterval(pingTimer);CLIENTS.delete(send);};
+  if(acc)SESS.hub.setOnline(acc.role_id,send,acc.username);
+  const cleanup=()=>{clearInterval(pingTimer);CLIENTS.delete(send);if(acc)SESS.hub.setOffline(acc.role_id,send);};
   CLIENTS.add(send);s.on('close',cleanup);s.on('end',cleanup);
   s.on('data',d=>{
     buf=Buffer.concat([buf,d]);
@@ -128,9 +140,9 @@ srv.on('upgrade',(q,s)=>{
       while(data.length>=7&&data.length>=data.readUInt32BE(0)){
         const len=data.readUInt32BE(0),op=data.readUInt16BE(4),body=data.subarray(7,len);data=data.subarray(len);
         const def=P[op];if(!def)continue;let req={};try{req=dec(def.c,{b:body,i:0});}catch(e){}
-        console.log('>',op,def.m,JSON.stringify(req).slice(0,120));
+        console.log('>',acc?('['+acc.username+']'):'',op,def.m,JSON.stringify(req).slice(0,120));
         const isHttps=(q.headers['x-forwarded-proto']==='https')||/https/i.test(q.headers['cf-visitor']||'')||/^https:/i.test(q.headers.origin||'');
-        if(H[op])H[op](req,send,q.headers.host,isHttps);else{logLine(LOG_UNH,op+' '+(def.m||'')+' '+(def.d||''));if(def.s)send(op,{});}
+        if(sessH[op])sessH[op](req,send,q.headers.host,isHttps);else{logLine(LOG_UNH,op+' '+(def.m||'')+' '+(def.d||''));if(def.s)send(op,{});}
       }
     }
   });

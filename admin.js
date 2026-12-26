@@ -58,7 +58,7 @@ function checkAuth(q, r) {
   return false;
 }
 
-function handle(q, r, H, pushAll) {
+function handle(q, r, H, pushAll, SESS, AUTH) {
   const url = q.url.split('?')[0];
   if (url !== '/admin' && !url.startsWith('/admin/')) return false;
   if (!checkAuth(q, r)) return true;
@@ -66,7 +66,9 @@ function handle(q, r, H, pushAll) {
   if (url === '/admin') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); r.end(HTML); return true; }
   if (url === '/admin/state') {
     const api = H._api || {};
-    json({ ok: true, time: new Date().toISOString(), cloudSave: SAVE.isCloudEnabled(), state: api.summary ? api.summary() : {} });
+    const users = AUTH ? AUTH.listUsers() : [];
+    const online = SESS ? SESS.hub.onlineIds() : [];
+    json({ ok: true, time: new Date().toISOString(), cloudSave: SAVE.isCloudEnabled(), onlineCount: online.length, onlineIds: online, registeredUsers: users, state: api.summary ? api.summary() : {} });
     return true;
   }
   if (url === '/admin/save-download') {
@@ -103,11 +105,16 @@ function handle(q, r, H, pushAll) {
   }
   if (q.method === 'POST' && url === '/admin/give') {
     readBody(q).then(b => {
-      const api = H._api || {};
+      let targetH = H, pushFn = pushAll;
+      if (b.role_id && SESS && AUTH) {
+        const u = AUTH.listUsers().find(x => x.role_id === +b.role_id);
+        if (u) { targetH = SESS.getSession(u); pushFn = (op, obj) => SESS.hub.sendTo(u.role_id, op, obj); }
+      }
+      const api = targetH._api || {};
       const id = +b.id, num = Math.max(1, +b.num || 1);
       if (!id || !api.giveItems) return json({ ok: false, msg: 'Thiếu id hoặc giveItems' });
-      api.giveItems([{ id, num }], pushAll);
-      json({ ok: true, gave: { id, num } });
+      api.giveItems([{ id, num }], pushFn);
+      json({ ok: true, gave: { id, num, role_id: b.role_id || 1 } });
     });
     return true;
   }

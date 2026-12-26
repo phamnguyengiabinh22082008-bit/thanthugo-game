@@ -332,6 +332,54 @@ function normalizeRewards(list) {
   return Object.keys(m).map(k => ({ id: +k, num: m[k] }));
 }
 
+// Tạo đội hình địch cho Ải chính (dun_type=1) theo đúng lực chiến & cấp độ gốc trong dun_monster_json
+// Không tự scale theo lực chiến người chơi -> trải nghiệm vượt ải chuẩn như bản gốc!
+function buildOriginalCampaignFormation(dunId, stageFallback = 1) {
+  const cfg = getDunCfg(dunId);
+  const bagId = cfg && cfg.monster_bag_id && cfg.monster_bag_id[0];
+  const bag = bagId ? getMonsterBag(bagId) : null;
+  const slots = (bag && bag.slots.length) ? bag.slots : [
+    { pos: 1, hero_id: 101, lev: Math.max(1, stageFallback) },
+    { pos: 4, hero_id: 104, lev: Math.max(1, stageFallback) },
+  ];
+  const totalPw = (bag && bag.total_power > 0) ? bag.total_power : Math.round(5000 * Math.pow(1.16, Math.max(0, stageFallback - 1)));
+  const count = slots.length;
+  const perSlotPw = Math.max(1500, totalPw / count);
+
+  return {
+    cfg,
+    units: slots.map((s, idx) => {
+      const isBoss = bag ? bag.bossSet.has(s.pos) : false;
+      const bossMul = isBoss ? 1.25 : 1.0;
+      const lev = Math.max(1, Math.min(500, s.lev || (cfg && cfg.dun_level) || stageFallback));
+      const card = s.card_id || pickCardForHero(s.hero_id, lev, isBoss);
+      const hid = TB.cards[card] ? TB.cards[card][0] : s.hero_id;
+      const det = 0.94 + ((idx * 17 + s.pos * 13) % 11) * 0.01;
+      const pw = Math.round(perSlotPw * bossMul * det);
+      const at = {
+        1: Math.max(1200, Math.round(pw * 0.56)),
+        2: Math.max(180, Math.round(pw * 0.105)),
+        3: Math.max(80, Math.round(pw * 0.036)),
+        35: Math.max(180, Math.round(pw * 0.105)),
+        36: Math.max(80, Math.round(pw * 0.036)),
+        24: Math.max(75, Math.min(180, Math.round(82 + lev * 0.45 + idx * 2))),
+        34: pw,
+      };
+      return {
+        uid: 800000 + s.pos,
+        card,
+        pos: s.pos,
+        hero_id: hid,
+        lev,
+        boss: isBoss,
+        scale: (bag && bag.scaleMap[s.pos]) || (isBoss ? 125 : 100),
+        power: pw,
+        attr: at,
+      };
+    }),
+  };
+}
+
 module.exports = {
   pickCardForHero,
   getDunCfg,
@@ -340,6 +388,7 @@ module.exports = {
   getMonsterBag,
   buildFormationFromBag,
   buildDunFormation,
+  buildOriginalCampaignFormation,
   buildCustomFormation,
   unitToHeroInfo,
   unitsToCamp,
