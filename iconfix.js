@@ -166,6 +166,7 @@ function resolve(f, WEB) {
   if (k && ORIGIN_HEADS[k] && fs.existsSync(ORIGIN_HEADS[k])) return { file: ORIGIN_HEADS[k] };
   if (k) { const m = load(WEB), p = pick(k, m); return p ? { file: p } : { buf: PNG }; }
   const ik = (f.match(/\/icon\/item\/(\d+)(?:_|\.)/) || [])[1];
+  if (ik && ORIGIN_HEADS[ik] && fs.existsSync(ORIGIN_HEADS[ik])) return { file: ORIGIN_HEADS[ik] };
   if (ik) { const im = loadItems(WEB), p = pickItem(ik, im); return p ? { file: p } : { buf: PNG }; }
   const sk = (f.match(/\/icon\/skill\/(\d+)(?:_|\.)/) || [])[1];
   if (sk) { const sm = loadSkills(WEB), ids = Object.keys(sm).sort((a, b) => Math.abs(+a - +sk) - Math.abs(+b - +sk)); if (ids.length) return { file: sm[ids[0]] }; }

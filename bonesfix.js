@@ -9,6 +9,7 @@ if (process.env.TTG_NOBONESFIX === '1') CFG.enabled = false;
 const STUDIO_HERO_BONES = path.join(__dirname, 'studio_assets', 'resource', 'assets', 'bones', 'hero');
 const CUSTOM_HERO_BONES = path.join(__dirname, 'custom_assets', 'bones', 'hero');
 const STUDIO_EFFECT_BONES = path.join(__dirname, 'studio_assets', 'resource', 'assets', 'bones', 'effect');
+const CUSTOM_EFFECT_BONES = path.join(__dirname, 'custom_assets', 'bones', 'effect');
 // Bộ hiệu ứng bị hỏng PNG hoặc thiếu file trên ổ đĩa (hh4007 = tia sét Zapdos bị cụt dữ liệu ở cả APK 1.06 lẫn CDN gốc -> ánh xạ riêng sang tia sét vàng hh1001)
 const BROKEN_EFFECTS = new Set(['hh4007', 'm0056', 'm102', 'm116']);
 // Ánh xạ chuẩn TỪNG CHIÊU theo đúng hệ & tính chất nguyên bản (KHÔNG ghép theo số gần nhất gây lỗi mọi tướng bắn Nham Thạch Groudon de2049 / Thiên thạch Deoxys bg008!)
@@ -102,6 +103,19 @@ function scanEffects(WEB) {
     Object.keys(sParts).forEach(code => {
       if (BROKEN_EFFECTS.has(code)) return;
       const s = sParts[code];
+      if ((s.has('ske.dbbin') || s.has('ske.json')) && s.has('tex.json') && s.has('tex.png')) have.add(code);
+    });
+  } catch {}
+  try {
+    const cFiles = fs.readdirSync(CUSTOM_EFFECT_BONES);
+    const cParts = {};
+    cFiles.forEach(f => {
+      const m = f.match(/^(.+)_(ske|tex)\.(dbbin|json|png)$/);
+      if (!m) return;
+      (cParts[m[1]] = cParts[m[1]] || new Set()).add(m[2] + '.' + m[3]);
+    });
+    Object.keys(cParts).forEach(code => {
+      const s = cParts[code];
       if ((s.has('ske.dbbin') || s.has('ske.json')) && s.has('tex.json') && s.has('tex.png')) have.add(code);
     });
   } catch {}
@@ -203,8 +217,17 @@ function patch(d, WEB) {
   const effMap = buildEffectMap(WEB);
   const fullMap = Object.assign({}, effMap, map);
   if (d.indexOf(ANCHOR) < 0) return { d, n: 0, info: 'không tìm thấy hàm loadRes trong main.min.js' };
-  const js = '(r._ttgMap=' + JSON.stringify(fullMap) + '),r.prototype.loadRes=function(t,i,n){t=r._ttgMap[t]||t;var a=this;if(t==this._res&&t&&this._bonesFlag==o||this.clean()';
+  const js = '(r._ttgMap=' + JSON.stringify(fullMap) + '),r.prototype.loadRes=function(t,i,n){t=r._ttgMap[t]||t;if("ds30101"===t||"ds30201"===t)window.__ttgPlayOriginCutscene&&window.__ttgPlayOriginCutscene(t);var a=this;if(t==this._res&&t&&this._bonesFlag==o||this.clean()';
   let out = d.split(ANCHOR).join(js);
+  if (out.indexOf('o.prototype.playMovie=function(e){') >= 0) {
+    out = out.split('o.prototype.playMovie=function(e){').join('o.prototype.playMovie=function(e){window.__ttgInBattle=!0;');
+  }
+  if (out.indexOf('this.speed<=0||(e*=this.speed,') >= 0) {
+    out = out.split('this.speed<=0||(e*=this.speed,').join('this.speed<=0||(window.__ttgFightSpeed=this.speed,e*=this.speed,');
+  }
+  if (out.indexOf('this._sceneEffect.clean(),this._base.onClean()') >= 0) {
+    out = out.split('this._sceneEffect.clean(),this._base.onClean()').join('this._sceneEffect.clean(),this._base.onClean(),window.__ttgInBattle=!1,window.__ttgStopOriginCutscene&&window.__ttgStopOriginCutscene()');
+  }
   if (out.indexOf(ANCHOR_CREATE) >= 0) {
     out = out.split(ANCHOR_CREATE).join('r.CreateBones=function(t,o){t=(r._ttgMap&&r._ttgMap[t])||t;if(!t)return e.Logger.error("不能创建空的龙骨");');
   }

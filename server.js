@@ -1,6 +1,6 @@
 // Thần Thú GO – server offline (không cần cài thêm gói nào). Chạy: node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch');
+const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene');
 const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unhandled.log');
 const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
 const WEB=path.join(__dirname,'web'),STUDIO=path.join(__dirname,'studio_assets','resource','assets'),PORT=+process.env.PORT||30001,HOST=process.env.HOST||'0.0.0.0';
@@ -80,15 +80,20 @@ const srv=http.createServer((q,r)=>{
     return r.end(JSON.stringify({ok:true,status:'alive',uptime:Math.floor(process.uptime()),clients:CLIENTS.size,onlinePlayers:SESS.hub.onlineCount(),registeredUsers:AUTH.listUsers().length,memMB:Math.round(process.memoryUsage().rss/1048576),cloudSave:STORE.isGistEnabled()?'gist':SAVE.isCloudEnabled()}));
   }
   if(f==='/log'){r.writeHead(204);return r.end();}
+  // Phục vụ ảnh nền hoạt ảnh Tuyệt Kỹ Origin (301/302)
+  if(/^\/custom_assets\/cutscene\/[a-z0-9_.-]+\.(jpg|png|webp)$/i.test(f)){
+    const cf=path.join(__dirname,path.normalize(f));
+    if(fs.existsSync(cf))return fs.readFile(cf,(e2,d2)=>{r.writeHead(200,{'content-type':MIME[path.extname(cf)]||'image/jpeg','cache-control':'public, max-age=86400'});r.end(d2||'');});
+  }
   // Ảnh banner Gacha Thường (Pichu theo yêu cầu) & Gacha VIP (không sửa file gốc trong web/)
   if(/bg_word_chest_0018/.test(f)){const cf=path.join(__dirname,'custom_assets','gacha_thuong.png');if(fs.existsSync(cf))return fs.readFile(cf,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});}
   if(/bg_word_chest_0022/.test(f)){const cf=path.join(__dirname,'custom_assets','gacha_vip.png');if(fs.existsSync(cf))return fs.readFile(cf,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});}
   // Phục vụ mặt nạ thẻ Pet Origin (bg_hero_origin_014/015/021) chưa có trong APK/studio_assets
   const cui=IF.resolveCustomUi(f);
   if(cui&&cui.file)return fs.readFile(cui.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});
-  // Đồng bộ ảnh đại diện cho 4 pet Origin (303-306) & 12 Flash chưa có trên CDN gốc 2022-01 (tuyệt đối giữ nguyên 100% ảnh gốc có sẵn trong APK & studio_assets)
+  // Đồng bộ ảnh đại diện cho 6 pet Origin (301-306) & 12 Flash chưa có trên CDN gốc 2022-01 (tuyệt đối giữ nguyên 100% ảnh gốc có sẵn trong APK & studio_assets)
   const syncedHead=IF.resolveSyncedHead(f,WEB,BF.getMap(WEB));
-  if(syncedHead&&syncedHead.file)return fs.readFile(syncedHead.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});
+  if(syncedHead&&syncedHead.file)return fs.readFile(syncedHead.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png','cache-control':'no-store'});r.end(d2||'');});
   let full=path.join(WEB,path.normalize(f));
   if(!fs.existsSync(full)&&f.startsWith('/resource/'))full=find(f)||full;
   fs.readFile(full,(e,d)=>{
@@ -111,6 +116,7 @@ const srv=http.createServer((q,r)=>{
         .replace('window.isTest = true','window.isTest = false')
         .replace(/window\.(logURL|errorURL) = '[^']*'/g,"window.$1 = '/log'");
       d=VI.patchIndexText(d);
+      d=ORIGIN_CUT.injectIntoIndexHtml(d);
       if(process.env.TTG_NOAUTH!=='1')d=AUTH_UI.injectIntoIndexHtml(d);
     }
     const isStaticAsset=/^\/resource\//.test(f)&&!/\/i18n\/language_vi_/i.test(f)&&/\.(png|jpg|jpeg|mp3|fnt|json|webp)$/i.test(f);

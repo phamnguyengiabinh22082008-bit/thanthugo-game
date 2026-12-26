@@ -251,9 +251,19 @@ async function run() {
     const thmJs = (await reqHttp('/js/default.thm_196f630a.js')).body;
     t('Việt hóa nút giao diện (Thu gọn / Mở rộng)', thmJs.includes('"Thu gọn"') && thmJs.includes('"Mở rộng"'));
     const o301 = await reqHttp('/resource/assets/icon/head/pet/30101.png');
+    const o302 = await reqHttp('/resource/assets/icon/head/pet/30201.png');
     const o303 = await reqHttp('/resource/assets/icon/head/pet/30301.png');
     const blkRef = fs.readFileSync(path.join(D, 'custom_assets/icon/head/pet/origin_black.png')).toString('utf8');
-    t('6 Origin: 301/302 dùng ảnh Origin thật, 303-306 dùng ảnh đen sạch (không mượn pkm khác)', o301.status === 200 && o303.status === 200 && o303.body === blkRef && o301.body !== blkRef);
+    t('6 Origin: 301/302 dùng ảnh Origin thật, 303-306 dùng ảnh đen sạch (không mượn pkm khác)', o301.status === 200 && o302.status === 200 && o303.status === 200 && o303.body === blkRef && o301.body !== blkRef && o302.body !== blkRef);
+    // Kiểm tra hiệu ứng đánh thường & video tuyệt kỹ của Origin 301 & 302
+    const e301 = await reqHttp('/resource/assets/bones/effect/e30101_ske_deadbeef.dbbin');
+    const a302 = await reqHttp('/resource/assets/bones/effect/a30201_ske_deadbeef.dbbin');
+    const cut301 = await reqHttp('/custom_assets/cutscene/ulti_301_eyes.jpg');
+    const cut302 = await reqHttp('/custom_assets/cutscene/ulti_302_eyes.jpg');
+    const idxHtml2 = (await reqHttp('/')).body;
+    t('Origin 301 & 302 có đủ hiệu ứng đánh thường (e30101/a30201) + video tuyệt kỹ toàn màn hình',
+      e301.status === 200 && e301.body.startsWith('{') && a302.status === 200 && a302.body.startsWith('{') &&
+      cut301.status === 200 && cut302.status === 200 && idxHtml2.includes('__ttgPlayOriginCutscene'));
 
     const health = JSON.parse((await reqHttp('/health')).body);
     t('/health báo đúng 2 người chơi online & 3 tài khoản (gồm Admin)', health.onlinePlayers === 2 && health.registeredUsers === 3);
