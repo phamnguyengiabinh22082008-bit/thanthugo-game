@@ -17,8 +17,9 @@ const ORIGIN_CUTSCENE_SNIPPET = `
     '301': '/custom_assets/cutscene/ulti_301.mp4',
     '302': '/custom_assets/cutscene/ulti_302.mp4'
   };
-  // Tốc độ gốc khi quay clip ở x3 (ray_v2 2.43s, lugia_v4 3.44s) -> quy đổi mượt theo tốc độ hiện tại (x1/x2/x3)
-  var BASE_RATE = { '301': 0.56, '302': 0.68 };
+  // Đồng bộ chính xác 100% thời lượng video gốc (ulti_301: 4.13s vs FE[1100] 5.1s/S; ulti_302: 4.04s vs FE[1101] 5.3s/S)
+  // theo bảng tốc độ trận thật của game (x1=1.2, x2=1.6, x3=2.1) -> kết thúc khớp đúng 0.01s lúc dhh30101/dhh30201 nổ dame!
+  var BASE_RATE = { '301': 0.81, '302': 0.76 };
   var blobUrls = {};
   ['301', '302'].forEach(function(id){
     fetch(SRC[id]).then(function(r){ return r.ok ? r.blob() : null; }).then(function(b){
