@@ -37,33 +37,19 @@ const ITEM_FALLBACK = {
   '10188': '41003', '10189': '41003', // rương tự chọn thần thú
   '87': '51', // tinh hoa ngọc
 };
-// Bảng ánh xạ cho pet chưa có file xương/chân dung trên bản APK 1.06 + CDN gốc 2022-01 (tuyệt đối KHÔNG dùng model tự dựng/AI; chỉ dùng 100% file gốc studio!):
-// - Wobbuffet (186), Mimikyu (187), Psyduck (188), Origin Rayquaza (301), Origin Lugia (302), Flash Charizard (176): ĐÃ CÓ ĐỦ 100% FILE XƯƠNG GỐC STUDIO trong studio_assets!
+// Tất cả 96 loài PKM (bao gồm đủ 13 Flash 175-185, 189-190 và đủ 6 Origin 301-306) ĐÃ CÓ 100% FILE GỐC CHÍNH CHỦ trong studio_assets/!
+// Giữ HERO_ALIAS làm dự phòng an toàn tối hậu nếu một file nào bị xóa nhầm.
 const HERO_ALIAS = {
-  175: { to: 157 },                    // Flash Ash-Pikachu -> Ash-Pikachu (nguyên bản studio)
-  176: { to: 124 },                    // Flash Charizard (đã có xương h501 gốc studio; mượn chân dung Charizard)
-  177: { to: 123 },                    // Flash Pichu/Raichu -> Pichu/Raichu (nguyên bản studio)
-  178: { to: 122 },                    // Flash Gengar -> Gastly/Gengar (nguyên bản studio)
-  179: { to: 125 },                    // Flash Blastoise -> Squirtle/Blastoise (nguyên bản studio)
-  180: { to: 126 },                    // Flash Venusaur -> Bulbasaur/Venusaur (nguyên bản studio)
-  181: { to: 169 },                    // Flash Arceus -> Arceus (nguyên bản studio)
-  182: { to: 151 },                    // Flash Darkrai -> Darkrai (nguyên bản studio)
-  183: { to: 152 },                    // Flash Cresselia -> Cresselia (nguyên bản studio)
-  184: { to: 141 },                    // Flash Mewtwo -> Mewtwo (nguyên bản studio)
-  185: { to: 140 },                    // Flash Mew -> Mew (nguyên bản studio)
-  189: { to: 168 },                    // Flash Hoopa -> Hoopa (nguyên bản studio)
-  190: { to: 148 },                    // Flash Kyogre -> Kyogre (nguyên bản studio)
-  // 6 Pet Origin (301-306): tôn trọng bản gốc tuyệt đối!
-  // - 301 Origin Rayquaza & 302 Origin Lugia: dùng ĐÚNG avatar + xương gốc Origin (custom_assets/icon/head/pet/30101.png, 30201.png + studio h30101, h30201)
-  // - 303-306 (Dark Mewtwo, Necrozma, Zacian, Calyrex): chưa có file gốc -> để ô đen (origin_black.png), TUYỆT ĐỐI không thay bằng Pokémon khác!
+  175: { to: 157 }, 176: { to: 124 }, 177: { to: 123 }, 178: { to: 122 }, 179: { to: 125 }, 180: { to: 126 },
+  181: { to: 169 }, 182: { to: 151 }, 183: { to: 152 }, 184: { to: 141 }, 185: { to: 140 }, 189: { to: 168 }, 190: { to: 148 },
 };
 const ORIGIN_HEADS = {
-  '30101': path.join(CUSTOM_DIR, 'icon', 'head', 'pet', '30101.png'),
-  '30201': path.join(CUSTOM_DIR, 'icon', 'head', 'pet', '30201.png'),
-  '30301': path.join(CUSTOM_DIR, 'icon', 'head', 'pet', 'origin_black.png'),
-  '30401': path.join(CUSTOM_DIR, 'icon', 'head', 'pet', 'origin_black.png'),
-  '30501': path.join(CUSTOM_DIR, 'icon', 'head', 'pet', 'origin_black.png'),
-  '30601': path.join(CUSTOM_DIR, 'icon', 'head', 'pet', 'origin_black.png'),
+  '30101': path.join(STUDIO_ASSETS, 'icon', 'head', 'pet', '30101.png'),
+  '30201': path.join(STUDIO_ASSETS, 'icon', 'head', 'pet', '30201.png'),
+  '30301': path.join(STUDIO_ASSETS, 'icon', 'head', 'pet', '30301.png'),
+  '30401': path.join(STUDIO_ASSETS, 'icon', 'head', 'pet', '30401.png'),
+  '30501': path.join(STUDIO_ASSETS, 'icon', 'head', 'pet', '30501.png'),
+  '30601': path.join(STUDIO_ASSETS, 'icon', 'head', 'pet', '30601.png'),
 };
 let cache = null, itemCache = null, skillCache = null;
 function load(WEB) {
@@ -154,6 +140,8 @@ function pickItem(k, im) {
 function resolveCustomUi(f) {
   const m = f.match(/\/gameui\/(9_hero\/hero_origin\/bg_hero_origin_0(?:14|15|21))(?:_[0-9a-f]+)?\.png$/);
   if (!m) return null;
+  const sp = path.join(STUDIO_ASSETS, 'gameui', m[1] + '.png');
+  if (fs.existsSync(sp)) return { file: sp };
   const p = path.join(CUSTOM_DIR, 'gameui', m[1] + '.png');
   return fs.existsSync(p) ? { file: p } : null;
 }

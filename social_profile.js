@@ -10,12 +10,14 @@ const now = () => Math.floor(Date.now() / 1000);
 function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PVP, TK, getCurDun, getStage, hub }
   const { role, BAG, G, B, PVP, TK, hub } = ctx;
 
-  // Mở sẵn Thẻ Tuần (23), Thẻ Tháng (24), Thẻ Nửa Năm (25) để mở khóa Bỏ qua trận & Tăng tốc x2/x3
-  [23, 24, 25].forEach(k => {
-    let a = role.attr_list.find(x => x.key === k);
-    if (!a) { a = { key: k, value: 1 }; role.attr_list.push(a); }
-    else if (!a.value) a.value = 1;
-  });
+  // Chỉ mở sẵn Thẻ Tuần/Tháng/Nửa năm cho bản Offline/Admin; tài khoản mới Lv.1 VIP 0 chơi từ đầu như bản gốc!
+  if (!ctx.isFreshMP) {
+    [23, 24, 25].forEach(k => {
+      let a = role.attr_list.find(x => x.key === k);
+      if (!a) { a = { key: k, value: 1 }; role.attr_list.push(a); }
+      else if (!a.value) a.value = 1;
+    });
+  }
 
   const st = {
     name: role.name || 'Binh',
@@ -32,8 +34,15 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     },
     medalId: 101,
     medals: [{ id: 101, lev: 3, value: 500, is_new: 0 }],
-    // Hòm thư khởi đầu
-    mails: [
+    // Hòm thư khởi đầu (tài khoản mới Lv.1 VIP 0 chỉ nhận 1 thư chào mừng tân thủ gọn gàng)
+    mails: ctx.isFreshMP ? [
+      {
+        mail_id: 1001, title: 'Chào mừng Huấn Luyện Viên mới!',
+        content: 'Chào mừng bạn đến với Thần Thú GO! Hãy bắt đầu hành trình từ Lv.1 cùng Pichu. Bạn có thể bấm "Bỏ qua hướng dẫn" ở góc trên bên phải nếu đã quen cách chơi, và nhập Giftcode trong Cài đặt -> Mã đổi khi Admin phát mã quà nhé!',
+        time: now() - 60, has_read: 0, has_get: 0,
+        item_list: [{ id: 1, num: 10000 }, { id: 27, num: 2000 }],
+      },
+    ] : [
       {
         mail_id: 1001, title: 'Chào mừng đến Thần Thú GO Offline!',
         content: 'Cảm ơn bạn đã trải nghiệm bản Offline đầy đủ! Tặng bạn quà khởi đầu gồm Vé Gacha Cao Cấp, Kim Cương và Đá Đột Phá. Đã mở sẵn Thẻ Tháng (Bỏ qua trận & x3 tốc độ), Hồi sinh tướng, Boss Thế Giới, Điện Tinh Linh, Đập Trứng và Nhà Pet!',

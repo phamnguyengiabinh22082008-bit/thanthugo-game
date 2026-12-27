@@ -200,7 +200,7 @@ function build(have) {
     if (!ok.length) report.khongCoHinh.push(+h); else if (ok.length < l.length) report.petMuonHinh.push(+h);
   });
   Object.assign(map, CFG.manual || {});
-  // 4 Pet Origin chưa có file gốc (303-306): dùng bóng đen sạch h30000, TUYỆT ĐỐI không thay bằng model Pokémon khác!
+  // 303-306 chưa có file gốc: dùng ảnh tạm h30x01 trong custom_assets (chỉ phóng to); thiếu cả ảnh tạm thì dùng bóng đen h30000, KHÔNG thay bằng model Pokémon khác!
   if (have.has('h30000')) {
     ['h30301', 'h30401', 'h30501', 'h30601'].forEach(code => { if (!have.has(code)) map[code] = 'h30000'; });
   }
@@ -217,7 +217,7 @@ function patch(d, WEB) {
   const effMap = buildEffectMap(WEB);
   const fullMap = Object.assign({}, effMap, map);
   if (d.indexOf(ANCHOR) < 0) return { d, n: 0, info: 'không tìm thấy hàm loadRes trong main.min.js' };
-  const js = '(r._ttgMap=' + JSON.stringify(fullMap) + '),r.prototype.loadRes=function(t,i,n){t=r._ttgMap[t]||t;if("ds30101"===t||"ds30201"===t)window.__ttgPlayOriginCutscene&&window.__ttgPlayOriginCutscene(t);var a=this;if(t==this._res&&t&&this._bonesFlag==o||this.clean()';
+  const js = '(r._ttgMap=' + JSON.stringify(fullMap) + '),r.prototype.loadRes=function(t,i,n){t=r._ttgMap[t]||t;if("ds30501"===t||"de30501"===t||"bg016"===t||"dhh30501"===t||"dhh30101"===t||"dhh30201"===t)window.__ttgTriggerFxShake&&window.__ttgTriggerFxShake(t);var a=this;if(t==this._res&&t&&this._bonesFlag==o||this.clean()';
   let out = d.split(ANCHOR).join(js);
   if (out.indexOf('o.prototype.playMovie=function(e){') >= 0) {
     out = out.split('o.prototype.playMovie=function(e){').join('o.prototype.playMovie=function(e){window.__ttgInBattle=!0;');

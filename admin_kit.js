@@ -1,11 +1,14 @@
 // Thần Thú GO – Bộ Full Max Kit cho tài khoản Admin (admin_Binh22082008.):
-// Tự động nâng FULL 96 Pokémon lên cấp tối đa (Lv.500 cho 15★ / trần cao nhất của từng thẻ), thẻ tiến hóa max,
-// đeo FULL 4 Trang Bị Thần Đỏ, Vũ Khí Riêng Lv.40, 4 Ngọc Đỏ Lv.10, Trái Cây Bậc 4 Sao 5, 6 Hồn Tâm Đỏ 5★,
-// 4 Thần Khí Cổ Lv.20, Đá Tiến Hóa Stage 18, Tiềm Lực Lv.6, Origin Lv.200/30, Vòng Tay/Thời Trang/Châu Báu Trainer MAX!
+// Tự động cung cấp FULL toàn bộ 96 loài Pokémon (gồm 13 Flash chuẩn màu + 6 Origin chuẩn bản gốc)
+// với ĐẦY ĐỦ 3 HÌNH DẠNG TIẾN HÓA: 5 sao vàng (★5 Lv.100), 4 sao đỏ (9★ Lv.260), và E3 (15★ Lv.500 / max),
+// đeo FULL 4 Trang Bị Thần Đỏ, Vũ Khí Riêng Lv.40, Ngọc Đỏ Lv.10, Trái Cây Bậc 4 Sao 5, 6 Hồn Tâm Đỏ 5★,
+// 4 Thần Khí Cổ Lv.20, Đá Tiến Hóa Stage 18, Tiềm Lực MAX, Origin Lv.200/30 đủ 4 chiêu Lv.3, Vòng Tay/Thời Trang/Châu Báu Trainer MAX!
 const fs = require('fs');
 const path = require('path');
+const C = require('./cfg');
+const ST = require('./star_tables.json');
 
-const ADMIN_KIT_VERSION = 3;
+const ADMIN_KIT_VERSION = 4;
 
 let _tplSave = null;
 function loadTemplateSave() {
@@ -21,46 +24,94 @@ function clone(o) {
   return o ? JSON.parse(JSON.stringify(o)) : null;
 }
 
-// Tạo dữ liệu save mẫu FULL MAX cho toàn bộ 96 pet (uid 1..baseN)
+const starOfCard = c => (ST.cards[c] && ST.cards[c][0]) || (c % 100);
+
+// Tạo dữ liệu save mẫu FULL MAX cho toàn bộ 96 loài (đủ 3 dạng: E3/Max + 4★ Đỏ + 5★ Vàng)
 function buildAdminFullSave(heroes, G) {
   const tpl = loadTemplateSave();
   const baseN = heroes.length;
-  const maxHeroes = heroes.map(h => {
+  const heroTuples = [];
+  const extraIds = [];
+
+  // 1. Base 96 (uid 1..96): dạng cao nhất (E3 15★ Lv.500 / Origin Lv.500 / bậc max của loài)
+  heroes.forEach(h => {
     const ch = G.chainOf(h);
     const maxCard = ch.length ? ch[ch.length - 1] : h.card_id;
     const tmp = Object.assign({}, h, { card_id: maxCard });
     const cap = Math.max(100, G.capOf(tmp) || 500);
-    return [cap, maxCard, 0];
+    heroTuples.push([cap, maxCard, 0]);
   });
 
-  // 1. Trang bị Thần Đỏ 5★ (4 ô) cho toàn bộ 96 pet
+  // 2. Extra forms cho toàn bộ 90 loài thường/Chí Tôn/Thần Thoại/Flash (101..190): thêm đủ bản 5★ Vàng & bản 4★ Đỏ (9★)!
+  heroes.forEach(h => {
+    if (h.hero_id >= 301 && h.hero_id <= 306) return; // 6 Origin chỉ có 1 hình dạng gốc
+    const ch = G.chainOf(h);
+    if (ch.length < 2) return;
+    const maxCard = ch[ch.length - 1];
+    const picked = new Set([maxCard]);
+
+    // Bản 5 sao vàng (star === 5; nếu loài thấp không có 5★ thì lấy bậc đầu thấp nhất khác max)
+    const c5 = ch.find(c => starOfCard(c) === 5) || ch[0];
+    if (c5 && !picked.has(c5)) {
+      picked.add(c5);
+      const tmp5 = Object.assign({}, h, { card_id: c5 });
+      const cap5 = Math.max(40, G.capOf(tmp5) || 100);
+      extraIds.push(h.hero_id);
+      heroTuples.push([cap5, c5, 0]);
+    }
+
+    // Bản 4 sao đỏ (star === 9)
+    const c9 = ch.find(c => starOfCard(c) === 9);
+    if (c9 && !picked.has(c9)) {
+      picked.add(c9);
+      const tmp9 = Object.assign({}, h, { card_id: c9 });
+      const cap9 = Math.max(100, G.capOf(tmp9) || 260);
+      extraIds.push(h.hero_id);
+      heroTuples.push([cap9, c9, 0]);
+    }
+  });
+
+  const totalN = heroTuples.length;
+
+  // Đội hình mặc định Admin: cả 6 Origin chuẩn bản gốc (306 Calyrex, 305 Zacian, 302 Lugia hàng trước; 301 Rayquaza, 303 Dark Mewtwo, 304 Necrozma hàng sau)
+  const originOrder = [301, 303, 304, 306, 305, 302];
+  const lineup = [];
+  originOrder.forEach((hid, idx) => {
+    const h = heroes.find(x => x.hero_id === hid);
+    if (h) lineup.push({ uid: h.uid, pos: idx + 1 });
+  });
+
+  // 1. Trang bị Thần Đỏ 5★ (4 ô) cho TOÀN BỘ Pokémon Admin
   const godWorn = {};
-  for (let u = 1; u <= baseN; u++) godWorn[u] = [71161, 71162, 71163, 71164];
+  for (let u = 1; u <= totalN; u++) godWorn[u] = [71161, 71162, 71163, 71164];
   const godEqm = { v: 1, gift: 1, worn: godWorn };
 
-  // 2. Trang Bị Riêng / Vũ Khí Lv.40 MAX cho toàn bộ 96 pet
-  const weapon = { v: 1, gift: 1, list: Array.from({ length: baseN }, (_, i) => [i + 1, 40]) };
+  // 2. Trang Bị Riêng / Vũ Khí Lv.40 MAX cho TOÀN BỘ Pokémon Admin
+  const weapon = { v: 1, gift: 1, list: Array.from({ length: totalN }, (_, i) => [i + 1, 40]) };
 
-  // 3. Ngọc Đỏ Lv.10 MAX (FULL 8 ô: Trang 1 + Trang 2 khớp 100% loại ô của orb_tables.json) cho toàn bộ 96 pet
-  const orbPage1 = [75015, 75025, 75075, 75035]; // type: [1, 1, 2, 1] -> khớp pos 1 {[1,2],[1],[2],[1,2]}
-  const orbPage2 = [75045, 75085, 75055, 75105]; // type: [1, 2, 1, 2] -> khớp pos 2 {[1],[2],[1],[2]}
+  // 3. Ngọc Đỏ Lv.10 MAX (8 ô cho 9★+/E3/Origin, 4 ô cho 5★)
+  const orbPage1 = [75015, 75025, 75075, 75035];
+  const orbPage2 = [75045, 75085, 75055, 75105];
   const orbList = [];
   let orbUid = 2000001;
-  for (let u = 1; u <= baseN; u++) {
+  for (let u = 1; u <= totalN; u++) {
+    const st = starOfCard(heroTuples[u - 1][1]);
     orbPage1.forEach((id, idx) => {
       orbList.push({ uid: orbUid++, id, lev: 10, hero_uid: u, pos: 1, eqm: idx + 1, rnd: [[111, 300], [117, 300]] });
     });
-    orbPage2.forEach((id, idx) => {
-      orbList.push({ uid: orbUid++, id, lev: 10, hero_uid: u, pos: 2, eqm: idx + 1, rnd: [[112, 300], [121, 300]] });
-    });
+    if (st >= 9 || u <= baseN) {
+      orbPage2.forEach((id, idx) => {
+        orbList.push({ uid: orbUid++, id, lev: 10, hero_uid: u, pos: 2, eqm: idx + 1, rnd: [[112, 300], [121, 300]] });
+      });
+    }
   }
   const orb = { list: orbList, next: orbUid, prefer: [], boxGift: 1 };
 
-  // 4. Trái Cây Bậc 4 Sao 5 MAX cho toàn bộ 96 pet
+  // 4. Trái Cây Bậc 4 Sao 5 MAX cho TOÀN BỘ Pokémon Admin
   const berryIds = [70004, 70001, 70002, 70003, 70005, 70006];
   const berryList = [];
   let berryUid = 1000001;
-  for (let u = 1; u <= baseN; u++) {
+  for (let u = 1; u <= totalN; u++) {
     berryList.push({
       uid: berryUid++, id: berryIds[(u - 1) % berryIds.length],
       stage: 4, star: 5, raise: 1, raiseN: 40, hero_uid: u,
@@ -76,49 +127,57 @@ function buildAdminFullSave(heroes, G) {
   }
   const berry = { list: berryList, next: berryUid, gift: 1 };
 
-  // 5. Hồn Tâm / Soul Heart Đỏ 5★ MAX (6 ô mỗi pet) cho toàn bộ 96 pet
+  // 5. Hồn Tâm / Soul Heart Đỏ 5★ MAX (6 ô mỗi pet) cho TOÀN BỘ Pokémon Admin
   const soulIds = [96051, 96052, 96053, 96054, 96055, 96056];
   const soulList = [];
   let soulUid = 3000001;
-  for (let u = 1; u <= baseN; u++) {
+  for (let u = 1; u <= totalN; u++) {
     soulIds.forEach(id => {
       soulList.push({ uid: soulUid++, id, star: 5, exp: 0, hero_uid: u });
     });
   }
   const soulHeart = { v: 1, next: soulUid, gift: 1, list: soulList };
 
-  // 6. Thần Khí Cổ Lv.20 MAX (4 ô mỗi pet) cho toàn bộ 96 pet
+  // 6. Thần Khí Cổ Lv.20 MAX (4 ô mỗi pet) cho TOÀN BỘ Pokémon Admin
   const advIds = [72211, 72221, 72231, 72241];
   const advList = [];
   let advUid = 4000001;
-  for (let u = 1; u <= baseN; u++) {
+  for (let u = 1; u <= totalN; u++) {
     advIds.forEach(id => {
       advList.push({ uid: advUid++, id, lev: 20, exp: 0, hero_uid: u });
     });
   }
   const advGod = { v: 1, next: advUid, gift: 1, list: advList };
 
-  // 7. Đá Tiến Hóa Stage 18 MAX cho toàn bộ 96 pet
+  // 7. Đá Tiến Hóa Stage 18 MAX cho TOÀN BỘ Pokémon Admin
   const stones = {};
-  for (let u = 1; u <= baseN; u++) stones[u] = { is_active: 1, stone_stage: 18 };
+  for (let u = 1; u <= totalN; u++) stones[u] = { is_active: 1, stone_stage: 18 };
   const stone = { v: 1, stones };
 
-  // 8. Tiềm Lực, Origin, Vòng Tay, Thời Trang, Châu Báu Trainer lấy từ mẫu MAX đã kiểm chứng trong save.json
+  // 8. Tiềm Lực, Origin (đủ 4 chiêu type 1/2/3/7 Lv.3 chuẩn hero_origin_skill_up_json!), Vòng Tay, Thời Trang, Châu Báu Trainer MAX
   const potential = clone(tpl.potential) || { v: 1, gift: true, list: [] };
+  let skillUpTbl = {};
+  try { skillUpTbl = C.get('hero_origin_skill_up_json') || {}; } catch {}
   const originMap = {};
   heroes.forEach(h => {
     if (h.hero_id >= 301 && h.hero_id <= 306) {
+      const up = skillUpTbl[h.hero_id] || {};
+      const skill_list = [1, 2, 3, 7].map(type => {
+        const lv3 = (up[type] && (up[type][3] || up[type][2] || up[type][1])) || null;
+        return {
+          type,
+          skill_lev: lv3 ? lv3.skill_lev : 3,
+          skill_id: (lv3 && Array.isArray(lv3.skill_id)) ? lv3.skill_id.slice() : [type * 100000 + 3000 + h.hero_id],
+        };
+      });
       originMap[h.uid] = {
         state: 1, dev_lev: 5, dev_chips: 999, strengthen_lev: 200, break_lev: 30, origin_lev: 5,
-        skill_list: [
-          { type: 1, skill_lev: 3, skill_id: [203000 + h.hero_id] },
-          { type: 2, skill_lev: 3, skill_id: [303000 + h.hero_id] },
-          { type: 3, skill_lev: 3, skill_id: [403000 + h.hero_id] },
-        ],
+        skill_list,
+        talent_list: [], origin_item_info: [], coop_herouid_list: [],
       };
     }
   });
-  const origin = { v: 1, origin: Object.assign({}, (tpl.origin && tpl.origin.origin) || {}, originMap), share: [] };
+  const origin = { v: 1, origin: originMap, share: [] };
   const bracelet = clone(tpl.bracelet) || { v: 1, lev: 200, cr: { 1: 40, 2: 40, 3: 40, 4: 40, 5: 40 }, gift: true };
   const fashion = clone(tpl.fashion) || { v: 1, state: {} };
   const trainerTreasure = clone(tpl.trainerTreasure) || {
@@ -130,7 +189,7 @@ function buildAdminFullSave(heroes, G) {
     },
   };
 
-  // 9. Túi đồ Full Max mọi tài nguyên & nguyên liệu
+  // 9. Túi đồ Full Max mọi tài nguyên & nguyên liệu + 200 lần mở rộng túi Pet (không bao giờ đầy ô túi)
   const bag = Object.assign({}, clone(tpl.bag) || {}, {
     27: 999999999, 20601: 9999999, 29: 9999999, 16: 9999999, 19: 9999999, 43: 999999, 51: 9999999,
     90: 9999999, 92: 99999, 93: 999999, 94: 9999999,
@@ -138,6 +197,7 @@ function buildAdminFullSave(heroes, G) {
     10055: 9999, 10056: 9999999, 10057: 9999, 10068: 9999, 10103: 999999,
     10143: 999999, 10144: 999999, 10145: 999999, 10146: 999999, 10147: 999999,
     10153: 9999, 13001: 9999, 13002: 9999,
+    41001: 9999, 41002: 9999, 41003: 9999, 41004: 9999, 41005: 9999, 41006: 9999,
   });
 
   return {
@@ -145,7 +205,10 @@ function buildAdminFullSave(heroes, G) {
     adminKitV: ADMIN_KIT_VERSION,
     roleName: 'Admin Binh',
     role: [[1, 9999999999], [2, 9999999999], [4, 200], [5, 0], [6, 9999999]],
-    heroes: maxHeroes,
+    heroes: heroTuples,
+    extra: extraIds,
+    del: [],
+    lineup,
     bag,
     godEqm,
     weapon,
@@ -159,10 +222,11 @@ function buildAdminFullSave(heroes, G) {
     bracelet,
     fashion,
     trainerTreasure,
+    socialUtil: { v: 1, st: { heroBagBuy: 200, guideStep: 9999, guideGroups: Array.from({ length: 22 }, (_, i) => i + 1) } },
   };
 }
 
-// Tạo đội 6 bot ải mạnh ngang đội hình Admin (HP x2.8, Công/Thủ/Tốc/Chỉ số phụ ngang tầm) để test chiêu & Nộ nhiều hiệp
+// Tạo đội 6 bot ải mạnh ngang đội hình Admin (HP x2.6, Công/Thủ/Tốc/Chỉ số phụ ngang tầm) để test chiêu & Nộ nhiều hiệp
 function buildAdminCampaignTeam(playerHeroes, stage, B) {
   const list = (playerHeroes || []).filter(h => h && h.attr && h.attr.length);
   const attrOf = (h, k) => (h.attr.find ? (h.attr.find(a => a.key === k) || {}).value : h.attr[k]) || 0;

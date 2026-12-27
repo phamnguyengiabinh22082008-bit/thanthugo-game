@@ -50,12 +50,12 @@ const firstDun = LIST[0];
 const nextOf = {};
 LIST.forEach((d, i) => { nextOf[d] = LIST[i + 1] || null; });
 const okHero = new Set(B.TB.okcards.map(c => B.TB.cards[c][0]));
-const STARTER_IDS = [124, 125, 126, 137, 132, 133]; // 6 pet mặc định đầu trận cho tài khoản mới (tất cả đều Lv.1, 5★)
+const STARTER_IDS = [123]; // Tài khoản mới Lv.1 VIP 0 bắt đầu từ đầu như bản gốc với Pichu (123) Lv.1
 
 function createSession(opts = {}) {
   const isMP = !!opts.isMultiplayer;
   const isAdmin = !!opts.isAdmin;
-  const isFreshMP = isMP && !isAdmin; // Tài khoản người chơi thường: Lv.1, 96 pet Lv.1 bậc gốc, ải 1-1; riêng Admin full tài nguyên như bản test!
+  const isFreshMP = isMP && !isAdmin; // Tài khoản người chơi thường: Lv.1, VIP 0, bắt đầu từ đầu như bản gốc với Pichu + hướng dẫn tân thủ; riêng Admin full max!
   const SAVE = opts.saveAdapter || SAVE_DEF;
   const hub = opts.hub || null;
   const G = isMP ? GM.createInstance() : GM;
@@ -67,15 +67,15 @@ function createSession(opts = {}) {
     role_icon: { face_id: 1, frame_id: 0 },
     name: opts.username || ('HLV_' + (opts.roleId || 10001)),
     srv_id: 1,
-    power: 300000,
-    vip_lev: 6,
+    power: 0,
+    vip_lev: 0,
     lev: 1,
     attr_list: [
-      { key: 1, value: 500000 },   // Xu khởi đầu
-      { key: 2, value: 20000 },    // Kim cương khởi đầu
-      { key: 4, value: 1 },        // Cấp Trainer Lv.1 (lên tự nhiên khi vượt ải/nhận EXP)
-      { key: 5, value: 0 },        // EXP Trainer
-      { key: 6, value: 12000 },    // Điểm VIP
+      { key: 1, value: 20000 },   // Xu khởi đầu tân thủ
+      { key: 2, value: 200 },     // Kim cương khởi đầu tân thủ
+      { key: 4, value: 1 },       // Cấp Trainer Lv.1
+      { key: 5, value: 0 },       // EXP Trainer
+      { key: 6, value: 0 },       // Điểm VIP = 0 (VIP 0 chuẩn bản gốc!)
     ],
     token_list: [],
   } : {
@@ -127,16 +127,8 @@ function createSession(opts = {}) {
 
   let lineup;
   if (isFreshMP) {
-    const picked = [];
-    STARTER_IDS.forEach(hid => {
-      const hit = heroes.find(h => h.hero_id === hid && h.attr.length);
-      if (hit && !picked.includes(hit)) picked.push(hit);
-    });
-    for (const h of heroes) {
-      if (picked.length >= 6) break;
-      if (h.attr.length && !picked.includes(h)) picked.push(h);
-    }
-    lineup = picked.slice(0, 6).map((h, i) => ({ uid: h.uid, pos: i + 1 }));
+    // Khởi đầu trống để hướng dẫn tân thủ Group 2 hướng dẫn bấm Lên Trận Nhanh (Pichu 123); nếu bỏ qua hướng dẫn hoặc vào trận sẽ tự điền Pichu!
+    lineup = [];
   } else {
     lineup = heroes.filter(h => h.attr.length).slice(0, 6).map((h, i) => ({ uid: h.uid, pos: i + 1 }));
   }
@@ -151,14 +143,21 @@ function createSession(opts = {}) {
   const live = () => heroes.filter(h => !del.has(h.uid));
   const heroOf = u => { const h = heroes[u - 1]; return h && !del.has(h.uid) ? h : null; };
 
+  function ensureLineup() {
+    if (lineup.length) return;
+    const owned = live().filter(h => h.attr && h.attr.length);
+    if (owned.length) lineup = owned.slice(0, 6).map((h, i) => ({ uid: h.uid, pos: i + 1 }));
+  }
+
   function myTeam() {
+    ensureLineup();
     return lineup.map(l => {
       const h = heroOf(l.uid);
       if (!h) return null;
       const a = {};
       h.attr.forEach(x => { a[x.key] = x.value; });
       if (!a[1]) { a[1] = 30000; a[2] = 4000; a[3] = 1500; a[35] = 4000; a[36] = 1500; }
-      return { card: h.card_id, pos: l.pos, attr: a };
+      return { card: h.card_id, pos: l.pos, attr: a, ol: OR.skillLevels(h) };   // ol: cấp chiêu Origin
     }).filter(Boolean);
   }
   const afkInfo = () => ({ g_dun_id: curDun, afk_type_list: [1, 2, 3].map(t => ({ dun_type: t, remain_sweep_num: 0, cur_dun_id: t === 1 ? curDun : B.TB.first[t], can_draw_dun_chest_list: [], next_chest_dun_id: 0 })) });
@@ -263,13 +262,20 @@ function createSession(opts = {}) {
       10153: 999, 13001: 999, 13002: 999,
     });
   } else if (isFreshMP) {
-    // Quà tân thủ vừa đủ để tự nâng pet, gacha kiếm phôi, vượt ải từ 1-1
-    bag[27] = 200000;    // Kẹo EXP Pet
-    bag[20601] = 2000;   // Đá Đột Phá
-    bag[10006] = 30;     // Vé Gacha Cao Cấp
-    bag[10007] = 50;     // Vé Gacha Thường
-    bag[10055] = 10;     // Vé Đập Trứng
-    bag[29] = 1000;      // Điểm phiêu lưu
+    // Tài khoản mới Lv.1 VIP 0 bắt đầu từ đầu như bản gốc: chỉ sở hữu 1 Pichu (123, 4★ Lv.1); 95 loài còn lại cất trong del làm khuôn Gacha/Mảnh
+    const starterPichu = heroes.find(h => h.hero_id === 123);
+    if (starterPichu) {
+      starterPichu.card_id = 1230104;
+      starterPichu.lev = starterPichu.real_lev = 1;
+      G.recalc(starterPichu);
+      heroes.forEach(h => { if (h.uid !== starterPichu.uid) del.add(h.uid); });
+    }
+    // Tài nguyên tân thủ vừa đủ theo đúng tiến trình hướng dẫn (nâng cấp Pichu, mặc trang bị trắng 1★, thử Gacha)
+    bag[27] = 5000;      // Kẹo EXP Pet
+    bag[20601] = 100;    // Đá Đột Phá
+    bag[10007] = 5;      // Vé Gacha Thường
+    bag[10006] = 2;      // Vé Gacha Cao Cấp
+    bag[71011] = 1;      // 1 Trang bị khởi đầu 1★ để hoàn thành bước Mặc nhanh trang bị
   }
 
   if (!(sv && sv.v === 1 && sv.orb)) { if (!isFreshMP) OB.start(); }
@@ -331,7 +337,7 @@ function createSession(opts = {}) {
   const BX = BXM.make({ BAG, role });
   if (sv && sv.vip) BX.load(sv.vip); else if (!isFreshMP) BX.start();
   const GCX = GCM.make({ BAG, role, heroes, POOL, okHero, G, chestScore, chestReward, chestWish, CHESTS, gc: GC });
-  const AFK = AFKM.make({ BAG, B, getStage: () => stage, getCurDun: () => curDun, setCurDun: d => { curDun = d; }, getLastBattle: () => lastBattle, getVipLev: () => BX.vipLevNow() });
+  const AFK = AFKM.make({ BAG, B, isFreshMP, getStage: () => stage, getCurDun: () => curDun, setCurDun: d => { curDun = d; }, getLastBattle: () => lastBattle, getVipLev: () => BX.vipLevNow() });
   if (sv && sv.afk) AFK.load(sv.afk);
   const TK = TKM.make({ BAG });
   if (sv && sv.tasks) TK.load(sv.tasks);
@@ -345,11 +351,11 @@ function createSession(opts = {}) {
   if (sv && sv.quick) QK.load(sv.quick);
   PVE = PVEM.make({ role, BAG, B, myTeam, lineup: () => lineup, heroOf, heroes: () => heroes, PVP, getStage: () => stage, getCurDun: () => curDun, getGuildName: () => GLD ? GLD.myGuildName() : '' });
   if (sv && sv.pve) PVE.load(sv.pve);
-  const SP = SPM.make({ role, heroes, live, heroOf, lineup: () => lineup, BAG, G, B, PVP, TK, getCurDun: () => curDun, getStage: () => stage, hub });
+  const SP = SPM.make({ role, heroes, live, heroOf, lineup: () => lineup, BAG, G, B, PVP, TK, isFreshMP, getCurDun: () => curDun, getStage: () => stage, hub });
   if (sv && sv.social) SP.load(sv.social);
   const RB = RBM.make({ role, heroOf, lineup: () => lineup, myTeam, heroes, BASE_N, POOL, BAG, G, LV, B, PVP, getGuildName: () => GLD ? GLD.myGuildName() : '', hub });
   if (sv && sv.rebornModes) RB.load(sv.rebornModes);
-  const SU = SUM.make({ role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PVP, getCurDun: () => curDun, myTeam, lineup: () => lineup, hub, getGuildId: () => GLD ? GLD.myGuildId() : 0 });
+  const SU = SUM.make({ role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PVP, isFreshNewbie: isFreshMP && !sv, getCurDun: () => curDun, myTeam, lineup: () => lineup, hub, getGuildId: () => GLD ? GLD.myGuildId() : 0 });
   if (sv && sv.socialUtil) SU.load(sv.socialUtil);
   const PM = PMM.make({ role, BAG, B, myTeam, lineup: () => lineup, heroOf, PVP });
   if (sv && sv.parkMeet) PM.load(sv.parkMeet);
@@ -370,7 +376,7 @@ function createSession(opts = {}) {
       const a = {};
       (h.attr || []).forEach(x => { a[x.key] = x.value; });
       if (!a[1]) { a[1] = 30000; a[2] = 4000; a[3] = 1500; a[35] = 4000; a[36] = 1500; }
-      return { card: h.card_id, pos, hero_id: h.hero_id, attr: a };
+      return { card: h.card_id, pos, hero_id: h.hero_id, attr: a, ol: OR.skillLevels(h) };
     });
     const heroInfos = teamH.map(({ h }) => ({
       uid: h.uid, hero_id: h.hero_id, lev: h.lev, card_id: h.card_id, exp: 0,
@@ -482,7 +488,7 @@ function createSession(opts = {}) {
         campEnemy = built.units;
         scene = (built.cfg && built.cfg.scene) || 'bg_103';
       } else if (isAdmin) {
-        // Acc Admin: đội 6 bot ải mạnh ngang toàn bộ Pokémon của Admin (HP x2.6, công/thủ/tốc ngang tầm) để test chiêu & Nộ dài hơi!
+        // Acc Admin: đội 6 bot ải mạnh ngang toàn bộ Pokémon của Admin (HP x2.8, công/thủ/tốc ngang tầm) để test chiêu & Nộ dài hơi!
         const myLive = lineup.map(l => heroOf(l.uid)).filter(h => h && h.attr.length);
         campEnemy = ADMIN_KIT.buildAdminCampaignTeam(myLive.length ? myLive : live(), stage, B);
         scene = 'bg_103';
@@ -588,6 +594,18 @@ function createSession(opts = {}) {
     summary: () => ({ roleId: role.role_id, name: role.name, lev: role.lev, power: PVP.teamPower(), stage, curDun, vipLev: BX.vipLevNow(), heroCount: live().length, gold: BAG.count(1), diamond: BAG.count(2), exp: BAG.count(27), breakStone: BAG.count(20601), guild: GLD.myGuildName() || '(Chưa vào)' }),
     giveItems: (l, push) => { const res = BAG.giveItems(l, push); SAVE.touch(state); return res; },
     redeemGiftcode: c => TK.redeemGiftcode(c),
+    skipGuide: push => {
+      SU.skipGuide(push);
+      if (!lineup.length) {
+        ensureLineup();
+        if (push && lineup.length) {
+          for (let t = 1; t <= 12; t++) push(5015, Object.assign(camp(), { lineup_type: t }));
+        }
+      }
+      SAVE.touch(state);
+      if (hub) publishProfile();
+      return { ok: true };
+    },
     quickLevelUp: (uid, push) => {
       const x = heroOf(+uid); if (!x) return { ok: false, code: 3, msg: 'Không tìm thấy pet' };
       const g = LV.quickLevelUp(x, BAG, G);

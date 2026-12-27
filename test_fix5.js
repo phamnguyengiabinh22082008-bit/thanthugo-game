@@ -22,39 +22,32 @@ const postJson = (p, body) => new Promise((res, rej) => {
 
 let ok = true; const t = (n, c, ex) => { console.log((c ? 'ĐẠT ' : 'LỖI ') + n + (ex !== undefined ? ' (' + ex + ')' : '')); if (!c) ok = false; };
 
-// 1) Unit test #1: 3 Chí Tôn (186/187/188) + 2 Origin (301/302) + Flash Charizard (176) dùng 100% xương gốc studio (không AI/tự dựng!), 12 Flash & 4 Origin còn lại đồng bộ chuẩn studio
+// 1) Unit test #1: TOÀN BỘ 96 loài PKM (bao gồm 3 Chí Tôn 186-188, 13 Flash 175-185/189-190, và 6 Origin 301-306) dùng 100% xương & avatar gốc studio (0 model tự dựng, 0 đổi loài!)
 const ST = require('./star_tables.json');
 const headM = IF.load(WEB), haveB = BF.scan(WEB), bf = BF.build(haveB), hm = IF.getHeadMaps();
-const REAL_STUDIO = [176, 186, 187, 188, 301, 302];
-let ownOk = 0;
+const REAL_STUDIO = [175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 301, 302, 303, 304, 305, 306];
+let ownOk = 0, ownHeadsOk = 0;
 REAL_STUDIO.forEach(hid => {
   const cards = Object.entries(TB).filter(([c]) => Math.floor(+c / 10000) === hid);
   const bonesOk = cards.length > 0 && cards.every(([, r]) => haveB.has(r[9]) && !bf.map[r[9]]);
+  const headsOk = cards.length > 0 && cards.every(([, r]) => {
+    const p = IF.pick(String(r[10]), headM);
+    if (!p) return false;
+    const hc = path.basename(p).slice(0, 5);
+    return (hm.headToHero[hc] || +hc.slice(0, 3)) === hid;
+  });
   if (bonesOk) ownOk++;
+  if (headsOk) ownHeadsOk++;
 });
-t('#1a 6/6 Chí Tôn (Wobbuffet/Mimikyu/Psyduck) + Origin Rayquaza/Lugia + Flash Charizard dùng 100% xương gốc studio', ownOk === REAL_STUDIO.length, `${ownOk}/${REAL_STUDIO.length}, totalStudio=${haveB.size}`);
+t('#1a 22/22 Chí Tôn + 13 Flash + 6 Origin dùng 100% xương gốc studio (0 mượn loài)', ownOk === REAL_STUDIO.length && Object.keys(bf.map).length === 0, `${ownOk}/${REAL_STUDIO.length}, remaps=${Object.keys(bf.map).length}, totalStudio=${haveB.size}`);
+t('#1b 22/22 Chí Tôn + 13 Flash + 6 Origin có đủ 100% avatar gốc studio đúng màu Shiny/Origin', ownHeadsOk === REAL_STUDIO.length, `heads=${ownHeadsOk}/${REAL_STUDIO.length}`);
 
-let matchAll = 0, aliasChecked = 0;
-Object.entries(IF.HERO_ALIAS).forEach(([hid, al]) => {
-  if (REAL_STUDIO.includes(+hid)) return; // những con đã có xương gốc studio thì giữ nguyên xương gốc
-  aliasChecked++;
-  const show = String(hid).padStart(3, '0') + '01';
-  const hp = IF.pick(show, headM);
-  const headCode = hp ? path.basename(hp).slice(0, 5) : '';
-  const headHero = hm.headToHero[headCode] || +headCode.slice(0, 3);
-  const firstCard = Object.entries(TB).find(([c]) => Math.floor(+c / 10000) === +hid);
-  const bCode = firstCard ? (bf.map[firstCard[1][9]] || firstCard[1][9]) : '';
-  const targetBones = new Set(Object.entries(TB).filter(([c]) => Math.floor(+c / 10000) === al.to).map(([, r]) => r[9]));
-  if (headHero === al.to && targetBones.has(bCode)) matchAll++;
-});
-t('#1b 16/16 Flash & Origin chưa có trên CDN 2022-01 đồng bộ chuẩn xương/ảnh gốc studio (0 model tự dựng)', matchAll === aliasChecked, `match=${matchAll}/${aliasChecked}`);
-
-// 1c) Hiệu ứng trận đấu: Zapdos hh4007 -> hh1001 (tia sét vàng chuẩn, hết hình chữ nhật) + 3 Chí Tôn & toàn bộ hiệu ứng gốc studio chạy nguyên bản 100%
+// 1c) Hiệu ứng trận đấu: Zapdos hh4007 -> hh1001 (tia sét vàng chuẩn, hết hình chữ nhật) + 100% hiệu ứng gốc studio (gồm cả 6 Origin bg012..bg018, ds/de/dhh30101..30601!)
 const effM = BF.buildEffectMap(WEB);
-const realStudioFx = ['de2089','dhh2089','de2090','dhh2090','hh2090','de2091','e2091','hh2091','de2050','de2055','de2054','bg007'];
+const realStudioFx = ['de2089','dhh2089','de2090','dhh2090','hh2090','de2091','e2091','hh2091','de2050','de2055','de2054','bg007','bg012','bg013','bg014','bg015','bg016','bg017','bg018','ds30101','dhh30101','dhh30102','ds30201','dhh30201','ds30501','dhh30501'];
 const realFxOk = realStudioFx.every(k => !effM[k]);
-const cleanFx = realFxOk && effM.hh4007 === 'hh1001' && effM.bg012 === 'bg003' && effM.bg015 === 'bg003';
-t('#1c hiệu ứng battle: Zapdos hh4007->hh1001 + 100% file gốc studio (Wobbuffet/Mimikyu/Psyduck, Kyogre/Celebi/bg007 nguyên bản)', cleanFx, `realFx=${realFxOk},de2089=${effM.de2089},hh4007=${effM.hh4007},bg012=${effM.bg012}`);
+const cleanFx = realFxOk && effM.hh4007 === 'hh1001';
+t('#1c hiệu ứng battle: Zapdos hh4007->hh1001 + 100% file gốc studio (Chí Tôn, 13 Flash, 6 Origin bg012-018 nguyên bản)', cleanFx, `realFx=${realFxOk},de2089=${effM.de2089},hh4007=${effM.hh4007},bg012=${effM.bg012},bg013=${effM.bg013}`);
 
 // 2) Unit test #2: thứ tự ưu tiên 6->5->4->3->2->1 + nộ khởi đầu 50 + bị đánh tăng nộ
 const U = pos => ({ index: pos, pos, hp: 100, hpMax: 100, atk: 10, spatk: 10, st: [] });

@@ -41,9 +41,9 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PV
       { role_id: 100002, srv_id: 1, role_icon: { face_id: 2, frame_id: 0 }, titile_id: 2, name: 'Cynthia Sinnoh', time: now() - 240, content: 'Nhớ đánh Boss Bang và Thí Luyện Bang nhận điểm cống hiến nhé!', vip_lev: 14, msg_type: 0, cross_island: [], medal_list: [], bubble: 0 },
     ],
     privChat: {}, // role_id -> [{ index, is_send, send_time, content }]
-    // Hướng dẫn / Log point
-    guideStep: 9999,
-    guideGroups: [],
+    // Hướng dẫn tân thủ: tài khoản mới Lv.1 VIP 0 bắt đầu hướng dẫn từ đầu (step=0, groups=[]); Admin/Offline mặc định đã hoàn thành hết 22 nhóm
+    guideStep: ctx.isFreshNewbie ? 0 : 9999,
+    guideGroups: ctx.isFreshNewbie ? [] : Array.from({ length: 22 }, (_, i) => i + 1),
     guideTaskDrawn: [],
     logPoints: [],
   };
@@ -330,7 +330,12 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PV
 
     // ----- Hướng dẫn & Nhiệm vụ tân thủ (4391–4396) -----
     4391: (r, send) => { st.guideStep = +r.step || st.guideStep; send(4391, { step: st.guideStep }); },
-    4392: (r, send) => { if (!st.guideGroups.includes(+r.group)) st.guideGroups.push(+r.group); send(4392, { group: +r.group || 0 }); },
+    4392: (r, send) => {
+      const g = +r.group || 0;
+      if (g > 0 && !st.guideGroups.includes(g)) st.guideGroups.push(g);
+      if (st.guideGroups.length >= 22) st.guideStep = 9999;
+      send(4392, { group: g });
+    },
     4393: (r, send) => send(4393, { step_group: st.guideGroups, step: st.guideStep }),
     4395: (r, send) => send(4395, { batch: 1, guide_task: [] }),
     4396: (r, send) => {
@@ -535,8 +540,15 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PV
     15002: (r, send) => send(15002, { result: 0, battle_result: { result: 1, actors: [], rounds: [] } }),
   };
 
+  function skipGuide(send) {
+    st.guideStep = 9999;
+    st.guideGroups = Array.from({ length: 22 }, (_, i) => i + 1);
+    if (send) send(4393, { step_group: st.guideGroups, step: st.guideStep });
+  }
+
   function pushInit(send) {
     checkDay();
+    send(4393, { step_group: st.guideGroups, step: st.guideStep });
     send(4651, ghPayload());
     send(4681, { status: st.autoDecompose });
     send(6077, newEggConfigPayload());
@@ -547,6 +559,7 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PV
   return {
     handlers: H,
     pushInit,
+    skipGuide,
     dump: () => ({ v: 1, st }),
     load: d => { if (d && d.st) Object.assign(st, d.st); },
   };

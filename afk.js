@@ -17,6 +17,13 @@ function make(ctx) { // ctx: { BAG, B, getStage, getCurDun, setCurDun, getLastBa
   const vipPriv = () => C.get('vip_priv_json');
   let lastClaim = now(), sweepUsed = 0, sweepDay = '';
   const drawnChests = new Set();
+  const tutClear = new Set();
+  // Quà vượt lần đầu 3 ải đầu tiên cho tài khoản Lv.1 VIP 0 để chạy mượt chuỗi hướng dẫn ghép Squirtle/Charmander/Bulbasaur + mặc trang bị
+  const TUT_FIRST_CLEAR = {
+    100101: [[40025, 40], [71012, 1], [71013, 1]],
+    100102: [[40024, 40]],
+    100103: [[40026, 40], [10006, 10]],
+  };
 
   const today = () => new Date().toISOString().slice(0, 10);
   const checkSweepDay = () => { const d = today(); if (sweepDay !== d) { sweepDay = d; sweepUsed = 0; } };
@@ -141,6 +148,10 @@ function make(ctx) { // ctx: { BAG, B, getStage, getCurDun, setCurDun, getLastBa
     15010: (r, send) => {
       const lb = ctx.getLastBattle(), w = lb.win;
       const rw = w ? stageReward(lb.dun, ctx.getStage()) : { all: [] };
+      if (w && ctx.isFreshMP && TUT_FIRST_CLEAR[lb.dun] && !tutClear.has(lb.dun)) {
+        tutClear.add(lb.dun);
+        TUT_FIRST_CLEAR[lb.dun].forEach(([id, num]) => rw.all.push({ id, num }));
+      }
       send(15010, {
         result: 0, battle_id: r.battle_id, dun_type: 1, dun_id: lb.dun,
         item_list: rw.all.map(x => ({ uid: 0, id: x.id, num: x.num })), spe_list: [],
@@ -148,12 +159,13 @@ function make(ctx) { // ctx: { BAG, B, getStage, getCurDun, setCurDun, getLastBa
       if (w && rw.all.length) BAG.giveItems(rw.all, send);
     },
   };
-  const dump = () => ({ v: 1, lastClaim, sweepUsed, sweepDay, drawnChests: [...drawnChests] });
+  const dump = () => ({ v: 1, lastClaim, sweepUsed, sweepDay, drawnChests: [...drawnChests], tutClear: [...tutClear] });
   const load = d => {
     if (!d) return;
     if (d.lastClaim) lastClaim = d.lastClaim;
     sweepUsed = d.sweepUsed || 0; sweepDay = d.sweepDay || '';
     (d.drawnChests || []).forEach(x => drawnChests.add(+x));
+    (d.tutClear || []).forEach(x => tutClear.add(+x));
   };
   return { handlers: H, afkInfo, stageReward, afkPerMin, dump, load, remainSweep };
 }

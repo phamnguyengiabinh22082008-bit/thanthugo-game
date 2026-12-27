@@ -34,6 +34,7 @@ function make(env) {
       else if (SX.RATE.has(k) || k === 'ultBoost') v[k] += s.data.pct * 100 * n;
       else if (['atk', 'spatk', 'def', 'spdef'].includes(k)) v[k] *= Math.max(F.statFloor, 1 + s.data.pct / 100 * n);
     });
+    if (u.viewHook) u.viewHook(v);   // chỉ số động theo trạng thái đơn vị (vd giảm sát thương theo máu đã mất của Zacian)
     v.heal = Math.max(F.healRecvMin, v.heal); v.spd = Math.max(1, v.spd);
     return v;
   }

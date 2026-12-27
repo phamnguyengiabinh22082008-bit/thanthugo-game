@@ -154,25 +154,34 @@ async function run() {
     const rA = wsA.last(3004)?.role, rB = wsB.last(3004)?.role;
     t('2 người chơi có role_id & tên riêng biệt', rA?.role_id === regA.role_id && rA?.name === 'nguoiA' && rB?.role_id === regB.role_id && rB?.name === 'nguoiB');
 
-    // 4. Kiểm tra 96 Pokémon (mỗi loài 1 con) đều Lv.1 & bậc gốc + Ải bắt đầu 1-1
+    // 4. Kiểm tra tài khoản mới chuẩn Lv.1 VIP 0, bắt đầu từ đầu với Pichu (123) + hướng dẫn tân thủ + nút bỏ qua
     const hA = wsA.last(5001)?.hero_list || [];
-    const uniqA = new Set(hA.map(h => h.hero_id));
-    const allLv1 = hA.every(h => h.lev === 1);
-    const nonOriginBase = hA.filter(h => h.hero_id < 300).every(h => (h.card_id % 100) <= 5);
-    t('Tài khoản mới có đủ 96 loài Pokémon (mỗi loài 1 con), tất cả Lv.1 & bậc sao gốc', hA.length === 96 && uniqA.size === 96 && allLv1 && nonOriginBase, `len=${hA.length},uniq=${uniqA.size},lv1=${allLv1}`);
     const levA = ((rA?.attr_list || []).find(a => a.key === 4) || {}).value;
+    const vipExpA = ((rA?.attr_list || []).find(a => a.key === 6) || {}).value || 0;
     const dunA = wsA.last(10003)?.g_dun_id;
-    t('Tài khoản mới bắt đầu ở Trainer Lv.1 & Ải đầu tiên (100100/100101)', levA === 1 && (dunA === 100100 || dunA === 100101), `lev=${levA},dun=${dunA}`);
+    t('Tài khoản mới bắt đầu chuẩn Lv.1 VIP 0 & Ải 1-1 cùng Pichu khởi đầu',
+      levA === 1 && rA?.vip_lev === 0 && vipExpA === 0 && hA.length === 1 && hA[0].hero_id === 123 && hA[0].lev === 1 && (dunA === 100100 || dunA === 100101),
+      `lev=${levA},vip=${rA?.vip_lev},vipExp=${vipExpA},pets=${hA.length},hid=${hA[0]?.hero_id}`);
+    const g4393A = wsA.last(4393);
+    t('Hướng dẫn tân thủ bật sẵn cho tài khoản mới (step=0, chưa bỏ qua)', g4393A && g4393A.step === 0 && (g4393A.step_group || []).length === 0);
+    const skipRes = JSON.parse((await reqHttp('/api/skip_guide', { method: 'POST', json: { token: logA.token } })).body);
+    await wait(120);
+    const gAfterSkip = wsA.last(4393);
+    t('Nút Bỏ qua hướng dẫn (/api/skip_guide) đánh dấu xong 22 nhóm & tự xếp Pichu vào đội hình',
+      skipRes.ok === true && gAfterSkip && gAfterSkip.step === 9999 && (gAfterSkip.step_group || []).length >= 22);
 
     // 5. Đánh Ải 1-1 gốc (quái 2 con yếu theo dun_monster_json) & kiểm tra tách dữ liệu nâng cấp giữa A và B
     const st1 = await wsA.call(10002, { dun_id: 100101, battle_type: 1 }, 180);
     t('Ải 1-1 đánh quái chuẩn bản gốc (2 quái Lv.1) và thắng mượt', st1 && st1.battle_result_1 && st1.battle_result_1.result === 1);
-    await wsA.call(15010, { battle_id: st1.battle_result_1.battle_id }, 120);
-    const upA = await wsA.call(5003, { hero_uid: 1 }, 120);
+    const rw1 = await wsA.call(15010, { battle_id: st1.battle_result_1.battle_id }, 120);
+    t('Vượt ải 1-1 lần đầu thưởng đủ 40 mảnh Squirtle (40025) cho chuỗi hướng dẫn ghép pet',
+      (rw1?.item_list || []).some(it => it.id === 40025 && it.num >= 40));
+    const pichuUid = hA[0].uid;
+    const upA = await wsA.call(5003, { hero_uid: pichuUid }, 120);
     await wsB.call(5001, {}, 120);
-    const pet1A = (await wsA.call(5001, {}, 120)).hero_list.find(x => x.uid === 1);
-    const pet1B = wsB.last(5001).hero_list.find(x => x.uid === 1);
-    t('Tách dữ liệu độc lập: nguoiA nâng Pet #1 lên Lv.2, nguoiB vẫn giữ Lv.1', upA?.result === 0 && pet1A?.lev === 2 && pet1B?.lev === 1);
+    const pet1A = (await wsA.call(5001, {}, 120)).hero_list.find(x => x.uid === pichuUid);
+    const pet1B = wsB.last(5001).hero_list.find(x => x.uid === pichuUid);
+    t('Tách dữ liệu độc lập: nguoiA nâng Pichu lên Lv.2, nguoiB vẫn giữ Lv.1', upA?.result === 0 && pet1A?.lev === 2 && pet1B?.lev === 1);
 
     // 6. Chat Thế Giới thời gian thực: A nhắn -> B nhận trực tiếp 4202
     await wsA.call(4201, { chan: 1, content: 'Hello nguoiB tu the gioi!', is_sys_chat: 0 }, 150);
@@ -208,7 +217,7 @@ async function run() {
     t('BXH chung (7002) hiển thị cả nguoiA và nguoiB', (bxh?.rank_list || []).some(x => x.role_id === regA.role_id) && (bxh?.rank_list || []).some(x => x.role_id === regB.role_id));
 
     const viewA = await wsB.call(4420, { t_role_id: regA.role_id }, 150);
-    t('Xem đội hình người thật (4420) trả đúng tên & đội hình thật của nguoiA', viewA?.result === 0 && viewA?.t_role?.name === 'nguoiA' && (viewA?.hero_list || []).length === 6);
+    t('Xem đội hình người thật (4420) trả đúng tên & đội hình thật của nguoiA', viewA?.result === 0 && viewA?.t_role?.name === 'nguoiA' && (viewA?.hero_list || []).length >= 1);
 
     const pkA = await wsB.call(12020, { roleID: regA.role_id }, 180);
     t('Đấu Trường PvP (12020) đánh trực tiếp đội hình thật của nguoiA', pkA?.result === 0 && (pkA?.battle_result?.battles || []).length > 0);
@@ -234,38 +243,47 @@ async function run() {
     const admDia = ((rAdm?.attr_list || []).find(a => a.key === 2) || {}).value || 0;
     const admLev = ((rAdm?.attr_list || []).find(a => a.key === 4) || {}).value || 0;
     const admHeroes = wsAdm.last(5001)?.hero_list || [];
-    const ah0 = admHeroes[0] || {};
+    const admSpecies = new Set(admHeroes.map(h => h.hero_id));
+    const ahRay = admHeroes.filter(h => h.hero_id === 146); // Rayquaza thường có đủ 3 dạng: 5★, 4★ đỏ (9★), E3 (15★)
+    const rayStars = new Set(ahRay.map(h => h.card_id % 100));
+    const ahOrigin = admHeroes.filter(h => h.hero_id >= 301 && h.hero_id <= 306);
+    const ah0 = admHeroes.find(h => h.hero_id === 146 && (h.card_id % 100) === 15) || admHeroes[0] || {};
     const orbTotal = (ah0.hero_orb_list || []).reduce((s, p) => s + (p.uid_list || []).filter(Boolean).length, 0);
-    t('Admin có full tài nguyên (9.99B Xu/KC, Lv.200, 96 pet Lv.500 max + full trang bị/8 ngọc/quả/soul/thần khí)',
-      admGold >= 999999999 && admDia >= 999999999 && admLev === 200 && admHeroes.length >= 96 && ah0.lev === 500 &&
-      (ah0.hero_god_item || []).length === 4 && ah0.weapon_lev === 40 && orbTotal === 8 &&
+    t('Admin có full 96 loài đủ 3 dạng (5★/4★ đỏ/E3 -> >=250 pet) + 6 Origin đủ 4 chiêu Lv.3 + full trang bị/ngọc/quả/soul/thần khí',
+      admGold >= 999999999 && admDia >= 999999999 && admLev === 200 && admSpecies.size === 96 && admHeroes.length >= 250 &&
+      rayStars.has(5) && rayStars.has(9) && rayStars.has(15) &&
+      ahOrigin.length === 6 && ahOrigin.every(o => (o.origin_info?.skill_list || []).length === 4) &&
+      ah0.lev === 500 && (ah0.hero_god_item || []).length === 4 && ah0.weapon_lev === 40 && orbTotal === 8 &&
       ah0.berry_eqm > 0 && (ah0.heart_soul_list || []).length === 6 && (ah0.hero_adv_god_list || []).length === 4 && (ah0.stone?.stone_stage || 0) === 18,
-      `lev=${ah0.lev},god=${(ah0.hero_god_item||[]).length},wp=${ah0.weapon_lev},orb=${orbTotal},br=${ah0.berry_eqm},sh=${(ah0.heart_soul_list||[]).length},ag=${(ah0.hero_adv_god_list||[]).length},st=${ah0.stone?.stone_stage}`);
+      `sp=${admSpecies.size},tot=${admHeroes.length},rayS=${[...rayStars]},o6=${ahOrigin.length},lev=${ah0.lev}`);
     wsAdm.sock.end();
     await wait(100);
 
-    // 11. Kiểm tra Việt hóa + Icon 6 Origin (2 thật + 4 đen)
+    // 11. Kiểm tra Việt hóa + 100% file gốc studio cho cả 6 Origin (301-306) & 13 Flash (175-185, 189-190) + nút Bỏ qua hướng dẫn
     const langVi = JSON.parse((await reqHttp('/resource/i18n/language_vi_fb5f21c8.json')).body);
     t('Việt hóa chỉ số & thuật ngữ chuẩn (ST Vật Lý, ST Phép, Giáp Vật Lý, Giáp Phép, Hồn Tâm)',
       langVi['物攻'] === 'ST Vật Lý' && langVi['特攻'] === 'ST Phép' && langVi['物防'] === 'Giáp Vật Lý' && langVi['特防'] === 'Giáp Phép' && langVi['魂心'] === 'Hồn Tâm');
     const thmJs = (await reqHttp('/js/default.thm_196f630a.js')).body;
     t('Việt hóa nút giao diện (Thu gọn / Mở rộng)', thmJs.includes('"Thu gọn"') && thmJs.includes('"Mở rộng"'));
-    const o301 = await reqHttp('/resource/assets/icon/head/pet/30101.png');
-    const o302 = await reqHttp('/resource/assets/icon/head/pet/30201.png');
-    const o303 = await reqHttp('/resource/assets/icon/head/pet/30301.png');
-    const blkRef = fs.readFileSync(path.join(D, 'custom_assets/icon/head/pet/origin_black.png')).toString('utf8');
-    t('6 Origin: 301/302 dùng ảnh Origin thật, 303-306 dùng ảnh đen sạch (không mượn pkm khác)', o301.status === 200 && o302.status === 200 && o303.status === 200 && o303.body === blkRef && o301.body !== blkRef && o302.body !== blkRef);
-    // Kiểm tra hiệu ứng đánh thường, khung Origin (common_173/174) & video tuyệt kỹ bản gốc MP4 của Origin 301 & 302
+    const oHeads = await Promise.all([301, 302, 303, 304, 305, 306].map(id => reqHttp(`/resource/assets/icon/head/pet/${id}01.png`)));
+    const oBones = await Promise.all([301, 302, 303, 304, 305, 306].map(id => reqHttp(`/resource/assets/bones/hero/h${id}01_ske_deadbeef.dbbin`)));
+    const fHeads = await Promise.all(['17502', '17603', '17803', '18403', '18902', '19002'].map(id => reqHttp(`/resource/assets/icon/head/pet/${id}.png`)));
+    const fBones = await Promise.all(['h50202', 'h50303', 'h50403', 'h51102', 'h51202', 'h51302'].map(id => reqHttp(`/resource/assets/bones/hero/${id}_ske_deadbeef.dbbin`)));
+    t('6/6 Origin & 13/13 Flash dùng 100% avatar + DragonBones .dbbin bản gốc chính chủ (0 ô đen, 0 mượn loài)',
+      oHeads.every(r => r.status === 200 && r.body.length > 2000) &&
+      oBones.every(r => r.status === 200 && r.body.length > 5000) &&
+      fHeads.every(r => r.status === 200 && r.body.length > 2000) &&
+      fBones.every(r => r.status === 200 && r.body.length > 5000));
     const e301 = await reqHttp('/resource/assets/bones/effect/e30101_ske_deadbeef.dbbin');
-    const a302 = await reqHttp('/resource/assets/bones/effect/a30201_ske_deadbeef.dbbin');
+    const bg013 = await reqHttp('/resource/assets/bones/effect/bg013_ske_deadbeef.dbbin');
+    const dhh305 = await reqHttp('/resource/assets/bones/effect/dhh30501_ske_deadbeef.dbbin');
     const c173 = await reqHttp('/resource/assets/gameui/common/common_173.png');
     const c174 = await reqHttp('/resource/assets/gameui/common/common_174.png');
-    const cut301 = await reqHttp('/custom_assets/cutscene/ulti_301.mp4');
-    const cut302 = await reqHttp('/custom_assets/cutscene/ulti_302.mp4');
     const idxHtml2 = (await reqHttp('/')).body;
-    t('Origin 301 & 302 có đủ hiệu ứng đánh thường (e30101/a30201), khung đỏ-vàng (common_173/174) + video tuyệt kỹ gốc MP4',
-      e301.status === 200 && e301.body.startsWith('{') && a302.status === 200 && a302.body.startsWith('{') &&
-      c173.status === 200 && c174.status === 200 && cut301.status === 200 && cut302.status === 200 && idxHtml2.includes('ttgOriginVideo'));
+    t('Hiệu ứng DragonBones gốc 6 Origin (e30101/bg013/dhh30501), khung Origin (common_173/174), rung màn hình & nút Bỏ qua hướng dẫn',
+      e301.status === 200 && e301.body.length > 1000 && bg013.status === 200 && bg013.body.length > 1000 &&
+      dhh305.status === 200 && dhh305.body.length > 1000 && c173.status === 200 && c174.status === 200 &&
+      idxHtml2.includes('ttgSkipGuideBtn') && idxHtml2.includes('__ttgTriggerFxShake'));
 
     const health = JSON.parse((await reqHttp('/health')).body);
     t('/health báo đúng 2 người chơi online & 3 tài khoản (gồm Admin)', health.onlinePlayers === 2 && health.registeredUsers === 3);

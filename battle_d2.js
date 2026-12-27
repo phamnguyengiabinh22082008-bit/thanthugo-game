@@ -85,17 +85,7 @@ function make(FXE, CFG) {
           u.boost += Math.round(x.dmg_pct * 100);
         }
       });
-      // Nội tại đặc trưng 6 Pet Origin (301–306) theo bản gốc
-      const hid = Math.floor(u.card / 10000);
-      if (hid === 301) {
-        // Origin Rayquaza: hiệp 1 bất tử (>=1 HP), liên kết Delta Stream (-30% DMG) cho đồng đội gần nhất
-        FXE.add(u, { kind: 'undying', rounds: 1, max: 1, pos: true, src: u.index, data: {} }, null);
-        const ally = U.find(a => a.camp === u.camp && a.index !== u.index && a.hp > 0);
-        if (ally) FXE.add(ally, { kind: 'stat', sub: 'red', rounds: 2, max: 1, pos: true, src: u.index, data: { pct: 30 } }, null);
-      } else if (hid === 302) {
-        // Origin Lugia: hàng sau đồng đội giảm 10% sát thương vật lý nhận vào
-        U.filter(a => a.camp === u.camp && a.pos <= 3).forEach(a => { a.pRed = (a.pRed || 0) + 1000; });
-      }
+      // Nội tại đặc trưng 6 Pet Origin (301–306) đã gom chuẩn 100% theo cấp chiêu vào origin_skills.js (O4.onStart/roundStart/after)
     });
   }
 
@@ -104,16 +94,6 @@ function make(FXE, CFG) {
     U.forEach(u => {
       if (u.hp <= 0) return;
       const friends = aliveOf(u.camp), foes = aliveOf(u.camp === 1 ? 2 : 1);
-      const hid = Math.floor(u.card / 10000);
-      if (hid === 301 && r >= 2 && u.hp < u.hpMax) {
-        const hl = FXE.heal(u, Math.round((u.hpMax - u.hp) * 0.25), eff);
-        u.statHeal = (u.statHeal || 0) + hl;
-      } else if (hid === 304) {
-        u.lightStacks = Math.min(5, (u.lightStacks || 0) + 1);
-      } else if (hid === 306) {
-        FXE.add(u, { kind: 'stat', sub: 'crit', rounds: 99, max: 5, pos: true, src: u.index, data: { pct: 8 } }, null);
-        FXE.add(u, { kind: 'stat', sub: 'block', rounds: 99, max: 5, pos: true, src: u.index, data: { pct: 8 } }, null);
-      }
       (u.fx || []).forEach(x => {
         // D2e: Soul Heart (từ hiệp 3 ATK +15%)
         if (x.type === 'soul_heart_suit' && x.cond === 'round_ge' && r === (x.n || 3) && x.atk_pct) {

@@ -1,4 +1,5 @@
 // Thần Thú GO – B8a/B8b/B8c: Cộng hưởng cấp (5161/5162), Origin pet (5221-5229), dữ liệu ấn ký (B8b -> A4).
+const C = require('./cfg');
 const CFG = { strengthPctPerLev: 3, breakPctPerLev: 8, devPctPerLev: 5, skillPctPerLev: 4, marks: {} };
 try { Object.assign(CFG, require('./origin.json')); } catch (e) { console.log('origin.json lỗi:', e.message); }
 
@@ -38,6 +39,14 @@ function make(ctx) { // ctx: { heroOf, G, heroes }
     return out;
   };
 
+  // cấp chiêu cho trận đấu: { 1: đại chiêu, 2: tiểu kỹ, 3: EXC, 7: thiên phú 4 } (chưa nâng = cấp 1)
+  const skillLevels = h => {
+    const o = h && originMap[h.uid];
+    if (!o || !o.skill_list || !o.skill_list.length) return undefined;
+    const lv = {}; o.skill_list.forEach(x => { lv[x.type] = x.skill_lev; });
+    return lv;
+  };
+
   const H = {
     5161: (r, send) => {
       const h = heroOf(r.uid);
@@ -69,8 +78,11 @@ function make(ctx) { // ctx: { heroOf, G, heroes }
       const h = heroOf(r.hero_uid); if (!h) return send(5222, { result: 3, hero_uid: r.hero_uid, skill_type: r.skill_type });
       const o = ensureOrigin(h); o.state = 1;
       let sk = o.skill_list.find(x => x.type === r.skill_type);
-      if (!sk) { sk = { type: r.skill_type, skill_lev: 0, skill_id: [] }; o.skill_list.push(sk); }
-      sk.skill_lev++;
+      if (!sk) { sk = { type: r.skill_type, skill_lev: 1, skill_id: [] }; o.skill_list.push(sk); }   // client coi chưa nâng là cấp 1
+      const up = ((C.get('hero_origin_skill_up_json')[h.hero_id] || {})[r.skill_type]) || {};
+      const next = up[sk.skill_lev + 1];
+      if (!next) return send(5222, { result: 3, hero_uid: h.uid, skill_type: r.skill_type });           // đã tối đa
+      sk.skill_lev++; sk.skill_id = next.skill_id.slice();
       send(4001, { hero_list: [h] });
       send(5222, { result: 0, hero_uid: h.uid, skill_type: r.skill_type });
     },
@@ -121,6 +133,6 @@ function make(ctx) { // ctx: { heroOf, G, heroes }
     Object.assign(shareMap, d.share || {});
     ctx.heroes().forEach(h => { ready(h); if (h.ref && originMap[h.uid]) G.recalc(h); });
   }
-  return { handlers: H, ready, battleData, dump, load, originMap, shareMap };
+  return { handlers: H, ready, battleData, skillLevels, dump, load, originMap, shareMap };
 }
 module.exports = { make, CFG };
