@@ -162,4 +162,45 @@ function buildAdminFullSave(heroes, G) {
   };
 }
 
-module.exports = { ADMIN_KIT_VERSION, buildAdminFullSave };
+// Tạo đội 6 bot ải mạnh ngang đội hình Admin (HP x2.8, Công/Thủ/Tốc/Chỉ số phụ ngang tầm) để test chiêu & Nộ nhiều hiệp
+function buildAdminCampaignTeam(playerHeroes, stage, B) {
+  const list = (playerHeroes || []).filter(h => h && h.attr && h.attr.length);
+  const attrOf = (h, k) => (h.attr.find ? (h.attr.find(a => a.key === k) || {}).value : h.attr[k]) || 0;
+  const avg = k => {
+    const vals = list.map(h => attrOf(h, k)).filter(v => v > 0);
+    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+  };
+  const stageMul = 1 + Math.min(0.6, Math.max(0, (stage || 1) - 1) * 0.03);
+  const hpBase = Math.max(500000, avg(1));
+  const patkBase = Math.max(80000, avg(2));
+  const pdefBase = Math.max(30000, avg(3));
+  const satkBase = Math.max(80000, avg(35) || patkBase);
+  const sdefBase = Math.max(30000, avg(36) || pdefBase);
+  const spdBase = Math.max(120, avg(24));
+  const secKeys = [4, 5, 6, 7, 8, 9, 10, 14, 29, 38, 39, 40, 41];
+
+  const pool = (B && B.TB && B.TB.okcards ? B.TB.okcards : [1240315, 1250315, 1260315, 1410315, 1480315, 1500315]).slice();
+  const team = [];
+  for (let pos = 1; pos <= 6; pos++) {
+    const idx = Math.floor(Math.random() * pool.length);
+    const card = +(pool.length ? pool.splice(idx, 1)[0] : 1240315);
+    const jit = 0.94 + Math.random() * 0.12;
+    const at = {
+      1: Math.round(hpBase * 2.6 * stageMul * jit),
+      2: Math.round(patkBase * 0.72 * stageMul * jit),
+      3: Math.round(pdefBase * 1.0 * stageMul * jit),
+      35: Math.round(satkBase * 0.72 * stageMul * jit),
+      36: Math.round(sdefBase * 1.0 * stageMul * jit),
+      24: Math.round(spdBase * 0.90 * jit),
+    };
+    secKeys.forEach(k => {
+      const v = Math.round(avg(k) * 0.72);
+      if (v > 0) at[k] = v;
+    });
+    const hid = (B && B.TB && B.TB.cards && B.TB.cards[card]) ? B.TB.cards[card][0] : Math.floor(card / 10000);
+    team.push({ card, pos, hero_id: hid, attr: at });
+  }
+  return team;
+}
+
+module.exports = { ADMIN_KIT_VERSION, buildAdminFullSave, buildAdminCampaignTeam };

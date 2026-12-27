@@ -476,11 +476,16 @@ function createSession(opts = {}) {
     10002: (r, send) => {
       if (PVE && PVE.handleDunBattle(r.dun_id, r.battle_type, send)) return;
       let campEnemy, scene = 'bg_101';
-      if (isMP) {
+      if (isMP && !isAdmin) {
         // Ải chính chuẩn bản gốc (dun_basic_json + dun_monster_json): không auto-scale theo lực chiến người chơi!
         const built = DH.buildOriginalCampaignFormation(r.dun_id || curDun, stage);
         campEnemy = built.units;
         scene = (built.cfg && built.cfg.scene) || 'bg_103';
+      } else if (isAdmin) {
+        // Acc Admin: đội 6 bot ải mạnh ngang toàn bộ Pokémon của Admin (HP x2.6, công/thủ/tốc ngang tầm) để test chiêu & Nộ dài hơi!
+        const myLive = lineup.map(l => heroOf(l.uid)).filter(h => h && h.attr.length);
+        campEnemy = ADMIN_KIT.buildAdminCampaignTeam(myLive.length ? myLive : live(), stage, B);
+        scene = 'bg_103';
       } else {
         if (!enemy) enemy = B.makeEnemyTeam(lineup.map(l => heroOf(l.uid)).filter(h => h && h.attr.length), stage);
         campEnemy = enemy;
