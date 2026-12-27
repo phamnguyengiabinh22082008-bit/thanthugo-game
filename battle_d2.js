@@ -150,7 +150,7 @@ function make(FXE, CFG) {
       if (x.type === 'berry_passive' && !x._deathUsed && friends.length) {
         x._deathUsed = true;
         const top = friends.filter(f => f.hp > 0).sort((a, b) => Math.max(b.atk, b.spatk) - Math.max(a.atk, a.spatk))[0];
-        if (top) FXE.dispel(top, 'debuff', 5, eff);
+        if (top) FXE.dispel(top, 'debuff', 5, eff, 4);
       }
     });
   }

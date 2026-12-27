@@ -95,6 +95,7 @@ function make(env) {
     }
     if (!(opt.dot && !F.shieldAbsorbDot) && !opt.bypassShield) left = absorb(t, left, eff);
     if (left >= t.hp && has(t, 'undying')) left = Math.max(0, t.hp - 1);
+    if (left >= t.hp && typeof opt.onLethal === 'function' && opt.onLethal(t, eff)) left = Math.max(0, t.hp - 1);
     const real = Math.min(left, t.hp); t.hp -= real;
     if (real > 0) {
       t.cumLostHp = (t.cumLostHp || 0) + real;
@@ -106,11 +107,11 @@ function make(env) {
   }
   function heal(t, amt, eff, vt, stage) {
     amt = Math.max(0, Math.round(amt * (1 + (vt || view(t)).heal / 10000))); const real = Math.min(amt, t.hpMax - t.hp); if (real <= 0) return 0;
-    t.hp += real; eff.push({ index: t.index, show_stage: stage || 2, buff_change: [], attr_change: [{ index: t.index, attr_type: 27, change_flag: 0, value_change: real, value: t.hp }] }); return real;
+    t.hp += real; if (eff) eff.push({ index: t.index, show_stage: stage || 2, buff_change: [], attr_change: [{ index: t.index, attr_type: 27, change_flag: 0, value_change: real, value: t.hp }] }); return real;
   }
   function setAnger(u, delta, eff, angerMax) {
     if (delta > 0 && has(u, 'no_anger')) return;   // 【短路】Mega Raikou: không thể hồi nộ
-    const o = u.anger; u.anger = clamp(u.anger + delta, 0, angerMax); if (u.anger !== o) eff.push({ index: u.index, show_stage: 1, buff_change: [], attr_change: [{ index: u.index, attr_type: 26, change_flag: 0, value_change: u.anger - o, value: u.anger }] });
+    const o = u.anger; u.anger = clamp(u.anger + delta, 0, angerMax); if (u.anger !== o && eff) eff.push({ index: u.index, show_stage: 1, buff_change: [], attr_change: [{ index: u.index, attr_type: 26, change_flag: 0, value_change: u.anger - o, value: u.anger }] });
   }
 
   function startStatuses(u) {
@@ -131,7 +132,7 @@ function make(env) {
     (t.st || []).filter(s => s.kind === 'thorns' && s.rounds > 0).forEach(s => {
       if (a.hp <= 0) return;
       const val = Math.round((s.data.val || (s.data.pct / 100 * (s.data.of === 'spatk' ? t.spatk : t.atk))) * s.stacks);
-      if (val > 0) { const tr = hurt(a, val, eff, CFG.flags.back, { bypassShield: false, stage: 2 }); t.statDmg = (t.statDmg || 0) + tr; a.statTank = (a.statTank || 0) + tr; }
+      if (val > 0) { const tr = hurt(a, val, eff, CFG.flags.back, { bypassShield: false, stage: 3 }); t.statDmg = (t.statDmg || 0) + tr; a.statTank = (a.statTank || 0) + tr; }
     });
     if (t.hp > 0 && a.hp > 0 && extra && extra.counter) {
       const c = (t.st || []).find(s => s.kind === 'counter' && s.rounds > 0 && (!s.data.maxPerRound || (s._usedRound || 0) < s.data.maxPerRound));

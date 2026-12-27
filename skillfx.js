@@ -4,7 +4,7 @@ const TB = require('./battle_tables.json'), CFG_TBL = require('./cfg');
 let OV = {}; try { OV = require('./skill_fx_override.json'); } catch (e) { /* không có thì thôi */ }
 const N = '(\\d+(?:\\.\\d+)?)';
 const CTL = { '冰冻': 'freeze', '冻结': 'freeze', '眩晕': 'stun', '晕眩': 'stun', '麻痹': 'paralyze', '沉默': 'silence', '混乱': 'confuse', '畏缩': 'flinch', '石化': 'petrify', '缠绕': 'bind', '沉睡': 'sleep', '浅眠': 'silence', '假寐': 'flinch' };
-const BUFF_ID = { freeze: 9, stun: 18, silence: 25, paralyze: 45, bind: 500, confuse: 6037, flinch: 2151, petrify: 18, sleep: 18, prison: 18,
+const BUFF_ID = { freeze: 9, stun: 18, silence: 25, paralyze: 45, bind: 500, confuse: 6037, flinch: 2151, petrify: 18, sleep: 18, prison: 14001, prisonAlly: 14027,
   poison: 16, burn: 33, bleed: 7401, seed: 7302, flame: 6018, sacred: 33, frost: 0, armor: 24, shield: 8102, taunt: 2031, thorns: 3, hot: 7501, vuln: 7706, immune_ctl: 8903 };
 const DOT = { '中毒': 'poison', '灼烧': 'burn', '出血': 'bleed', '寄生种子': 'seed', '烈焰': 'flame', '圣火': 'sacred', '熔甲': 'armor', '霜气': 'frost' };
 const STATW = [['物攻和特攻', ['atk', 'spatk']], ['物防和特防', ['def', 'spdef']], ['物攻伤害减免', ['pRed']], ['物攻', ['atk']], ['特攻', ['spatk']], ['攻击', ['atk', 'spatk']], ['物防', ['def']], ['特防', ['spdef']],

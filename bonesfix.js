@@ -131,8 +131,9 @@ function buildEffectMap(WEB) {
     de: 'de2044', dhh: 'dhh2026', ds: 'ds2026', dsh: 'ds2026',
     m: 'm0002', f: 'f2001', hj: 'hj009', x: 'b0005', a: 'a0001',
   };
-  // Chỉ áp dụng EFFECT_OVERRIDE khi mã gốc chưa có file thực (ưu tiên tuyệt đối file gốc APK + 45 hiệu ứng riêng của 6 Origin & 3 Chí Tôn trong custom_assets/bones/effect/)
-  Object.keys(EFFECT_OVERRIDE).forEach(k => { if (!have.has(k) && have.has(EFFECT_OVERRIDE[k])) map[k] = EFFECT_OVERRIDE[k]; });
+  const hasEff = code => have.has(code) || (/_[1-9]$/.test(code) && have.has(code.slice(0, -2)));
+  // Chỉ áp dụng EFFECT_OVERRIDE khi mã gốc (hoặc file gốc của biến thể _1/_2 như bg012_1, b0022_2) chưa có file thực
+  Object.keys(EFFECT_OVERRIDE).forEach(k => { if (!hasEff(k) && hasEff(EFFECT_OVERRIDE[k])) map[k] = EFFECT_OVERRIDE[k]; });
   BROKEN_EFFECTS.forEach(k => {
     if (map[k]) return;
     const p = k.replace(/\d+.*$/, ''), list = byPref[p] || [];
@@ -140,7 +141,7 @@ function buildEffectMap(WEB) {
   });
   const mapOne = cell => {
     if (typeof cell !== 'string' || /\.(png|jpg)$/i.test(cell) || !/^[a-z]+\d+/i.test(cell)) return;
-    if (have.has(cell) || map[cell]) return;
+    if (hasEff(cell) || map[cell]) return;
     const p = cell.replace(/\d+.*$/, ''), list = byPref[p] || [];
     const base = cell.replace(/_\d+$/, '');
     if (have.has(base)) { map[cell] = base; return; }

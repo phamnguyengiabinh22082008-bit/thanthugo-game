@@ -50,4 +50,4 @@ setTimeout(()=>{
     req.on('error',e=>{t('WS connect: '+e.message,false);finish();});
     req.end();
   }).on('error',e=>{t('HTTP /log: '+e.message,false);finish();});
-},1200);
+},2500);

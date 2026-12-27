@@ -158,8 +158,11 @@ function simulate(mine, enemy) {
   const alive = c => U.filter(u => u.camp === c && u.hp > 0);
   U.forEach(u => { FXE.startStatuses(u); [u.sk.normal, u.sk.big].forEach(sid => SX.get(sid).effects.filter(e => e.atStart).forEach(e => FXE.add(u, { kind: 'stat', sub: 'speed', rounds: 1, max: 1, pos: true, src: u.index, skill: sid, data: { value: e.value } }, null))); });
   D2.onStart(U); O4.onStart(U);
-  const actors = U.map(u => ({ index: u.index, camp: u.camp, pos: u.pos, type: 1, id: u.card, lv: u.lv, scale: 100, buff_list: [],
-    attr_list: [{ key: 1, value: u.hpMax }, { key: 27, value: u.hp }, { key: 25, value: ANGER_MAX }, { key: 26, value: u.anger }] }));
+  const actors = U.map(u => ({
+    index: u.index, camp: u.camp, pos: u.pos, type: 1, id: u.card, lv: u.lv, scale: 100,
+    buff_list: (u.st || []).filter(s => s.id > 0).map(s => ({ buff_index: s.bid, buff_id: s.id, remain_round: s.rounds, status: 1 })),
+    attr_list: [{ key: 1, value: u.hpMax }, { key: 27, value: u.hp }, { key: 25, value: ANGER_MAX }, { key: 26, value: u.anger }]
+  }));
   const bigRounds = [];
   const cnt = (k, n) => { st[k] = (st[k] || 0) + (n === undefined ? 1 : n); };
   const note = (u, sid) => { const k = sid + ':' + u.index; st.skills[sid] = (st.skills[sid] || 0) + 1; };
@@ -202,7 +205,7 @@ function simulate(mine, enemy) {
         const dmMul = O4.directDmgMul(t, eff);
         if (dmMul !== 1) h.dmg = Math.max(1, Math.round(h.dmg * dmMul));
         if (h.crit) st.crit++; if (h.block) st.block++;
-        const sh0 = FXE.shieldOf(t), real = FXE.hurt(t, h.dmg, eff, h.flag, { allUnits: U }), shAbs = Math.max(0, sh0 - FXE.shieldOf(t)); st.shieldAbs += shAbs;
+        const sh0 = FXE.shieldOf(t), real = FXE.hurt(t, h.dmg, eff, h.flag, { allUnits: U, onLethal: (tgt, ef) => O4.onLethal(tgt, U, ef) }), shAbs = Math.max(0, sh0 - FXE.shieldOf(t)); st.shieldAbs += shAbs;
         hits[hits.length - 1].real = real + shAbs;
         dealt += real; u.statDmg += real + shAbs; t.statTank += real + shAbs;
         if (u.camp === 1) st.dmgMine += real; else st.dmgEnemy += real;
@@ -211,7 +214,7 @@ function simulate(mine, enemy) {
         O4.attacked(u, t, eff);
         const hb = st.thorns; FXE.onHit(u, t, h, eff, { counter: (d, a, c) => {          // phản kích: d đánh trả a bằng đòn thường
           const ss = skillInfo(d.sk.normal), tmp = [], hh = strike(d, a, Object.assign({}, ss, { mult: ss.mult * c.data.pct / 100 }), false); st.counter++;
-          const cs0 = FXE.shieldOf(a), cr = FXE.hurt(a, hh.dmg, tmp, hh.flag | CFG.flags.back, { allUnits: U }), csa = Math.max(0, cs0 - FXE.shieldOf(a));
+          const cs0 = FXE.shieldOf(a), cr = FXE.hurt(a, hh.dmg, tmp, hh.flag | CFG.flags.back, { allUnits: U, onLethal: (tgt, ef) => O4.onLethal(tgt, U, ef) }), csa = Math.max(0, cs0 - FXE.shieldOf(a));
           d.statDmg += cr + csa; a.statTank += cr + csa;
           counters.push({ index: [d.index], skill_id: d.sk.normal, event: tmp, relive: [], flag: 1 }); } });
         if (u.hp <= 0 || eff.length > hb) st.thorns += 0;
@@ -352,7 +355,7 @@ function simulate(mine, enemy) {
             others.forEach(t => {
               const vt = FXE.view(t), D = e.of === 'atk' ? vt.def : vt.spdef, A = e.of === 'atk' ? vu.atk : vu.spatk;
               const dmg = Math.max(1, Math.round(baseDmg * (A / (A + D * CFG.defK))));
-              const sr = FXE.hurt(t, dmg, eff, 0, { allUnits: U }); u.statDmg += sr; t.statTank += sr;
+              const sr = FXE.hurt(t, dmg, eff, 0, { allUnits: U, stage: 4 }); u.statDmg += sr; t.statTank += sr;
               if (u.camp === 1) st.dmgMine += sr; else st.dmgEnemy += sr;
             });
           }
@@ -378,7 +381,7 @@ function simulate(mine, enemy) {
               + (e.lostTargetPct ? (t.hpMax - t.hp) * e.lostTargetPct / 100 : 0)
               + (e.curTargetPct ? t.hp * e.curTargetPct / 100 : 0)
               + (e.maxTargetPct ? t.hpMax * e.maxTargetPct / 100 : 0);
-            if (d > 0) { const etr = FXE.hurt(t, d, eff, 0, {}); u.statDmg += etr; t.statTank += etr; if (u.camp === 1) st.dmgMine += etr; else st.dmgEnemy += etr; }
+            if (d > 0) { const etr = FXE.hurt(t, d, eff, 0, { stage: (e.who === 'highhp' || e.who === 'random1') ? 4 : 2 }); u.statDmg += etr; t.statTank += etr; if (u.camp === 1) st.dmgMine += etr; else st.dmgEnemy += etr; }
           });
           break;
         }
@@ -405,8 +408,9 @@ function simulate(mine, enemy) {
       O4.turnStart(u, r, pre);                                                                 // Necrozma tự giải khống chế
       const g = FXE.gate(u);
       if (!g.act) {                                                                           // bị đóng băng/choáng/...: mất lượt
-        O4.skipped(u, g, r, pre); FXE.consumeCtl(u, pre); st.ctlSkip++;
-        events.push({ index: [u.index], skill_id: 0, event: [{ index: u.index, show_stage: 1, buff_change: pre, attr_change: [] }], relive: [], flag: 0 }); continue; }
+        const skipEv = [];
+        O4.skipped(u, g, r, pre, skipEv); FXE.consumeCtl(u, pre); st.ctlSkip++;
+        events.push({ index: [u.index], skill_id: 0, event: [{ index: u.index, show_stage: 1, buff_change: pre, attr_change: [] }, ...skipEv], relive: [], flag: 0 }); continue; }
       let ult = u.anger >= ANGER_MAX && g.ult && !(u.ultCd > 0);
       if (!g.normal && !ult) {                                                                // tê liệt: chỉ còn đại chiêu, chưa đủ nộ thì mất lượt
         FXE.consumeCtl(u, pre); st.ctlSkip++;
