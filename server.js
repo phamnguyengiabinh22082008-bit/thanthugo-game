@@ -3,7 +3,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),crypto=require(
 const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene');
 const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unhandled.log');
 const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
-const WEB=path.join(__dirname,'web'),STUDIO=path.join(__dirname,'studio_assets','resource','assets'),PORT=+process.env.PORT||30001,HOST=process.env.HOST||'0.0.0.0';
+const WEB=path.join(__dirname,'web'),STUDIO=path.join(__dirname,'studio_assets','resource','assets'),PORT=+process.env.PORT||30001,HOST=process.env.HOST||'0.0.0.0',ASSET_VER='fix25';
 const INT={int8:1,uint8:1,int16:2,uint16:2,int32:4,uint32:4,int64:8,uint64:8,number:8};
 function prim(t,v){
   if(t==='string'){const s=Buffer.from(String(v??''));const h=Buffer.alloc(2);h.writeUInt16BE(s.length);return Buffer.concat([h,s]);}
@@ -118,16 +118,18 @@ const srv=http.createServer((q,r)=>{
     if(f==='/index.html'){
       d=String(d)
         .replace(/window\.SERVER_CONFIG\s*=\s*\[[^\]]*\]/,'window.SERVER_CONFIG=[location.host,location.host,location.host]')
-        .replace('window.isTest = true','window.isTest = false')
+        .replace('window.isTest = true','window.isTest = false; window.__ttgAssetVer = "'+ASSET_VER+'";')
+        .replace('s.src = src;','s.src = src + (src.indexOf("?") >= 0 ? "&" : "?") + "av=' + ASSET_VER + '";')
         .replace(/window\.(logURL|errorURL) = '[^']*'/g,"window.$1 = '/log'");
       d=VI.patchIndexText(d);
       d=ORIGIN_CUT.injectIntoIndexHtml(d);
       if(process.env.TTG_NOAUTH!=='1')d=AUTH_UI.injectIntoIndexHtml(d);
     }
-    const isStaticAsset=/^\/resource\//.test(f)&&!/\/i18n\/language_vi_/i.test(f)&&/\.(png|jpg|jpeg|mp3|fnt|json|webp)$/i.test(f);
+    const hasVer=(q.url||'').includes('av='+ASSET_VER);
+    const isStaticAsset=/^\/resource\//.test(f)&&!/\/i18n\/language_vi_/i.test(f)&&/\.(png|jpg|jpeg|mp3|fnt|json|webp|dbbin)$/i.test(f);
     const hdr={'content-type':MIME[path.extname(full)]||'application/octet-stream'};
-    if(isStaticAsset)hdr['cache-control']='public, max-age=86400';
-    else if(f==='/index.html'||/\/js\/(main\.min|default\.thm|loading\.min)/.test(f)||/\/i18n\/language_vi_/i.test(f))hdr['cache-control']='no-store';
+    if(isStaticAsset)hdr['cache-control']=hasVer?'public, max-age=604800':'no-cache';
+    else if(f==='/index.html'||/\/js\/(main\.min|default\.thm|loading\.min)/.test(f)||/\/i18n\/language_vi_/i.test(f)||/^\/(manifest|versionAutoGen)\./.test(f))hdr['cache-control']='no-store';
     r.writeHead(200,hdr);r.end(d);
   });
 });

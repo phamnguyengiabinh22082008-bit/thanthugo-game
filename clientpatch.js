@@ -58,5 +58,8 @@ const R=[
  [/t\.getResourceCfg=function\(e\)\{return t\._resourceCfg\[e\]\}/,'t.getResourceCfg=function(e){return t._resourceCfg[e]||("h30000"===e?t._resourceCfg.h00501:void 0)}'],
  // Hướng dẫn tân thủ: luôn cho phép bỏ qua ngay từ bước 1 (kết hợp nút "⏭ Bỏ qua hướng dẫn")
  [/i\.prototype\.canSkip=function\(\)\{for\(var e=\[1,2,3\],t=0,i=e;t<i\.length;t\+\+\)\{var o=i\[t\],n=this\._guideGroupTasks\[o\];if\(!n\|\|!n\.isFinished\(\)\)return!1\}return!0\}/,'i.prototype.canSkip=function(){return !0}'],
+ // Chống lệch cache trình duyệt giữa .dbbin và _tex.json/_tex.png sau mỗi đợt cập nhật tài nguyên (vd Origin Rayquaza/Lugia & 13 Flash)
+ [/if\(window\.delayUpdateResVersion&&"0"!=window\.delayUpdateResVersion\)\{var c=window\.delayUpdateResVersion,u=window\.configFolder\|\|"config",g=\/assets\[_a-z1-9\]\*\\\/\/\.exec\(t\);g&&\(t=t\.replace\(g\[0\],g\[0\]\.slice\(0,g\[0\]\.length-1\)\+c\+"\/"\)\),t=t\.replace\(u\+"\/",u\+c\+"\/"\)\}return t\}/,
+  'if(window.delayUpdateResVersion&&"0"!=window.delayUpdateResVersion){var c=window.delayUpdateResVersion,u=window.configFolder||"config",g=/assets[_a-z1-9]*\\//.exec(t);g&&(t=t.replace(g[0],g[0].slice(0,g[0].length-1)+c+"/")),t=t.replace(u+"/",u+c+"/")}if(window.__ttgAssetVer&&t&&0!==t.indexOf("http")&&t.indexOf("av=")<0){t+=(t.indexOf("?")>=0?"&":"?")+"av="+window.__ttgAssetVer}return t}'],
 ];
 module.exports=function(d){let n=0;R.forEach(([re,to])=>{if(re.test(d)){re.lastIndex=0;d=d.replace(re,()=>to);n++;}});return {d,n,total:R.length};};
