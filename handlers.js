@@ -137,9 +137,9 @@ function createSession(opts = {}) {
   const BASE_N = heroes.length;
   const del = new Set();
   const bag = {};
-  let BR, OB, BRA, POT;
+  let BR, OB, BRA, POT, SH, AG, BX;
   const _delAdd = del.add.bind(del);
-  del.add = u => { _delAdd(u); if (BR) BR.onHeroGone(u); if (OB) OB.onHeroGone(u); if (POT) POT.onHeroGone(u); return del; };
+  del.add = u => { _delAdd(u); if (BR) BR.onHeroGone(u); if (OB) OB.onHeroGone(u); if (POT) POT.onHeroGone(u); if (SH) SH.onHeroGone(u); return del; };
   const live = () => heroes.filter(h => !del.has(h.uid));
   const heroOf = u => { const h = heroes[u - 1]; return h && !del.has(h.uid) ? h : null; };
 
@@ -180,14 +180,26 @@ function createSession(opts = {}) {
   const CHESTS = [1, 2, 5], chestScore = {}, chestReward = {}, chestWish = {};
   const ODDS = new Proxy({}, { get: (_, t) => (GC.chests[t] || GC.chests[1] || {}).odds || [70, 25, 5] });
   const cfgOf = t => GC.chests[t] || GC.chests[1] || {};
-  const BAG = BAGM.make({ bag, role, getBR: () => BR, getOB: () => OB, isBerry: BRM.isBerry, isOrb: OBM.isOrb });
+  const BAG = BAGM.make({
+    bag, role,
+    getBR: () => BR, getOB: () => OB, getSH: () => SH, getAG: () => AG,
+    isBerry: BRM.isBerry, isOrb: OBM.isOrb,
+    isSoul: id => !!(SH && SH.isSoul(id)),
+    isAdv: id => !!(AG && AG.isAdv(id)),
+  });
   const _origGiveItems = BAG.giveItems;
   BAG.giveItems = (list, send) => {
     const res = _origGiveItems(list, send);
-    if (isMP && (list || []).some(x => (Array.isArray(x) ? +x[0] : +x.id) === 5)) {
+    const hasExp = (list || []).some(x => (Array.isArray(x) ? +x[0] : +x.id) === 5);
+    const hasVip = (list || []).some(x => (Array.isArray(x) ? +x[0] : +x.id) === 6);
+    if (isMP && hasExp) {
       const oldLev = role.lev;
       applyTrainerLevelUp();
       if (role.lev !== oldLev && send) send(4001, { attr_list: role.attr_list.map(a => ({ key: a.key, value: a.value })) });
+    }
+    if (hasVip && BX) {
+      const nv = BX.vipLevNow();
+      if (nv > (role.vip_lev || 0)) role.vip_lev = nv;
     }
     return res;
   };
@@ -293,7 +305,7 @@ function createSession(opts = {}) {
   A4.add('potential', h => POT.battleData(h));
   A4.install(B, { lineup: () => lineup, heroOf });
 
-  const SH = SHM.make({ bag, heroOf, G, heroes: () => heroes });
+  SH = SHM.make({ bag, heroOf, G, heroes: () => heroes });
   heroes.forEach(SH.ready);
   { const _hp3 = heroes.push.bind(heroes); heroes.push = (...a) => { a.forEach(SH.ready); return _hp3(...a); }; }
   if (sv && sv.soulHeart) SH.load(sv.soulHeart); else if (!isFreshMP) SH.start();
@@ -306,7 +318,7 @@ function createSession(opts = {}) {
   if (sv && sv.godEqm) GE.load(sv.godEqm); else if (!isFreshMP) GE.start();
   A4.add('god_eqm', h => GE.battleData(h));
 
-  const AG = AGM.make({ BAG, heroOf, G, heroes: () => heroes });
+  AG = AGM.make({ BAG, heroOf, G, heroes: () => heroes });
   heroes.forEach(AG.ready);
   { const _hp4 = heroes.push.bind(heroes); heroes.push = (...a) => { a.forEach(AG.ready); return _hp4(...a); }; }
   if (sv && sv.advGod) AG.load(sv.advGod); else if (!isFreshMP) AG.start();
@@ -334,7 +346,7 @@ function createSession(opts = {}) {
   BRA = BRAM.make({ bag, role, heroOf, G, heroes: () => heroes });
   if (sv && sv.bracelet) BRA.load(sv.bracelet); else if (!isFreshMP) BRA.start();
   if (sv && sv.bagMeta) BAG.load(sv.bagMeta); else if (!isFreshMP) BAG.start();
-  const BX = BXM.make({ BAG, role });
+  BX = BXM.make({ BAG, role });
   if (sv && sv.vip) BX.load(sv.vip); else if (!isFreshMP) BX.start();
   const GCX = GCM.make({ BAG, role, heroes, POOL, okHero, G, chestScore, chestReward, chestWish, CHESTS, gc: GC });
   const AFK = AFKM.make({ BAG, B, isFreshMP, getStage: () => stage, getCurDun: () => curDun, setCurDun: d => { curDun = d; }, getLastBattle: () => lastBattle, getVipLev: () => BX.vipLevNow() });
@@ -476,7 +488,7 @@ function createSession(opts = {}) {
     5017: (r, send) => send(5017, { lineup_type: r.lineup_type, hero_inherit: [] }),
     5011: (r, send) => { lineup = lineup.filter(l => l.uid !== r.hero_uid); send(5011, { result: 0, hero_uid: r.hero_uid, lineup_type: r.lineup_type }); send(5015, Object.assign(camp(), { lineup_type: r.lineup_type })); },
     5015: (r, send) => send(5015, Object.assign(camp(), { lineup_type: r.lineup_type })),
-    5016: (r, send) => { const l = (r.camp_group_list[0] || {}).hero_list || []; if (l.length) lineup = l.map(x => ({ uid: x.uid, pos: x.pos })); send(5016, { result: 0 }); for (let t = 1; t <= 12; t++) send(5015, Object.assign(camp(), { lineup_type: t })); },
+    5016: (r, send) => { const l = ((r.camp_group_list || [])[0] || {}).hero_list || []; if (l.length) lineup = l.map(x => ({ uid: x.uid, pos: x.pos })); send(5016, { result: 0 }); for (let t = 1; t <= 12; t++) send(5015, Object.assign(camp(), { lineup_type: t })); },
     10003: (r, send) => send(10003, afkInfo()),
     10004: (r, send) => send(10004, { result: 0, dun_id: r.dun_id }),
     10002: (r, send) => {
@@ -522,6 +534,15 @@ function createSession(opts = {}) {
       for (let t = 1; t <= 12; t++) send(5015, Object.assign(camp(), { lineup_type: t }));
       send(10003, afkInfo());
       send(4331, chestList());
+      // Kích hoạt nút Mã đổi quà (Giftcode) trong Cài đặt -> ActGiftCardPanel (act_type=4, entrance=0 không tạo icon thừa ngoài sảnh)
+      send(9000, {
+        act_list: [{
+          uid: 4, act_type: 4, cls: 'ActGiftCardPanel', sort: 1, entrance: 0,
+          icon: '', name: 'Mã đổi quà', begin_time: 1, end_time: 2147483640,
+          show_end_time: 2147483640, is_old: 1, is_extra_icon: 0, limit_lev: 1,
+          sub_type: 0, args: [], help: '',
+        }],
+      });
       send(3011);
     },
     5001: (r, send) => send(5001, { hero_list: live() }),

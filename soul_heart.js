@@ -176,6 +176,6 @@ function make(ctx) { // ctx: { bag, heroOf, G, heroes }
     gift();
   }
   const onHeroGone = uid => { Object.values(souls).forEach(s => { if (s.hero_uid === uid) s.hero_uid = 0; }); };
-  return { handlers: H, bagItems, isSoul, create, activeSuits, battleData, ready, start, dump, load, onHeroGone, souls };
+  return { handlers: H, bagItems, isSoul, create, info, activeSuits, battleData, ready, start, dump, load, onHeroGone, souls };
 }
 module.exports = { make, CFG };

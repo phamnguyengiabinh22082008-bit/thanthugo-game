@@ -438,7 +438,8 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     // ===== Nhập Giftcode trực tiếp trong game (9310) =====
     9310: (r, send) => {
       const res = TK.redeemGiftcode(r.card_id, send);
-      send(9310, { result: res.ok ? 0 : (res.code || 1), card_id: r.card_id || '' });
+      const errCode = res.ok ? 0 : (res.code === 1 ? 701 : res.code === 2 ? 700 : (res.code || 701));
+      send(9310, { result: errCode, card_id: r.card_id || '' });
     },
 
     // ===== Chiến Báo / Lịch Sử Trận & Replay (15003, 15005) =====

@@ -51,6 +51,14 @@ const EXACT_KEY_VI = {
   '起源宠物饮用后可以获得起源能力强化，提升属性！': 'Thú Origin dùng xong sẽ cường hóa năng lực Origin, tăng thuộc tính!',
   '一暴走绵羊一': '— Cừu Cuồng Bạo —',
   '10%控制抵抗': 'Kháng Khống Chế 10%',
+  '兑换成功！': 'Đổi mã quà thành công! Vật phẩm đã vào túi đồ!',
+  '礼包兑换码已经被使用': 'Mã quà này bạn đã nhập rồi!',
+  '不存在该兑换码': 'Mã quà không tồn tại, vui lòng kiểm tra lại!',
+  '已领过同类礼包兑换码': 'Bạn đã nhận loại mã quà này rồi!',
+  '兑换码已过期': 'Mã quà đã hết hạn!',
+  '兑换码已禁用': 'Mã quà đã bị khóa!',
+  '礼包兑换': 'Đổi Mã Quà',
+  '请输入兑换码': 'Nhập mã quà tặng...',
 };
 
 // Danh sách thay thế cụm từ (từ dài -> ngắn để tránh cắt nhầm cụm dài)

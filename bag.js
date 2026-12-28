@@ -5,7 +5,7 @@ const CFG = { giftVersion: 1, startItems: [[10006, 50], [10007, 100], [27, 50000
 try { Object.assign(CFG, require('./bag.json')); } catch (e) { console.log('bag.json lỗi:', e.message); }
 const CURR_KEYS = new Set([1, 2, 4, 5, 6, 27, 29]);
 
-function make(ctx) { // ctx: { bag, role, getBR(), getOB(), isBerry(id), isOrb(id) }
+function make(ctx) { // ctx: { bag, role, getBR(), getOB(), getSH(), getAG(), isBerry(id), isOrb(id), isSoul(id), isAdv(id) }
   const { bag, role } = ctx;
   const ensureAttr = key => {
     let a = role.attr_list.find(x => x.key === key);
@@ -19,6 +19,8 @@ function make(ctx) { // ctx: { bag, role, getBR(), getOB(), isBerry(id), isOrb(i
     if (a) return a.value;
     if (ctx.isBerry && ctx.isBerry(id) && ctx.getBR()) return Object.values(ctx.getBR().berries).filter(b => b.id === id).length;
     if (ctx.isOrb && ctx.isOrb(id) && ctx.getOB()) return Object.values(ctx.getOB().orbs).filter(o => o.id === id).length;
+    if (ctx.isSoul && ctx.isSoul(id) && ctx.getSH()) return Object.values(ctx.getSH().souls).filter(s => s.id === id).length;
+    if (ctx.isAdv && ctx.isAdv(id) && ctx.getAG()) return Object.values(ctx.getAG().items).filter(g => g.id === id).length;
     return bag[id] || 0;
   };
   // list: [{id, num}] hoặc [[id, num]]
@@ -31,11 +33,14 @@ function make(ctx) { // ctx: { bag, role, getBR(), getOB(), isBerry(id), isOrb(i
   function giveItems(list, send) {
     const attrs = [], items = [], seenA = new Set();
     const BR = ctx.getBR && ctx.getBR(), OB = ctx.getOB && ctx.getOB();
+    const SH = ctx.getSH && ctx.getSH(), AG = ctx.getAG && ctx.getAG();
     norm(list).forEach(({ id, num }) => {
       const a = ensureAttr(id);
       if (a) { a.value += num; seenA.add(id); }
       else if (ctx.isBerry && ctx.isBerry(id) && BR) { for (let i = 0; i < num; i++) items.push(BR.info(BR.add(id))); }
       else if (ctx.isOrb && ctx.isOrb(id) && OB) { for (let i = 0; i < num; i++) items.push(OB.info(OB.add(id))); }
+      else if (ctx.isSoul && ctx.isSoul(id) && SH) { for (let i = 0; i < num; i++) { const s = SH.create(id, 0); if (s) items.push(SH.info(s)); } }
+      else if (ctx.isAdv && ctx.isAdv(id) && AG) { for (let i = 0; i < num; i++) { const g = AG.create(id, 0); if (g) items.push(AG.info(g)); } }
       else { bag[id] = (bag[id] || 0) + num; items.push({ uid: id, id, num: bag[id] }); }
     });
     seenA.forEach(id => { const a = attrOf(id); if (a) attrs.push({ key: a.key, value: a.value }); });

@@ -86,6 +86,6 @@ function make(ctx) { // ctx: { BAG, heroOf, G, heroes }
     });
     gift();
   }
-  return { handlers: H, bagItems, create, ready, battleData, start, dump, load, items, isAdv };
+  return { handlers: H, bagItems, create, info, ready, battleData, start, dump, load, items, isAdv };
 }
 module.exports = { make, CFG };
