@@ -57,12 +57,13 @@ function createWorldHub() {
   });
 
   function touchWorld() {
+    if (STORE.LAZY_MS && dirtyTimer) return;
     clearTimeout(dirtyTimer);
-    dirtyTimer = setTimeout(() => STORE.writeJson(WORLD_FILE, state), 1000);
+    dirtyTimer = setTimeout(flushWorld, STORE.LAZY_MS || 1000);
     if (dirtyTimer.unref) dirtyTimer.unref();
   }
   function flushWorld() {
-    clearTimeout(dirtyTimer);
+    clearTimeout(dirtyTimer); dirtyTimer = null;
     STORE.writeJson(WORLD_FILE, state);
   }
 

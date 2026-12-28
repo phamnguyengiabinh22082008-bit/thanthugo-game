@@ -6,7 +6,7 @@ if (process.env.VPS2_GIST) { // file này cũng được nạp sẵn vào server
   process.on('message', m => { if (m === 'tat') process.emit('SIGTERM'); });
   return;
 }
-const D = __dirname, PORT = 30071, GIST = PORT + 8, P = require('./packets.json'), sleep = ms => new Promise(r => setTimeout(r, ms));
+const D = __dirname, PORT = 30071, GIST = PORT + 8, P = require('./packets.json'), PACK = require('./cloud_pack'), sleep = ms => new Promise(r => setTimeout(r, ms));
 let ok = 0, bad = 0; const t = (n, c, x) => { console.log((c ? 'ĐẠT ' : 'LỖI ') + n + (c || x === undefined ? '' : ' → ' + JSON.stringify(x))); c ? ok++ : bad++; };
 
 // ---- Gist giả, trả lời chậm 0,5 giây và khó tính như thật: ghi chồng nhau hoặc dồn dập thì từ chối; hong/tuchoi = số lần đọc/ghi tới sẽ bị lỗi ----
@@ -16,7 +16,7 @@ const gsrv = http.createServer((q, r) => { const c = [], ghi = q.method === 'PAT
   if (ghi) { const f = JSON.parse(Buffer.concat(c)).files; for (const k in f) gist.files[k] = { content: f[k].content }; gist.log.push(Object.keys(f)); }
   r.setHeader('content-type', 'application/json'); r.end(JSON.stringify({ files: gist.files }));
 }, gist.cham)); }).listen(GIST, '127.0.0.1');
-const save = id => { try { return JSON.parse(gist.files['u_' + id + '.json'].content); } catch { return {}; } };
+const save = id => { try { return JSON.parse(PACK.unpack(gist.files['z_' + id + '.txt'].content)); } catch { return {}; } };
 
 // ---- client nhỏ ----
 const post = (port, p, o) => new Promise((ok2, no) => { const q = http.request({ host: '127.0.0.1', port, path: p, method: 'POST', agent: false, headers: { 'content-type': 'application/json' } }, r => { let d = ''; r.on('data', c => d += c); r.on('end', () => { try { ok2(JSON.parse(d)); } catch { ok2({ raw: d }); } }); }); q.on('error', no); q.end(JSON.stringify(o)); });
@@ -28,7 +28,7 @@ const one = (ty, v, s) => { if (ty === 'array') { const a = v || []; return Buff
 const mask = d => { const k = crypto.randomBytes(4), n = d.length, h = n < 126 ? Buffer.from([0x82, 128 | n]) : Buffer.from([0x82, 254, n >> 8, n & 255]); return Buffer.concat([h, k, Buffer.from(d.map((b, i) => b ^ k[i & 3]))]); };
 const vao = (port, tok) => new Promise((ok2, no) => { const q = http.request({ host: '127.0.0.1', port, path: '/?token=' + tok, agent: false, headers: { 'x-forwarded-for': '203.0.113.5', Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': crypto.randomBytes(16).toString('base64') } }); q.on('error', no); q.on('response', r => no(new Error('bị từ chối ' + r.statusCode))); q.on('upgrade', (_, s) => { s.on('error', () => {}); s.on('data', () => {}); const send = (op, o) => { const b = enc(P[op].c, o), h = Buffer.alloc(7); h.writeUInt32BE(7 + b.length, 0); h.writeUInt16BE(op, 4); s.write(mask(Buffer.concat([h, b]))); }; send(3004, {}); ok2({ s, send }); }); q.end(); });
 const thu = fn => fn().then(() => true, e => e.message);
-const bat = async (port, them) => { const data = fs.mkdtempSync(path.join(os.tmpdir(), 'ttg_vps2_')); let log = ''; const c = spawn(process.execPath, ['-r', __filename, 'boot.js'], { cwd: D, env: { ...process.env, PORT: port, HOST: '127.0.0.1', ADMIN_PASS: 'mat-khau-thu', TTG_SAVE: '', TTG_DATA_DIR: data, VPS2_GIST: GIST, TTG_GIST_ID: 'x', TTG_GITHUB_TOKEN: 'y', TTG_CLOUD_FORCE_PULL: '1', ...them }, stdio: ['ignore', 'pipe', 'inherit', 'ipc'] }); c.stdout.on('data', d => log += d); c.data = data; c.log = () => log; const t0 = Date.now(); while (await health(port) !== 200) { if (Date.now() - t0 > 30000) throw new Error('server không lên'); await sleep(50); } return c; };
+const bat = async (port, them) => { const data = fs.mkdtempSync(path.join(os.tmpdir(), 'ttg_vps2_')); let log = ''; const c = spawn(process.execPath, ['-r', __filename, 'boot.js'], { cwd: D, env: { ...process.env, PORT: port, HOST: '127.0.0.1', ADMIN_PASS: 'mat-khau-thu', TTG_SAVE: '', TTG_DATA_DIR: data, VPS2_GIST: GIST, TTG_GIST_ID: 'x', TTG_GITHUB_TOKEN: 'y', TTG_CLOUD_FORCE_PULL: '1', TTG_SAVE_MS: '600', ...them }, stdio: ['ignore', 'pipe', 'inherit', 'ipc'] }); c.stdout.on('data', d => log += d); c.data = data; c.log = () => log; const t0 = Date.now(); while (await health(port) !== 200) { if (Date.now() - t0 > 30000) throw new Error('server không lên'); await sleep(50); } return c; };
 const tat = c => new Promise(r => { const t0 = Date.now(); c.on('exit', () => r(Date.now() - t0)); c.send('tat'); setTimeout(() => c.kill('SIGKILL'), 25000).unref(); });
 const cho = async (fn, ms = 8000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await sleep(50); } return true; };
 
@@ -62,7 +62,7 @@ const doc = (c, f) => { try { return fs.readFileSync(path.join(c.data, f), 'utf8
     t('người đăng ký đúng lúc đổi bản vẫn vào được', (await thu(() => vao(PORT + 1, moi.token))) === true && (await post(PORT + 1, '/api/auth/login', { username: 'nguoi_moi', password: 'x1234' })).role_id === moi.role_id);
     t('phiên đăng nhập cấp lúc đổi bản vẫn dùng được', (await thu(() => vao(PORT + 1, lai.token))) === true);
     t('phiên admin của bản cũ không được mang sang', /401/.test(await thu(() => vao(PORT + 1, admCu))));
-    t('chat chung nói lúc đổi bản còn nguyên', JSON.stringify(JSON.parse(gist.files['world.json'].content)).includes('chat luc doi ban'));
+    t('chat chung nói lúc đổi bản còn nguyên', PACK.unpack(gist.files['z_world.txt'].content).includes('chat luc doi ban'));
     w.send(4002, { type: 1, name: 'TenSau' }); await cho(() => doc(B, luu(an.role_id)).includes('TenSau'));
     const c1 = await post(PORT + 1, '/api/auth/register', dk('nguoi_sau')); // làm bản mới đọc lại Gist lần nữa
     t('đọc lại Gist không ghi đè người đã vào bản mới', doc(B, luu(an.role_id)).includes('TenSau'));
@@ -73,7 +73,7 @@ const doc = (c, f) => { try { return fs.readFileSync(path.join(c.data, f), 'utf8
 
     // Nhịp lưu: tài khoản sớm, save thưa hơn
     gist.log = []; gist.cham = 20; A = await bat(PORT, { TTG_GIST_SYNC_MS: '3000' }); const x = await post(PORT, '/api/auth/register', dk('nguoi_nhip')); w = await vao(PORT, x.token);
-    const t0 = Date.now(), lan = () => gist.log.filter(l => l.includes('u_' + x.role_id + '.json')).length;
+    const t0 = Date.now(), lan = () => gist.log.filter(l => l.includes('z_' + x.role_id + '.txt')).length;
     for (let i = 0; i < 6; i++) { w.send(4002, { type: 1, name: 'Nhip' + i }); await cho(() => doc(A, luu(x.role_id)).includes('Nhip' + i)); }
     await cho(lan);
     const nhip = Math.ceil((Date.now() - t0) / 3000) + 1; t('save của người chơi gom lại, mỗi nhịp gửi nhiều nhất một lần', lan() >= 1 && lan() <= nhip, [lan(), nhip, gist.log]);

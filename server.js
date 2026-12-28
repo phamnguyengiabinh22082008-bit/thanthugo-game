@@ -1,9 +1,12 @@
 // Thần Thú GO – server offline (không cần cài thêm gói nào). Chạy: node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene'),STATIC=require('./static_cache'),HANDOVER=require('./handover');
+const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene'),STATIC=require('./static_cache'),WSZ=require('./ws_deflate'),HANDOVER=require('./handover');
 const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unhandled.log');
 const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
 const logged=new Set(),logOnce=(f,op,msg)=>{if(logged.has(f+op))return;logged.add(f+op);logLine(f,msg);}; // mỗi mã gói ghi một lần, khỏi đầy ổ đĩa
+// Lỗi làm sập server thì vẫn lưu dữ liệu mọi người chơi rồi mới tắt (host tự bật lại), không để mất mấy phút chưa kịp gửi
+let dangSap=false;
+process.on('uncaughtException',e=>{console.log('LỖI SẬP',e&&e.stack);logLine(LOG_ERR,'sập '+(e&&e.stack));if(dangSap)return;dangSap=true;try{SESS.flushAll();}catch{}Promise.race([STORE.finish(),new Promise(r=>setTimeout(r,25000))]).finally(()=>process.exit(1));});
 process.on('unhandledRejection',e=>{console.log('LỖI promise',e&&e.message);logOnce(LOG_ERR,String(e&&e.message),String(e&&e.stack));}); // một yêu cầu hỏng không được làm sập cả server
 const WEB=path.join(__dirname,'web'),STUDIO=path.join(__dirname,'studio_assets','resource','assets'),PORT=+process.env.PORT||30001,HOST=process.env.HOST||'0.0.0.0',ASSET_VER='fix30';
 const INT={int8:1,uint8:1,int16:2,uint16:2,int32:4,uint32:4,int64:8,uint64:8,number:8};
@@ -38,7 +41,7 @@ function dec(defs,c){
 function packet(op,obj){
   const body=Buffer.concat(enc(P[op].s,obj,[])),h=Buffer.alloc(7);h.writeUInt32BE(7+body.length);h.writeUInt16BE(op,4);return Buffer.concat([h,body]);
 }
-function frame(d){const n=d.length;let h;if(n<126)h=Buffer.from([0x82,n]);else if(n<65536){h=Buffer.from([0x82,126,n>>8,n&255]);}else{h=Buffer.alloc(10);h[0]=0x82;h[1]=127;h.writeBigUInt64BE(BigInt(n),2);}return Buffer.concat([h,d]);}
+function frame(d,b0=0x82){const n=d.length;let h;if(n<126)h=Buffer.from([b0,n]);else if(n<65536){h=Buffer.from([b0,126,n>>8,n&255]);}else{h=Buffer.alloc(10);h[0]=b0;h[1]=127;h.writeBigUInt64BE(BigInt(n),2);}return Buffer.concat([h,d]);}
 const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg','.mp4':'video/mp4'};
 // Tìm ảnh theo tên gốc (bỏ mã băm) trong web/, nếu thiếu thì lấy từ 4.718 file gốc nhà phát hành trong studio_assets/
 const bare=p=>path.basename(p).replace(/_[0-9a-f]{6,10}(?=\.\w+$)/,'');
@@ -81,6 +84,10 @@ function missing(f,r){
   if(/\.mp3$/.test(f)){r.writeHead(204);return r.end();}if(/\/font\/number_vip_[^/]+\.fnt$/.test(f)){const vf=path.join(WEB,'resource','assets','font','vip_charge_2b987c26.fnt');if(fs.existsSync(vf))return fs.readFile(vf,(e2,d2)=>{r.writeHead(200,{'content-type':'application/json'});r.end(d2||'');});}const ic=IF.resolve(f,WEB);if(ic){if(ic.file)return fs.readFile(ic.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});r.writeHead(200,{'content-type':'image/png'});return r.end(ic.buf);}console.log('404',f);r.writeHead(404);return r.end();
 }
 const CLIENTS=new Set();
+// Cho /health: số giây CPU đã dùng (Render free chỉ có 0,1 CPU) và lượng đã gửi ra ngoài (Render free cho 5 GB/tháng), tính từ lúc bật
+const cpuS=()=>{const c=process.cpuUsage();return Math.round((c.user+c.system)/1e6);};
+const dangMo=new Set();let daGui=0;
+const outMB=()=>{let n=daGui+STORE.sentBytes();for(const s of dangMo)n+=s.bytesWritten;return Math.round(n/1048576);};
 // Đẩy gói của phiên offline: chỉ tới người đang ở phiên đó. Trước đây gửi cho cả người đã đăng nhập nên họ thấy pet, túi đồ của chủ server
 const pushAll=(op,obj)=>CLIENTS.forEach(fn=>{if(fn.offline)fn(op,obj);});
 const readJson=AUTH.readJsonBody;
@@ -118,7 +125,7 @@ const srv=http.createServer((q,r)=>{
   f=path.posix.normalize(f.replace(/\\/g,'/'));if(f==='/')f='/index.html';
   if(f==='/health'||f==='/ping'){
     r.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});
-    return r.end(JSON.stringify({ok:true,status:'alive',uptime:Math.floor(process.uptime()),clients:CLIENTS.size,onlinePlayers:SESS.hub.onlineCount(),registeredUsers:AUTH.listUsers().length,memMB:Math.round(process.memoryUsage().rss/1048576),cloudSave:STORE.isGistEnabled()?'gist':SAVE.isCloudEnabled(),...STORE.cloudInfo()}));
+    return r.end(JSON.stringify({ok:true,status:'alive',uptime:Math.floor(process.uptime()),clients:CLIENTS.size,onlinePlayers:SESS.hub.onlineCount(),registeredUsers:AUTH.listUsers().length,memMB:Math.round(process.memoryUsage().rss/1048576),cpuS:cpuS(),outMB:outMB(),...WSZ.info(),cloudSave:STORE.isGistEnabled()?'gist':SAVE.isCloudEnabled(),...STORE.cloudInfo()}));
   }
   if(f==='/log'){r.writeHead(204);return r.end();}
   // Ảnh banner Gacha Thường (Pichu theo yêu cầu) & Gacha VIP (không sửa file gốc trong web/)
@@ -152,6 +159,7 @@ const srv=http.createServer((q,r)=>{
   const hdr={'content-type':MIME[path.extname(full)]||'application/octet-stream','cache-control':isStaticAsset&&hasVer?'public, max-age=604800':'no-cache'};
   STATIC.send(q,r,full,hdr,d=>patchText(f,d),()=>missing(f,r));
 });
+srv.on('connection',s=>{dangMo.add(s);s.on('close',()=>{dangMo.delete(s);daGui+=s.bytesWritten;});});
 const MAX_PKT=1<<20; // gói của client chỉ vài KB, quá 1 MB là gói phá
 srv.on('upgrade',(q,s)=>{
   if(HANDOVER.hold(q,()=>srv.emit('upgrade',q,s)))return;
@@ -160,15 +168,16 @@ srv.on('upgrade',(q,s)=>{
   const acc=AUTH.verifyToken(tok);
   if(khachLa(q,acc)){s.on('error',()=>{});return s.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');}
   const key=crypto.createHash('sha1').update(q.headers['sec-websocket-key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
-  s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+key+'\r\n\r\n');
+  const nen=WSZ.open(q,acc&&acc.role_id,MAX_PKT);
+  s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+key+'\r\n'+(nen?WSZ.HEADER:'')+'\r\n');
   let buf=Buffer.alloc(0),data=Buffer.alloc(0);s.on('error',()=>{});
   const sessH=acc?SESS.getSession(acc):H;
-  const send=(op,obj)=>{try{s.write(frame(packet(op,obj||{})));}catch(e){console.log('encode',op,e.message);}};
+  const send=(op,obj)=>{try{const d=packet(op,obj||{}),z=nen&&nen.deflate(d);s.write(z?frame(z,0xc2):frame(d));}catch(e){console.log('encode',op,e.message);}};
   // Giữ kết nối WebSocket ổn định qua proxy Cloud (Render / Hugging Face / Cloudflare) bằng RFC-6455 Ping mỗi 25s
   const pingTimer=setInterval(()=>{try{if(!s.destroyed)s.write(Buffer.from([0x89,0x00]));}catch{}},25000);
   if(pingTimer.unref)pingTimer.unref();
   if(acc)SESS.hub.setOnline(acc.role_id,send,acc.username);
-  const cleanup=()=>{clearInterval(pingTimer);CLIENTS.delete(send);if(acc){SESS.hub.setOffline(acc.role_id,send);SESS.leave(acc.role_id);}};
+  const cleanup=()=>{clearInterval(pingTimer);if(nen)nen.closed();CLIENTS.delete(send);if(acc){SESS.hub.setOffline(acc.role_id,send);SESS.leave(acc.role_id);}};
   send.offline=!acc;CLIENTS.add(send);s.on('close',cleanup);s.on('end',cleanup);
   s.on('data',d=>{
     buf=Buffer.concat([buf,d]);
@@ -177,11 +186,12 @@ srv.on('upgrade',(q,s)=>{
       if(n===126){if(buf.length<4)return;n=buf.readUInt16BE(2);i=4;}else if(n===127){if(buf.length<10)return;n=Number(buf.readBigUInt64BE(2));i=10;}
       if(n>MAX_PKT)return s.destroy();
       if(buf.length<i+4+n)return;
-      const op0=buf[0]&15,m=buf.subarray(i,i+4),pl=Buffer.from(buf.subarray(i+4,i+4+n));buf=buf.subarray(i+4+n);
+      const b0=buf[0],op0=b0&15,m=buf.subarray(i,i+4);let pl=Buffer.from(buf.subarray(i+4,i+4+n));buf=buf.subarray(i+4+n);
       pl.forEach((_,k)=>pl[k]^=m[k&3]);
       if(op0===8)return s.end();
       if(op0===9){try{s.write(Buffer.from([0x8a,0x00]));}catch{}continue;}
       if(op0>8)continue;
+      if(nen){try{pl=nen.read(b0,pl);}catch{return s.destroy();}if(!pl)continue;}
       data=Buffer.concat([data,pl]);
       while(data.length>=7&&data.length>=data.readUInt32BE(0)){
         const len=data.readUInt32BE(0);if(len<7)return s.destroy(); // độ dài 0 từng làm vòng lặp này chạy mãi, đứng cả server

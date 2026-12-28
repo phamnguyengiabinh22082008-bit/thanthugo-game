@@ -45,8 +45,8 @@ function load() {
   return db;
 }
 
-function persist() {
-  STORE.writeJson(FILE, load());
+function persist(soon) {
+  STORE.writeJson(FILE, load(), { soon });
 }
 
 function normUser(u) {
@@ -109,6 +109,7 @@ function register(usernameRaw, password, confirmPassword) {
   if (data.users[key]) {
     return { ok: false, msg: 'Tên tài khoản này đã có người đăng ký.' };
   }
+  if (STORE.cloudFull()) return { ok: false, msg: 'Server đã đủ người chơi, tạm thời chưa nhận thêm tài khoản mới.' };
   const salt = crypto.randomBytes(16).toString('hex');
   const role_id = data.nextRoleId++;
   const acc = {
@@ -121,7 +122,7 @@ function register(usernameRaw, password, confirmPassword) {
   };
   data.users[key] = acc;
   const token = issueToken(acc);
-  persist();
+  persist(true);
   return { ok: true, token, role_id, username };
 }
 

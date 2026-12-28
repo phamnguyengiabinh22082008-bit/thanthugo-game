@@ -721,7 +721,7 @@ function createSession(opts = {}) {
     M[k] = function () {
       A4M.setActive(A4);
       const x = f.apply(this, arguments);
-      if (FLUSH_OPS.has(k)) SAVE.flush(state);
+      if (FLUSH_OPS.has(k) && !SAVE.lazy) SAVE.flush(state);
       else SAVE.touch(state);
       if (hub && PROFILE_OPS.has(k)) publishProfile();
       return x;

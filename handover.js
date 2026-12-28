@@ -34,7 +34,7 @@ function hold(q, again) {
   if (q.held || process.uptime() > WINDOW || !STORE.isGistEnabled()) return false;
   try { if (!needs(q)) return false; } catch { return false; }
   q.held = true;
-  q.socket.on('error', () => {});
+  if (!q.socket.listenerCount('error')) q.socket.on('error', () => {}); // proxy dùng chung một kết nối cho nhiều yêu cầu, thêm mãi thì dồn lại
   if (!reserved && q.url.startsWith('/api/auth/register')) { reserved = true; AUTH.reserveIds(5); } // bản cũ có thể vừa cấp mấy mã người chơi kế tiếp
   fresh().then(() => { if (!q.socket.destroyed) again(); });
   return true;
