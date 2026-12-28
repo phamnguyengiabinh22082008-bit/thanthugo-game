@@ -666,7 +666,9 @@ const DEFAULT_M = createSession({ isMultiplayer: false });
 ['SIGINT', 'SIGTERM'].forEach(sg => process.on(sg, () => {
   DEFAULT_M._flush();
   if (SAVE_DEF.isCloudEnabled()) {
-    Promise.race([SAVE_DEF.flushCloud(), new Promise(r => setTimeout(r, 4000))]).finally(() => process.exit(0));
+    // Lưu xong dữ liệu người chơi (sessions.js vừa gom ngay sau đây) rồi mới tới save.json và tắt. Render cho tối đa 30 giây
+    const sent = Promise.resolve().then(() => require('./world_store').finish()).then(() => SAVE_DEF.flushCloud());
+    Promise.race([sent, new Promise(r => setTimeout(r, 25000))]).finally(() => process.exit(0));
   } else process.exit(0);
 }));
 process.on('exit', () => DEFAULT_M._flush());

@@ -175,6 +175,23 @@ function listUsers() {
   }));
 }
 
+// Nhận thêm tài khoản và phiên đăng nhập mà bản cũ vừa lưu (handover.js), không ghi đè thứ bản này đang có. Phiên admin thì không nhận: bản cũ có thể cấp không cần mật khẩu
+function mergeAccounts(raw) {
+  const other = JSON.parse(raw), data = load(), used = new Set(Object.values(data.users).map(u => u.role_id));
+  let added = 0;
+  for (const [k, u] of Object.entries(other.users || {})) {
+    if (k !== ADMIN_KEY && !data.users[k] && !used.has(u.role_id)) { data.users[k] = u; added++; }
+  }
+  for (const [tk, info] of Object.entries(other.tokens || {})) {
+    if (info && info.key !== ADMIN_KEY && data.users[info.key] && !data.tokens[tk]) { data.tokens[tk] = info; added++; }
+  }
+  data.nextRoleId = Math.max(data.nextRoleId, +other.nextRoleId || 0);
+  if (added) persist();
+}
+function reserveIds(n) {
+  load().nextRoleId += n;
+}
+
 function reloadFromDisk() {
   db = null;
   return load();
@@ -239,4 +256,4 @@ function handleHttp(q, r) {
   return true;
 }
 
-module.exports = { register, login, verifyToken, logout, listUsers, reloadFromDisk, handleHttp, readJsonBody, isStranger, isAdminPassword, prepareAdmin: adminPassword };
+module.exports = { register, login, verifyToken, logout, listUsers, reloadFromDisk, mergeAccounts, reserveIds, handleHttp, readJsonBody, isStranger, isAdminPassword, prepareAdmin: adminPassword };

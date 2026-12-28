@@ -66,4 +66,14 @@ function send(q, r, file, hdr, patch, missing) {
   });
 }
 
-module.exports = { send, stats: () => ({ files: MEM.size, bytes: used }) };
+// Chuẩn bị sẵn từng file một trước khi mở cửa; file nào lỗi thì bỏ qua, có người xin sẽ làm lại
+function warm(list, done) {
+  const t = Date.now(), next = i => {
+    if (i >= list.length) { console.log('Đã nén sẵn', MEM.size, 'file client trong', Date.now() - t, 'ms'); return done(); }
+    const [file, patch] = list[i];
+    fs.stat(file, (e, st) => e ? next(i + 1) : pack(file, st, patch, () => next(i + 1)));
+  };
+  next(0);
+}
+
+module.exports = { send, warm, stats: () => ({ files: MEM.size, bytes: used }) };

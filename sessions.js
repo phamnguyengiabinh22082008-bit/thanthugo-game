@@ -7,6 +7,7 @@ const { createWorldHub } = require('./world_hub');
 const MAX_CACHED = 25;
 const hub = createWorldHub();
 const sessions = new Map(); // role_id -> { M, lastUsed, role_id, username }
+const opened = new Set(); // ai đã vào từ lúc bật server (handover.js không ghi đè dữ liệu của họ)
 
 function getSession(acc) {
   if (!acc || !acc.role_id) return H;
@@ -38,7 +39,16 @@ function getSession(acc) {
   });
   entry = { M, lastUsed: Date.now(), role_id: rid, username: acc.username };
   sessions.set(rid, entry);
+  opened.add(rid);
   return M;
+}
+
+// Người chơi vừa thoát: đưa save lên Gist luôn, không đợi nhịp 2 phút, vì lần vào lại có thể rơi trúng bản mới (handover.js)
+function leave(rid) {
+  const entry = sessions.get(rid);
+  if (!entry || hub.onlineIds().includes(rid)) return;
+  try { entry.M._flush(); } catch {}
+  STORE.flushCloud(`u_${rid}.json`);
 }
 
 function flushAll() {
@@ -54,4 +64,4 @@ function flushAll() {
 }));
 process.on('exit', flushAll);
 
-module.exports = { hub, getSession, flushAll, listActive: () => [...sessions.keys()] };
+module.exports = { hub, getSession, opened, leave, flushAll, listActive: () => [...sessions.keys()] };

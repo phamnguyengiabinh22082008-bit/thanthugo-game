@@ -66,6 +66,12 @@ function createWorldHub() {
     STORE.writeJson(WORLD_FILE, state);
   }
 
+  // Lấy lại dữ liệu chung (bang, bạn bè, chat…) mà bản cũ vừa lưu, xem handover.js
+  function reloadWorld(raw) {
+    const w = JSON.parse(raw);
+    for (const k of Object.keys(state)) if (w[k] !== undefined) state[k] = w[k];
+  }
+
   // ===== Online / Broadcast =====
   function setOnline(roleId, send, username) {
     online.set(roleId, { role_id: roleId, send, username });
@@ -360,7 +366,7 @@ function createWorldHub() {
   }
 
   return {
-    state, touchWorld, flushWorld,
+    state, touchWorld, flushWorld, reloadWorld,
     setOnline, setOffline, onlineCount, onlineIds, sendTo, broadcast,
     updateProfile, getProfile, allProfiles, profileToSimpleRole,
     swapArenaRanks, setArenaRank, recordWorldBossDmg,

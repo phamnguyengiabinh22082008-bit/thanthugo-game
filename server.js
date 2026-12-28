@@ -1,6 +1,6 @@
 // Thần Thú GO – server offline (không cần cài thêm gói nào). Chạy: node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene'),STATIC=require('./static_cache');
+const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene'),STATIC=require('./static_cache'),HANDOVER=require('./handover');
 const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unhandled.log');
 const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
 const logged=new Set(),logOnce=(f,op,msg)=>{if(logged.has(f+op))return;logged.add(f+op);logLine(f,msg);}; // mỗi mã gói ghi một lần, khỏi đầy ổ đĩa
@@ -87,6 +87,7 @@ const readJson=AUTH.readJsonBody;
 const khachLa=(q,acc)=>!acc&&AUTH.isStranger(q);
 const tuChoi=r=>{r.writeHead(401,{'content-type':'application/json; charset=utf-8'});r.end('{"ok":false,"code":3,"msg":"Cần đăng nhập"}');};
 const srv=http.createServer((q,r)=>{
+  if(HANDOVER.hold(q,()=>srv.emit('request',q,r)))return;
   if(AUTH.handleHttp(q,r))return;
   if(ADM.handle(q,r,H,pushAll,SESS,AUTH))return;
   if(q.method==='POST'&&q.url.split('?')[0]==='/api/quick_level'){
@@ -117,7 +118,7 @@ const srv=http.createServer((q,r)=>{
   f=path.posix.normalize(f.replace(/\\/g,'/'));if(f==='/')f='/index.html';
   if(f==='/health'||f==='/ping'){
     r.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});
-    return r.end(JSON.stringify({ok:true,status:'alive',uptime:Math.floor(process.uptime()),clients:CLIENTS.size,onlinePlayers:SESS.hub.onlineCount(),registeredUsers:AUTH.listUsers().length,memMB:Math.round(process.memoryUsage().rss/1048576),cloudSave:STORE.isGistEnabled()?'gist':SAVE.isCloudEnabled()}));
+    return r.end(JSON.stringify({ok:true,status:'alive',uptime:Math.floor(process.uptime()),clients:CLIENTS.size,onlinePlayers:SESS.hub.onlineCount(),registeredUsers:AUTH.listUsers().length,memMB:Math.round(process.memoryUsage().rss/1048576),cloudSave:STORE.isGistEnabled()?'gist':SAVE.isCloudEnabled(),...STORE.cloudInfo()}));
   }
   if(f==='/log'){r.writeHead(204);return r.end();}
   // Ảnh banner Gacha Thường (Pichu theo yêu cầu) & Gacha VIP (không sửa file gốc trong web/)
@@ -153,6 +154,7 @@ const srv=http.createServer((q,r)=>{
 });
 const MAX_PKT=1<<20; // gói của client chỉ vài KB, quá 1 MB là gói phá
 srv.on('upgrade',(q,s)=>{
+  if(HANDOVER.hold(q,()=>srv.emit('upgrade',q,s)))return;
   let tok='';
   try{tok=new URL(q.url||'/', 'http://localhost').searchParams.get('token')||'';}catch{}
   const acc=AUTH.verifyToken(tok);
@@ -166,7 +168,7 @@ srv.on('upgrade',(q,s)=>{
   const pingTimer=setInterval(()=>{try{if(!s.destroyed)s.write(Buffer.from([0x89,0x00]));}catch{}},25000);
   if(pingTimer.unref)pingTimer.unref();
   if(acc)SESS.hub.setOnline(acc.role_id,send,acc.username);
-  const cleanup=()=>{clearInterval(pingTimer);CLIENTS.delete(send);if(acc)SESS.hub.setOffline(acc.role_id,send);};
+  const cleanup=()=>{clearInterval(pingTimer);CLIENTS.delete(send);if(acc){SESS.hub.setOffline(acc.role_id,send);SESS.leave(acc.role_id);}};
   send.offline=!acc;CLIENTS.add(send);s.on('close',cleanup);s.on('end',cleanup);
   s.on('data',d=>{
     buf=Buffer.concat([buf,d]);
@@ -193,4 +195,7 @@ srv.on('upgrade',(q,s)=>{
     }
   });
 });
-srv.listen(PORT,HOST,()=>{console.log('Mở trình duyệt: http://localhost:'+PORT+' (bind '+HOST+':'+PORT+')');AUTH.prepareAdmin();});
+const moCua=()=>srv.listen(PORT,HOST,()=>{console.log('Mở trình duyệt: http://localhost:'+PORT+' (bind '+HOST+':'+PORT+')');AUTH.prepareAdmin();});
+// CPU của Render free rất yếu: vá và nén sẵn các file nặng rồi mới nhận khách, lúc đó bản cũ vẫn đang phục vụ
+const fileNang=()=>['js','resource/i18n','resource/config'].flatMap(d=>fs.readdirSync(path.join(WEB,d)).filter(f=>d==='js'?/\.js$/.test(f):/^(language_vi_|cq_\d+_).*\.json$/.test(f)).map(f=>'/'+d+'/'+f));
+if(process.env.RENDER)STATIC.warm(fileNang().map(f=>[path.join(WEB,f),d=>patchText(f,d)]),moCua);else moCua();

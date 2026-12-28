@@ -82,16 +82,7 @@ async function pushToCloudNow(raw) {
   const run = (async () => {
     try {
       if (mode === 'gist') {
-        await fetchTimeout(`https://api.github.com/gists/${process.env.TTG_GIST_ID}`, {
-          method: 'PATCH',
-          headers: {
-            Authorization: `Bearer ${process.env.TTG_GITHUB_TOKEN}`,
-            Accept: 'application/vnd.github+json',
-            'Content-Type': 'application/json',
-            'User-Agent': 'ThanThuGo-Server',
-          },
-          body: JSON.stringify({ files: { 'save.json': { content: raw } } }),
-        });
+        if (!await require('./world_store').patchGist(() => ({ 'save.json': raw }))) throw new Error('Gist không nhận');
       } else if (mode === 'upstash') {
         const key = process.env.TTG_SAVE_KEY || 'thanthugo:save';
         const base = process.env.UPSTASH_REDIS_REST_URL.replace(/\/+$/, '');
