@@ -16,7 +16,7 @@ services:
         value: "0.0.0.0"
       - key: NODE_OPTIONS
         value: "--max-old-space-size=384"
-      # Đặt mật khẩu khóa trang /admin khi mở công khai trên web (tùy chọn)
+      # Mật khẩu của acc admin và trang /admin. Phải đặt thì mới vào được: để trống, server tự tạo mật khẩu trong data/admin_pass.txt mà Render không cho xem
       - key: ADMIN_PASS
         sync: false
       # Lưu save.json vĩnh viễn lên GitHub Gist miễn phí (chống mất save khi Render khởi động lại)

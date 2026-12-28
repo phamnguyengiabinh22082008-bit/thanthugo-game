@@ -111,9 +111,10 @@ function connectWs(token) {
 }
 
 async function run() {
+  const ADMIN_PASS = 'thu-admin-mp';
   const srv = spawn(process.execPath, ['server.js'], {
     cwd: D,
-    env: { ...process.env, PORT, HOST: '127.0.0.1', TTG_DATA_DIR: DATA_DIR, TTG_SAVE: TMP_SAVE },
+    env: { ...process.env, ADMIN_PASS, PORT, HOST: '127.0.0.1', TTG_DATA_DIR: DATA_DIR, TTG_SAVE: TMP_SAVE },
   });
   let srvErr = '';
   srv.stderr.on('data', d => srvErr += d);
@@ -229,13 +230,14 @@ async function run() {
     const frA = await wsA.call(4411, {}, 120);
     t('Chấp nhận kết bạn: nguoiA và nguoiB thành bạn bè thật', (frA?.good_list || []).some(x => x.f_role_id === regB.role_id));
 
-    // 10. Boss Thế Giới & Điện Tinh Linh dùng chung + Tài khoản Admin không cần mật khẩu
+    // 10. Boss Thế Giới & Điện Tinh Linh dùng chung + Tài khoản Admin
     await wsA.call(11001, {}, 180);
     const wbB = await wsB.call(11000, {}, 150);
     t('Boss Thế Giới chung: nguoiB thấy sát thương thật của nguoiA trên BXH', (wbB?.role_rank || []).some(x => x.role_id === regA.role_id && x.score > 0));
 
-    const admLogin = JSON.parse((await reqHttp('/api/auth/login', { method: 'POST', json: { username: 'admin_Binh22082008.', password: '' } })).body);
-    t('Tài khoản Admin "admin_Binh22082008." đăng nhập không cần mật khẩu', admLogin.ok === true && admLogin.isAdmin === true && admLogin.role_id === 9999);
+    const admNoPass = JSON.parse((await reqHttp('/api/auth/login', { method: 'POST', json: { username: 'admin_Binh22082008.', password: '' } })).body);
+    const admLogin = JSON.parse((await reqHttp('/api/auth/login', { method: 'POST', json: { username: 'admin_Binh22082008.', password: ADMIN_PASS } })).body);
+    t('Tài khoản Admin: thiếu mật khẩu bị từ chối, đúng ADMIN_PASS thì vào được', admNoPass.ok === false && !admNoPass.token && admLogin.ok === true && admLogin.isAdmin === true && admLogin.role_id === 9999);
     const wsAdm = await connectWs(admLogin.token);
     await wsAdm.call(3004, {}, 700);
     const rAdm = wsAdm.last(3004)?.role;

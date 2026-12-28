@@ -12,9 +12,10 @@ const enc = (defs, o, out = []) => { for (const [n, t, s] of Object.values(defs 
 const dec = (defs, c) => { const o = {}; const one = t => { if (t === 'string') { const n = c.b.readUInt16BE(c.i); c.i += 2 + n; return c.b.toString('utf8', c.i - n, c.i); } if (!INT[t]) return dec(P[t], c); const n = INT[t], i = c.i; c.i += n; return t === 'number' ? c.b.readDoubleBE(i) : n === 8 ? Number(c.b.readBigInt64BE(i)) : t[0] === 'u' ? c.b.readUIntBE(i, n) : c.b.readIntBE(i, n); }; for (const [n, t, s] of Object.values(defs || [])) { if (t === 'array') { let l = one('uint8'); if (l === 255) l = one('int16'); o[n] = Array.from({ length: l }, () => one(s)); } else o[n] = one(t); } return o; };
 const pkt = (op, o) => { const b = Buffer.concat(enc(P[op].c, o)), h = Buffer.alloc(7); h.writeUInt32BE(7 + b.length); h.writeUInt16BE(op, 4); return Buffer.concat([h, b]); };
 const mask = d => { const n = d.length, m = Buffer.from([1, 2, 3, 4]), hd = Buffer.alloc(n < 126 ? 2 : 4); hd[0] = 0x82; if (n < 126) hd[1] = 128 | n; else { hd[1] = 128 | 126; hd.writeUInt16BE(n, 2); } const pl = Buffer.from(d); for (let i = 0; i < n; i++) pl[i] ^= m[i & 3]; return Buffer.concat([hd, m, pl]); };
+const PASS = 'thu-admin-fix5'; // /admin luôn cần mật khẩu (VPS1)
 const postJson = (p, body) => new Promise((res, rej) => {
   const data = JSON.stringify(body || {});
-  const q = http.request({ host: '127.0.0.1', port: PORT, path: p, method: 'POST', headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(data) } }, r => {
+  const q = http.request({ host: '127.0.0.1', port: PORT, path: p, method: 'POST', headers: { authorization: 'Basic ' + Buffer.from('admin:' + PASS).toString('base64'), 'content-type': 'application/json', 'content-length': Buffer.byteLength(data) } }, r => {
     let s = ''; r.on('data', c => s += c); r.on('end', () => { try { res(JSON.parse(s)); } catch { res({}); } });
   });
   q.on('error', rej); q.write(data); q.end();
@@ -80,7 +81,7 @@ t('#2 thứ tự ưu tiên đánh đơn thể = [6,5,4,3,2,1] (hàng trước d�
 }
 
 // 3) Integration test #4 & #5 qua server thật (WS + HTTP)
-const srv = spawn(process.execPath, ['server.js'], { cwd: D, env: { ...process.env, PORT, TTG_SAVE: TMP } });
+const srv = spawn(process.execPath, ['server.js'], { cwd: D, env: { ...process.env, PORT, TTG_SAVE: TMP, ADMIN_PASS: PASS } });
 const done = () => { srv.kill('SIGKILL'); try { fs.rmSync(TMP, { force: true }); } catch {} console.log(ok ? '\nKẾT QUẢ: TẤT CẢ ĐẠT' : '\nCÓ LỖI'); process.exit(ok ? 0 : 1); };
 
 setTimeout(() => {

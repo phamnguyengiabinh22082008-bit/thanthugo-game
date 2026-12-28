@@ -1,5 +1,7 @@
 // Thần Thú GO – Hệ thống Đăng Ký / Đăng Nhập tài khoản riêng cho chế độ Nhiều Người Chơi
 // Đăng ký: Tên tài khoản, Mật khẩu, Xác nhận mật khẩu. Đăng nhập: Tên tài khoản, Mật khẩu.
+const fs = require('fs');
+const path = require('path');
 const crypto = require('crypto');
 const STORE = require('./world_store');
 
@@ -7,7 +9,27 @@ const FILE = 'accounts.json';
 const ADMIN_USERNAME = 'admin_Binh22082008.';
 const ADMIN_KEY = ADMIN_USERNAME.toLowerCase();
 const ADMIN_ROLE_ID = 9999;
+const ADMIN_PASS_FILE = path.join(STORE.DATA_DIR, 'admin_pass.txt');
 let db = null;
+let adminPass = '';
+
+// Một mật khẩu dùng chung cho acc admin và trang /admin: biến môi trường ADMIN_PASS (server trên mạng),
+// không có thì lấy trong data/admin_pass.txt (tự tạo ngẫu nhiên lần chạy đầu; muốn đổi thì sửa file rồi chạy lại server).
+function adminPassword() {
+  if (adminPass) return adminPass;
+  adminPass = process.env.ADMIN_PASS || '';
+  if (!adminPass) { try { adminPass = fs.readFileSync(ADMIN_PASS_FILE, 'utf8').trim(); } catch {} }
+  if (!adminPass) {
+    adminPass = crypto.randomBytes(9).toString('base64url');
+    try { fs.writeFileSync(ADMIN_PASS_FILE, adminPass + '\n', { mode: 0o600 }); } catch (e) { console.log('[Admin] Không ghi được file mật khẩu:', e.message); }
+  }
+  if (!process.env.ADMIN_PASS) console.log('[Admin] Chưa đặt ADMIN_PASS, mật khẩu admin nằm trong', ADMIN_PASS_FILE);
+  return adminPass;
+}
+function isAdminPassword(p) {
+  const sha = s => crypto.createHash('sha256').update(String(s)).digest();
+  return crypto.timingSafeEqual(sha(p), sha(adminPassword()));
+}
 
 function load() {
   if (db) return db;
@@ -15,6 +37,11 @@ function load() {
   db = (raw && typeof raw === 'object' && raw.users)
     ? Object.assign({ nextRoleId: 10001, users: {}, tokens: {} }, raw)
     : { nextRoleId: 10001, users: {}, tokens: {} };
+  // Phiên admin cấp từ hồi chưa cần mật khẩu, hoặc theo mật khẩu cũ: bỏ hết, phải đăng nhập lại
+  const adm = db.users[ADMIN_KEY];
+  if (adm && !verifyPass(adminPassword(), adm.salt, adm.hash)) {
+    for (const [tk, info] of Object.entries(db.tokens)) if (info && info.key === ADMIN_KEY) delete db.tokens[tk];
+  }
   return db;
 }
 
@@ -50,36 +77,22 @@ function issueToken(acc) {
   return token;
 }
 
-function isAdminUser(u) {
-  return userKey(u) === ADMIN_KEY;
-}
 function ensureAdminAccount() {
   const data = load();
-  if (!data.users[ADMIN_KEY]) {
-    data.users[ADMIN_KEY] = {
-      role_id: ADMIN_ROLE_ID,
-      username: ADMIN_USERNAME,
-      isAdmin: true,
-      salt: '',
-      hash: '',
-      createdAt: Date.now(),
-      lastLogin: Date.now(),
-    };
-    persist();
-  } else if (!data.users[ADMIN_KEY].isAdmin) {
-    data.users[ADMIN_KEY].isAdmin = true;
-    persist();
+  const acc = data.users[ADMIN_KEY] || (data.users[ADMIN_KEY] = { role_id: ADMIN_ROLE_ID, username: ADMIN_USERNAME, createdAt: Date.now() });
+  acc.isAdmin = true;
+  if (!verifyPass(adminPassword(), acc.salt, acc.hash)) {
+    acc.salt = crypto.randomBytes(16).toString('hex');
+    acc.hash = hashPass(adminPassword(), acc.salt);
   }
-  return data.users[ADMIN_KEY];
+  return acc;
 }
 
 function register(usernameRaw, password, confirmPassword) {
   const data = load();
   const username = normUser(usernameRaw);
   const key = userKey(username);
-  if (key === ADMIN_KEY) {
-    return { ok: false, msg: 'Tài khoản admin đã có sẵn — hãy chuyển sang tab Đăng nhập và nhập tên tài khoản (không cần mật khẩu).' };
-  }
+  if (key === ADMIN_KEY) return { ok: false, msg: 'Tên tài khoản này đã có người đăng ký.' };
   if (!username || username.length < 3 || username.length > 20) {
     return { ok: false, msg: 'Tên tài khoản cần từ 3 đến 20 ký tự.' };
   }
@@ -116,6 +129,7 @@ function login(usernameRaw, password) {
   const data = load();
   const key = userKey(usernameRaw);
   if (key === ADMIN_KEY) {
+    if (!isAdminPassword(password || '')) return { ok: false, msg: 'Sai tên tài khoản hoặc mật khẩu.' };
     const acc = ensureAdminAccount();
     acc.lastLogin = Date.now();
     const token = issueToken(acc);
@@ -170,8 +184,20 @@ function readJsonBody(req) {
   return new Promise(res => {
     let d = '';
     req.on('data', c => { if (d.length < 32768) d += c; });
-    req.on('end', () => { try { res(JSON.parse(d || '{}')); } catch { res({}); } });
+    req.on('end', () => {
+      let o = {}; try { o = Object(JSON.parse(d || '{}')); } catch {}
+      for (const k in o) if (typeof o[k] === 'object') delete o[k]; // {"username":{"toString":1}} từng làm yêu cầu lỗi giữa chừng, không có trả lời
+      res(o);
+    });
   });
+}
+
+// Khách chưa đăng nhập chỉ vào được phiên offline khi chơi ngay trên máy hoặc mạng nhà. Đi qua link công khai (có proxy đứng trước)
+// hoặc từ địa chỉ Internet thì phải đăng nhập, nếu không người lạ chơi thẳng vào save.json của chủ server
+const HOME_IP = /^(::1$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|f[cd][0-9a-f]{2}:|fe80:)/i;
+function isStranger(q) {
+  if (process.env.TTG_NOAUTH === '1') return false;
+  return !!q.headers['x-forwarded-for'] || !HOME_IP.test(String(q.socket.remoteAddress || '').replace(/^::ffff:/i, ''));
 }
 
 function handleHttp(q, r) {
@@ -213,4 +239,4 @@ function handleHttp(q, r) {
   return true;
 }
 
-module.exports = { register, login, verifyToken, logout, listUsers, reloadFromDisk, handleHttp };
+module.exports = { register, login, verifyToken, logout, listUsers, reloadFromDisk, handleHttp, readJsonBody, isStranger, isAdminPassword, prepareAdmin: adminPassword };

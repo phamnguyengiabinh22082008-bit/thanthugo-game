@@ -1,8 +1,10 @@
 // Thần Thú GO – server offline (không cần cài thêm gói nào). Chạy: node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene');
+const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene'),STATIC=require('./static_cache');
 const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unhandled.log');
 const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
+const logged=new Set(),logOnce=(f,op,msg)=>{if(logged.has(f+op))return;logged.add(f+op);logLine(f,msg);}; // mỗi mã gói ghi một lần, khỏi đầy ổ đĩa
+process.on('unhandledRejection',e=>{console.log('LỖI promise',e&&e.message);logOnce(LOG_ERR,String(e&&e.message),String(e&&e.stack));}); // một yêu cầu hỏng không được làm sập cả server
 const WEB=path.join(__dirname,'web'),STUDIO=path.join(__dirname,'studio_assets','resource','assets'),PORT=+process.env.PORT||30001,HOST=process.env.HOST||'0.0.0.0',ASSET_VER='fix29';
 const INT={int8:1,uint8:1,int16:2,uint16:2,int32:4,uint32:4,int64:8,uint64:8,number:8};
 function prim(t,v){
@@ -58,15 +60,39 @@ function find(f){
   return findStudio(f);
 }
 try{console.log('Icon pet thiếu (đã có icon thay):',IF.report(WEB,path.join(__dirname,'thieu_hinh.txt')));}catch{}
+// Vá nội dung file chữ của client. static_cache.js giữ kết quả trong RAM nên mỗi file chỉ vá một lần
+function patchText(f,d){
+  if(/\/js\/main\.min/.test(f))d=String(d) // bỏ màn đăng nhập và chọn máy chủ
+    .replace('else if(e.GameCfg.getSdkName()&&"DummySDK"!==','else if(false&&"DummySDK"!==')
+    .replace(/isSystemOpened=function\(([\w,]*)\)\{/g,'$&return !0;') // mở khóa mọi tính năng
+    .replace('this._serverIp===e&&this.isConnected()?!0:','')
+    .replace('this._openPanel(e.Panel.LoginPanel)','(e.GameCfg.setAccountId("offline"),this.startLogin())')
+    .replace('this._loginHistory=o.login_history,this._accountData=o;','this._loginHistory=o.login_history,this._accountData=o;e.ViewMgr.close(e.Panel.LoginPanel);this.serverChoose(1);return;');
+  if(/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const r=CP(d);d=r.d;if(!srv.logged){srv.logged=1;console.log('Vá client (bỏ hiệu ứng thiếu file):',r.n+'/'+r.total);}}
+  if(/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const b=BF.patch(d,WEB);d=b.d;if(!srv.bf){srv.bf=1;console.log('Vá hình pet thiếu (bonesfix):',b.n+'/1',b.info);}}
+  if(/\/js\/assetsmanager\.min/.test(f)&&!process.env.TTG_NOPATCH)d=String(d).replace(/(\.call\(o,null,[ir]\)),Promise\.reject\(null\)/g,'$1,Promise.resolve(null)');
+  if(/\/i18n\/language_vi_.*\.json$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchLangVi(d);
+  if(/\/js\/default\.thm_.*\.js$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchThemeJs(d);
+  if(/\/js\/loading\.min_.*\.js$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchLoadingJs(d);
+  return d;
+}
+// Không có file gốc: thử file thay thế, hết cách mới báo 404
+function missing(f,r){
+  if(/\.mp3$/.test(f)){r.writeHead(204);return r.end();}if(/\/font\/number_vip_[^/]+\.fnt$/.test(f)){const vf=path.join(WEB,'resource','assets','font','vip_charge_2b987c26.fnt');if(fs.existsSync(vf))return fs.readFile(vf,(e2,d2)=>{r.writeHead(200,{'content-type':'application/json'});r.end(d2||'');});}const ic=IF.resolve(f,WEB);if(ic){if(ic.file)return fs.readFile(ic.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});r.writeHead(200,{'content-type':'image/png'});return r.end(ic.buf);}console.log('404',f);r.writeHead(404);return r.end();
+}
 const CLIENTS=new Set();
-const pushAll=(op,obj)=>CLIENTS.forEach(fn=>fn(op,obj));
-const readJson=q=>new Promise(res=>{let d='';q.on('data',c=>d+=c);q.on('end',()=>{try{res(JSON.parse(d||'{}'));}catch{res({});}});});
+// Đẩy gói của phiên offline: chỉ tới người đang ở phiên đó. Trước đây gửi cho cả người đã đăng nhập nên họ thấy pet, túi đồ của chủ server
+const pushAll=(op,obj)=>CLIENTS.forEach(fn=>{if(fn.offline)fn(op,obj);});
+const readJson=AUTH.readJsonBody;
+const khachLa=(q,acc)=>!acc&&AUTH.isStranger(q);
+const tuChoi=r=>{r.writeHead(401,{'content-type':'application/json; charset=utf-8'});r.end('{"ok":false,"code":3,"msg":"Cần đăng nhập"}');};
 const srv=http.createServer((q,r)=>{
   if(AUTH.handleHttp(q,r))return;
   if(ADM.handle(q,r,H,pushAll,SESS,AUTH))return;
   if(q.method==='POST'&&q.url.split('?')[0]==='/api/quick_level'){
     readJson(q).then(b=>{
       const acc=AUTH.verifyToken(b.token||(q.headers.authorization||'').replace(/^Bearer\s+/i,''));
+      if(khachLa(q,acc))return tuChoi(r);
       const targetH=acc?SESS.getSession(acc):H;
       const pushFn=acc?(op,obj)=>SESS.hub.sendTo(acc.role_id,op,obj):pushAll;
       const res=targetH._api&&targetH._api.quickLevelUp?targetH._api.quickLevelUp(b.hero_uid,pushFn):{ok:false,code:3};
@@ -77,6 +103,7 @@ const srv=http.createServer((q,r)=>{
   if(q.method==='POST'&&q.url.split('?')[0]==='/api/skip_guide'){
     readJson(q).then(b=>{
       const acc=AUTH.verifyToken(b.token||(q.headers.authorization||'').replace(/^Bearer\s+/i,''));
+      if(khachLa(q,acc))return tuChoi(r);
       const targetH=acc?SESS.getSession(acc):H;
       const pushFn=acc?(op,obj)=>SESS.hub.sendTo(acc.role_id,op,obj):pushAll;
       const res=targetH._api&&targetH._api.skipGuide?targetH._api.skipGuide(pushFn):{ok:true};
@@ -84,7 +111,10 @@ const srv=http.createServer((q,r)=>{
     });
     return;
   }
-  let f=decodeURIComponent(q.url.split('?')[0]);if(f==='/')f='/index.html';
+  let f;try{f=decodeURIComponent(q.url.split('?')[0]);}catch{}
+  // Chỉ nhận đường dẫn bắt đầu bằng "/": dạng "http://x/../data/accounts.json" từng đọc được file ngoài web/, còn "/%" và "/%00" từng làm sập server
+  if(!f||f[0]!=='/'||/[\0-\x1f]/.test(f)){r.writeHead(400);return r.end();}
+  f=path.posix.normalize(f.replace(/\\/g,'/'));if(f==='/')f='/index.html';
   if(f==='/health'||f==='/ping'){
     r.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});
     return r.end(JSON.stringify({ok:true,status:'alive',uptime:Math.floor(process.uptime()),clients:CLIENTS.size,onlinePlayers:SESS.hub.onlineCount(),registeredUsers:AUTH.listUsers().length,memMB:Math.round(process.memoryUsage().rss/1048576),cloudSave:STORE.isGistEnabled()?'gist':SAVE.isCloudEnabled()}));
@@ -101,47 +131,35 @@ const srv=http.createServer((q,r)=>{
   if(syncedHead&&syncedHead.file)return fs.readFile(syncedHead.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png','cache-control':'no-store'});r.end(d2||'');});
   // Ưu tiên 27 file âm thanh gốc MP3 trong studio_assets/ (tránh file stub 106 byte "No Content" btn_108f086b.mp3 trong web/)
   if(/\.mp3$/i.test(f)&&f.startsWith('/resource/')){const sf=findStudio(f);if(sf)return fs.readFile(sf,(e2,d2)=>{if(e2){r.writeHead(204);return r.end();}r.writeHead(200,{'content-type':'audio/mpeg','cache-control':'public, max-age=604800'});r.end(d2||'');});}
-  let full=path.join(WEB,path.normalize(f));
+  let full=path.join(WEB,f);
   if(!fs.existsSync(full)&&f.startsWith('/resource/'))full=find(f)||full;
-  fs.readFile(full,(e,d)=>{
-    if(!e&&/\/js\/main\.min/.test(f))d=String(d) // bỏ màn đăng nhập và chọn máy chủ
-      .replace('else if(e.GameCfg.getSdkName()&&"DummySDK"!==','else if(false&&"DummySDK"!==')
-      .replace(/isSystemOpened=function\(([\w,]*)\)\{/g,'$&return !0;') // mở khóa mọi tính năng
-      .replace('this._serverIp===e&&this.isConnected()?!0:','')
-      .replace('this._openPanel(e.Panel.LoginPanel)','(e.GameCfg.setAccountId("offline"),this.startLogin())')
-      .replace('this._loginHistory=o.login_history,this._accountData=o;','this._loginHistory=o.login_history,this._accountData=o;e.ViewMgr.close(e.Panel.LoginPanel);this.serverChoose(1);return;');
-    if(!e&&/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const r=CP(d);d=r.d;if(!srv.logged){srv.logged=1;console.log('Vá client (bỏ hiệu ứng thiếu file):',r.n+'/'+r.total);}}
-    if(!e&&/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const b=BF.patch(d,WEB);d=b.d;if(!srv.bf){srv.bf=1;console.log('Vá hình pet thiếu (bonesfix):',b.n+'/1',b.info);}}
-    if(!e&&/\/js\/assetsmanager\.min/.test(f)&&!process.env.TTG_NOPATCH)d=String(d).replace(/(\.call\(o,null,[ir]\)),Promise\.reject\(null\)/g,'$1,Promise.resolve(null)');
-    if(!e&&/\/i18n\/language_vi_.*\.json$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchLangVi(d);
-    if(!e&&/\/js\/default\.thm_.*\.js$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchThemeJs(d);
-    if(!e&&/\/js\/loading\.min_.*\.js$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchLoadingJs(d);
-    if(e){if(/\.mp3$/.test(f)){r.writeHead(204);return r.end();}if(/\/font\/number_vip_[^/]+\.fnt$/.test(f)){const vf=path.join(WEB,'resource','assets','font','vip_charge_2b987c26.fnt');if(fs.existsSync(vf))return fs.readFile(vf,(e2,d2)=>{r.writeHead(200,{'content-type':'application/json'});r.end(d2||'');});}const ic=IF.resolve(f,WEB);if(ic){if(ic.file)return fs.readFile(ic.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png'});r.end(d2||'');});r.writeHead(200,{'content-type':'image/png'});return r.end(ic.buf);}console.log('404',f);r.writeHead(404);return r.end();}
-    if(f==='/index.html'){
-      d=String(d)
-        .replace(/window\.SERVER_CONFIG\s*=\s*\[[^\]]*\]/,'window.SERVER_CONFIG=[location.host,location.host,location.host]')
-        .replace('window.isTest = true','window.isTest = false; window.__ttgAssetVer = "'+ASSET_VER+'";')
-        .replace('s.src = src;','s.src = src + (src.indexOf("?") >= 0 ? "&" : "?") + "av=' + ASSET_VER + '";')
-        .replace(/window\.(logURL|errorURL) = '[^']*'/g,"window.$1 = '/log'");
-      d=VI.patchIndexText(d);
-      d=ORIGIN_CUT.injectIntoIndexHtml(d);
-      if(process.env.TTG_NOAUTH!=='1')d=AUTH_UI.injectIntoIndexHtml(d);
-    }
-    const hasVer=(q.url||'').includes('av='+ASSET_VER);
-    const isStaticAsset=/^\/resource\//.test(f)&&!/\/i18n\/language_vi_/i.test(f)&&/\.(png|jpg|jpeg|mp3|fnt|json|webp|dbbin)$/i.test(f);
-    const hdr={'content-type':MIME[path.extname(full)]||'application/octet-stream'};
-    if(isStaticAsset)hdr['cache-control']=hasVer?'public, max-age=604800':'no-cache';
-    else if(f==='/index.html'||/\/js\/(main\.min|default\.thm|loading\.min)/.test(f)||/\/i18n\/language_vi_/i.test(f)||/^\/(manifest|versionAutoGen)\./.test(f))hdr['cache-control']='no-store';
-    r.writeHead(200,hdr);r.end(d);
+  if(f==='/index.html')return fs.readFile(full,(e,d)=>{
+    if(e)return missing(f,r);
+    d=String(d)
+      .replace(/window\.SERVER_CONFIG\s*=\s*\[[^\]]*\]/,'window.SERVER_CONFIG=[location.host,location.host,location.host]')
+      .replace('window.isTest = true','window.isTest = false; window.__ttgAssetVer = "'+ASSET_VER+'";')
+      .replace('s.src = src;','s.src = src + (src.indexOf("?") >= 0 ? "&" : "?") + "av=' + ASSET_VER + '";')
+      .replace(/window\.(logURL|errorURL) = '[^']*'/g,"window.$1 = '/log'");
+    d=VI.patchIndexText(d);
+    d=ORIGIN_CUT.injectIntoIndexHtml(d);
+    if(process.env.TTG_NOAUTH!=='1')d=AUTH_UI.injectIntoIndexHtml(d);
+    r.writeHead(200,{'content-type':MIME['.html'],'cache-control':'no-store'});r.end(d);
   });
+  const hasVer=(q.url||'').includes('av='+ASSET_VER);
+  const isStaticAsset=/^\/resource\//.test(f)&&!/\/i18n\/language_vi_/i.test(f)&&/\.(png|jpg|jpeg|mp3|fnt|json|webp|dbbin)$/i.test(f);
+  // no-cache = trình duyệt luôn hỏi lại server (ETag), nên sửa bản vá là người chơi nhận ngay
+  const hdr={'content-type':MIME[path.extname(full)]||'application/octet-stream','cache-control':isStaticAsset&&hasVer?'public, max-age=604800':'no-cache'};
+  STATIC.send(q,r,full,hdr,d=>patchText(f,d),()=>missing(f,r));
 });
+const MAX_PKT=1<<20; // gói của client chỉ vài KB, quá 1 MB là gói phá
 srv.on('upgrade',(q,s)=>{
-  const key=crypto.createHash('sha1').update(q.headers['sec-websocket-key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
-  s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+key+'\r\n\r\n');
-  let buf=Buffer.alloc(0),data=Buffer.alloc(0);s.on('error',()=>{});
   let tok='';
   try{tok=new URL(q.url||'/', 'http://localhost').searchParams.get('token')||'';}catch{}
   const acc=AUTH.verifyToken(tok);
+  if(khachLa(q,acc)){s.on('error',()=>{});return s.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');}
+  const key=crypto.createHash('sha1').update(q.headers['sec-websocket-key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+key+'\r\n\r\n');
+  let buf=Buffer.alloc(0),data=Buffer.alloc(0);s.on('error',()=>{});
   const sessH=acc?SESS.getSession(acc):H;
   const send=(op,obj)=>{try{s.write(frame(packet(op,obj||{})));}catch(e){console.log('encode',op,e.message);}};
   // Giữ kết nối WebSocket ổn định qua proxy Cloud (Render / Hugging Face / Cloudflare) bằng RFC-6455 Ping mỗi 25s
@@ -149,12 +167,13 @@ srv.on('upgrade',(q,s)=>{
   if(pingTimer.unref)pingTimer.unref();
   if(acc)SESS.hub.setOnline(acc.role_id,send,acc.username);
   const cleanup=()=>{clearInterval(pingTimer);CLIENTS.delete(send);if(acc)SESS.hub.setOffline(acc.role_id,send);};
-  CLIENTS.add(send);s.on('close',cleanup);s.on('end',cleanup);
+  send.offline=!acc;CLIENTS.add(send);s.on('close',cleanup);s.on('end',cleanup);
   s.on('data',d=>{
     buf=Buffer.concat([buf,d]);
     for(;;){
       if(buf.length<2)return;let n=buf[1]&127,i=2;
       if(n===126){if(buf.length<4)return;n=buf.readUInt16BE(2);i=4;}else if(n===127){if(buf.length<10)return;n=Number(buf.readBigUInt64BE(2));i=10;}
+      if(n>MAX_PKT)return s.destroy();
       if(buf.length<i+4+n)return;
       const op0=buf[0]&15,m=buf.subarray(i,i+4),pl=Buffer.from(buf.subarray(i+4,i+4+n));buf=buf.subarray(i+4+n);
       pl.forEach((_,k)=>pl[k]^=m[k&3]);
@@ -163,13 +182,15 @@ srv.on('upgrade',(q,s)=>{
       if(op0>8)continue;
       data=Buffer.concat([data,pl]);
       while(data.length>=7&&data.length>=data.readUInt32BE(0)){
-        const len=data.readUInt32BE(0),op=data.readUInt16BE(4),body=data.subarray(7,len);data=data.subarray(len);
+        const len=data.readUInt32BE(0);if(len<7)return s.destroy(); // độ dài 0 từng làm vòng lặp này chạy mãi, đứng cả server
+        const op=data.readUInt16BE(4),body=data.subarray(7,len);data=data.subarray(len);
         const def=P[op];if(!def)continue;let req={};try{req=dec(def.c,{b:body,i:0});}catch(e){}
         console.log('>',acc?('['+acc.username+']'):'',op,def.m,JSON.stringify(req).slice(0,120));
         const isHttps=(q.headers['x-forwarded-proto']==='https')||/https/i.test(q.headers['cf-visitor']||'')||/^https:/i.test(q.headers.origin||'');
-        if(sessH[op])sessH[op](req,send,q.headers.host,isHttps);else{logLine(LOG_UNH,op+' '+(def.m||'')+' '+(def.d||''));if(def.s)send(op,{});}
+        if(sessH[op]){try{sessH[op](req,send,q.headers.host,isHttps);}catch(e){console.log('LỖI gói',op,e.message);logOnce(LOG_ERR,op,'gói '+op+' '+(def.m||'')+' '+e.stack);}}else{logOnce(LOG_UNH,op,op+' '+(def.m||'')+' '+(def.d||''));if(def.s)send(op,{});}
       }
+      if(data.length>MAX_PKT)return s.destroy();
     }
   });
 });
-srv.listen(PORT,HOST,()=>console.log('Mở trình duyệt: http://localhost:'+PORT+' (bind '+HOST+':'+PORT+')'));
+srv.listen(PORT,HOST,()=>{console.log('Mở trình duyệt: http://localhost:'+PORT+' (bind '+HOST+':'+PORT+')');AUTH.prepareAdmin();});

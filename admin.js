@@ -41,17 +41,15 @@ function readRaw(req, limit = 10 * 1024 * 1024) {
   });
 }
 function readBody(req) {
-  return readRaw(req).then(d => { try { return JSON.parse(d || '{}'); } catch { return {}; } });
+  return readRaw(req).then(d => { try { return Object(JSON.parse(d || '{}')); } catch { return {}; } });
 }
-function checkAuth(q, r) {
-  const pass = process.env.ADMIN_PASS;
-  if (!pass) return true;
+function checkAuth(q, r, AUTH) {
   const auth = q.headers.authorization || '';
   if (auth.startsWith('Basic ')) {
     const dec = Buffer.from(auth.slice(6), 'base64').toString('utf8');
     const idx = dec.indexOf(':');
     const pwd = idx >= 0 ? dec.slice(idx + 1) : dec;
-    if (pwd === pass) return true;
+    if (AUTH.isAdminPassword(pwd)) return true;
   }
   r.writeHead(401, { 'WWW-Authenticate': 'Basic realm="ThanThuGo Admin"', 'content-type': 'application/json; charset=utf-8' });
   r.end(JSON.stringify({ ok: false, msg: 'Yêu cầu mật khẩu quản trị (ADMIN_PASS)' }));
@@ -61,7 +59,7 @@ function checkAuth(q, r) {
 function handle(q, r, H, pushAll, SESS, AUTH) {
   const url = q.url.split('?')[0];
   if (url !== '/admin' && !url.startsWith('/admin/')) return false;
-  if (!checkAuth(q, r)) return true;
+  if (!checkAuth(q, r, AUTH)) return true;
   const json = (o, st = 200) => { r.writeHead(st, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); r.end(JSON.stringify(o)); };
   if (url === '/admin') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); r.end(HTML); return true; }
   if (url === '/admin/state') {

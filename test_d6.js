@@ -11,10 +11,11 @@ t('C5 weekly tạo đội địch 6 con',wt.team.length===6&&wt.week===10);
 // E5 ANDROID-CHAY.sh
 t('E5 có file ANDROID-CHAY.sh',fs.existsSync(path.join(D,'ANDROID-CHAY.sh')));
 
-const srv=spawn(process.execPath,['server.js'],{cwd:D,env:{...process.env,PORT,TTG_SAVE:TMP}});
+const PASS='thu-admin-d6',AH={authorization:'Basic '+Buffer.from('admin:'+PASS).toString('base64')}; // /admin luôn cần mật khẩu (VPS1)
+const srv=spawn(process.execPath,['server.js'],{cwd:D,env:{...process.env,PORT,TTG_SAVE:TMP,ADMIN_PASS:PASS}});
 const done=()=>{srv.kill('SIGKILL');try{fs.rmSync(TMP,{force:true});}catch{}console.log(ok?'TẤT CẢ ĐẠT':'CÓ LỖI');process.exit(ok?0:1);};
-const getJson=u=>new Promise((res,rej)=>http.get('http://127.0.0.1:'+PORT+u,r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>res({st:r.statusCode,body:d}));}).on('error',rej));
-const postJson=(u,b)=>new Promise((res,rej)=>{const pl=JSON.stringify(b),rq=http.request({host:'127.0.0.1',port:PORT,path:u,method:'POST',headers:{'content-type':'application/json','content-length':Buffer.byteLength(pl)}},r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>res({st:r.statusCode,body:JSON.parse(d||'{}')}));});rq.on('error',rej);rq.write(pl);rq.end();});
+const getJson=u=>new Promise((res,rej)=>http.get('http://127.0.0.1:'+PORT+u,{headers:AH},r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>res({st:r.statusCode,body:d}));}).on('error',rej));
+const postJson=(u,b)=>new Promise((res,rej)=>{const pl=JSON.stringify(b),rq=http.request({host:'127.0.0.1',port:PORT,path:u,method:'POST',headers:{...AH,'content-type':'application/json','content-length':Buffer.byteLength(pl)}},r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>res({st:r.statusCode,body:JSON.parse(d||'{}')}));});rq.on('error',rej);rq.write(pl);rq.end();});
 
 const INT={int8:1,uint8:1,int16:2,uint16:2,int32:4,uint32:4,int64:8,uint64:8,number:8};
 const prim=(t,v)=>{if(t==='string'){const s=Buffer.from(String(v??'')),h=Buffer.alloc(2);h.writeUInt16BE(s.length);return Buffer.concat([h,s]);}const b=Buffer.alloc(INT[t]);v=Number(v)||0;if(t==='number')b.writeDoubleBE(v);else if(INT[t]===8)b.writeBigInt64BE(BigInt(Math.trunc(v)));else if(t[0]==='u')b.writeUIntBE(v>>>0,0,INT[t]);else b.writeIntBE(v,0,INT[t]);return b;};
