@@ -59,6 +59,7 @@ const EXACT_KEY_VI = {
   '兑换码已禁用': 'Mã quà đã bị khóa!',
   '礼包兑换': 'Đổi Mã Quà',
   '请输入兑换码': 'Nhập mã quà tặng...',
+  '切磋': 'So tài',
 };
 
 // Danh sách thay thế cụm từ (từ dài -> ngắn để tránh cắt nhầm cụm dài)

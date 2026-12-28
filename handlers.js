@@ -556,7 +556,7 @@ function createSession(opts = {}) {
   Object.assign(M, GCX.handlers, AFK.handlers, QK.handlers, TK.handlers, PVP.handlers, GLD.handlers, SP.handlers, RB.handlers, SU.handlers, PM.handlers, CI.handlers, CE.handlers, { 4341: BX.handlers[4341], 4342: BX.handlers[4342], 4027: BX.handlers[4027] });
 
   const _15010 = M[15010];
-  M[15010] = (r, send, host) => { if (PVE && PVE.handleBattleReward(r.battle_id, send)) return; return _15010(r, send, host); };
+  M[15010] = (r, send, host) => { if (PVP && PVP.handleSparReward && PVP.handleSparReward(r.battle_id, send)) return; if (PVE && PVE.handleBattleReward(r.battle_id, send)) return; return _15010(r, send, host); };
   Object.assign(M, EVO.make({ heroOf, G }).handlers);
   ['5016', '5011'].forEach(k => {
     const f = M[k]; if (!f) return;
