@@ -78,10 +78,15 @@ function make(ctx) { // ctx: { BAG, role }
       drawn.add(lv);
       if (Array.isArray(vp.vipgift)) BAG.giveItems(vp.vipgift.map(([id, num]) => ({ id: +id, num: +num })), send);
       send(4342, { result: 0, vip_lev: lv });
+      send(4341, { vip_draw_gift_list: [...drawn].sort((a, b) => a - b) });
     },
   };
   const start = () => syncVip(VIP_CFG.defaultVipLev);
-  const load = d => { (d && d.drawn || []).forEach(v => drawn.add(+v)); syncVip(d && d.vipLev !== undefined ? d.vipLev : VIP_CFG.defaultVipLev); };
+  const load = d => {
+    (d && d.drawn || []).forEach(v => drawn.add(+v));
+    const savedLv = (d && d.vipLev !== undefined) ? +d.vipLev : VIP_CFG.defaultVipLev;
+    syncVip(Math.max(savedLv, vipLevNow()));
+  };
   const dump = () => ({ v: 1, vipLev: vipLevNow(), drawn: [...drawn] });
   return { handlers: H, start, load, dump, syncVip, vipLevNow, canUse: id => !!itemUse()[id] };
 }

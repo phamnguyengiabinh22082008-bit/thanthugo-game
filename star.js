@@ -57,14 +57,23 @@ function make(ctx) {   // ctx: {bag, role, heroOf, del, heroes, BASE_N, POOL, li
     if (ln.some(l => mats.includes(l.uid))) { ctx.setLineup(ln.filter(l => !mats.includes(l.uid))); for (let t = 1; t <= 12; t++) send(5015, Object.assign(ctx.camp(), { lineup_type: t })); }
   }
 
-  const bagPush = ids => ({ item_list: ids.map(id => ({ uid: id, id, num: bag[id] || 0 })) });
+  const bagPush = ids => {
+    const item_list = [], del_item_list = [];
+    ids.forEach(id => {
+      if ((bag[id] || 0) > 0) item_list.push({ uid: id, id, num: bag[id] });
+      else del_item_list.push(id);
+    });
+    return { item_list, del_item_list };
+  };
   const takeBag = (id, n) => { if ((bag[id] || 0) < n) return false; bag[id] -= n; if (bag[id] <= 0) delete bag[id]; return true; };
   const tplOf = hid => heroes.slice(0, ctx.BASE_N).find(h => h.hero_id === hid && h.ref);
   function spawnPet(hid, wantStar) {   // pet Lv.1; thẻ đầu chuỗi (hoặc thẻ có đúng sao wantStar)
     const t = tplOf(hid); if (!t) return null;
     const ch = G.chainOf(t); let card = ch[0] || t.card_id;
     if (wantStar) { const c = ch.find(c => starOfCard(c) === wantStar); if (!c) return null; card = c; }
-    const h = G.spawn(t, heroes.length + 1, 1, card); heroes.push(h); applyBonus(h); return h;
+    const h = G.spawn(t, heroes.length + 1, 1, card); heroes.push(h); applyBonus(h);
+    if (hid >= 301 && hid <= 306 && ctx.onOriginSpawn) ctx.onOriginSpawn(h);
+    return h;
   }
 
   const handlers = {
@@ -100,8 +109,8 @@ function make(ctx) {   // ctx: {bag, role, heroOf, del, heroes, BASE_N, POOL, li
         if (!got.length) return fail(3);
         takeBag(id, (T.heroes[hid].need || 50) * got.length);
         console.log('  ghép mảnh', id, '->', got.map(h => h.hero_id + '@' + h.card_id).join(' '));
-        send(4028, { result: 0, item_id: id, item: got.map(h => ({ type: 2, id: h.card_id, num: 1 })) });
         send(4001, Object.assign({ hero_list: got }, bagPush([id])));
+        send(4028, { result: 0, item_id: id, item: got.map(h => ({ type: 2, id: h.card_id, num: 1 })) });
       } else if (el && el.race) {
         const need = el.need * n; if ((bag[id] || 0) < need) return fail(1);
         const pool = ctx.POOL.filter(h => (T.heroes[h.hero_id] || {}).race === el.race && G.chainOf(h).some(c => starOfCard(c) === el.star));
@@ -110,8 +119,8 @@ function make(ctx) {   // ctx: {bag, role, heroOf, del, heroes, BASE_N, POOL, li
         if (!got.length) return fail(3);
         takeBag(id, el.need * got.length);
         console.log('  ghép mảnh', el.star, 'sao hệ', el.race, '->', got.map(h => h.hero_id + '@' + h.card_id).join(' '));
-        send(4028, { result: 0, item_id: id, item: got.map(h => ({ type: 2, id: h.card_id, num: 1 })) });
         send(4001, Object.assign({ hero_list: got }, bagPush([id])));
+        send(4028, { result: 0, item_id: id, item: got.map(h => ({ type: 2, id: h.card_id, num: 1 })) });
       } else fail(2);
     },
     // Hộp pet: xem trước các món trong hộp (4023), chọn 1 món (4025), mở lấy hết (4024)
@@ -137,6 +146,6 @@ function make(ctx) {   // ctx: {bag, role, heroOf, del, heroes, BASE_N, POOL, li
   };
   // quà khởi đầu (1 lần, khi save chưa có mục star) để Bình thử ghép mảnh/mở hộp
   function start() { if (started) return; started = true; (CFG.startItems || []).forEach(([id, n]) => { bag[id] = (bag[id] || 0) + n; }); }
-  return { handlers, starOf, applyAll, upStar, start, dump: () => ({ v: 1 }), load: () => { started = true; } };
+  return { handlers, starOf, applyAll, upStar, spawnPet, start, dump: () => ({ v: 1 }), load: () => { started = true; } };
 }
 module.exports = { make, starOfCard, T, CFG };

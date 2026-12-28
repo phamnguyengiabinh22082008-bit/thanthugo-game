@@ -66,7 +66,7 @@ function makeEnemyTeam(playerHeroes, stage) {
       35: Math.round((avg(base, 35) || 1) * f * atkMul * jit), 36: Math.round((avg(base, 36) || 1) * f * defMul) };
     (E.secondaryKeys || []).forEach(k => { const v = Math.round(avg(base, k) * (E.secondaryRatio || 0)); if (v) at[k] = v; });   // bạo, đỡ, tăng sát thương... của địch = tỉ lệ % của đội mình
     at[24] = Math.round((avg(base, 24) || CFG.speedDefault) * (0.9 + RNG() * 0.2));
-    team.push({ card, pos, hero_id: TB.cards[card][0], attr: at });
+    team.push({ card, pos, hero_id: TB.cards[card][0], lev: Math.min(500, Math.max(1, stage * 3)), attr: at });
   }
   return team;
 }
@@ -80,7 +80,7 @@ function mkUnit(t, camp, idx) {
   try { career = (CFG_TBL.get('hero_basic_json')[hid] || {}).career || 1; } catch {}
   const u = { index: idx, camp, pos: t.pos, card: t.card, career, stoneStage: t.stoneStage !== undefined ? t.stoneStage : ((t.card % 100) >= 15 ? 6 : 0),
     hp: g(1), hpMax: g(1), atk: g(2), def: g(3), spatk: g(35) || g(2), spdef: g(36) || g(3), anger: clamp(CFG.fx.initAnger || 0, 0, ANGER_MAX),
-    sk: t.sk || skillsOfCard(t.card), lv: 100, spd: g(24) || CFG.speedDefault,
+    sk: t.sk || skillsOfCard(t.card), lv: Math.max(1, +(t.lev || t.lv || 1)), spd: g(24) || CFG.speedDefault,
     crit: g(4), critRes: g(5), critInt: g(6), block: g(7), blockInt: g(8), gb: g(9), boost: g(10), red: g(14), bossBoost: g(20), bossRed: g(21), ctlBoost: g(22), ctlRes: g(23),
     life: g(29), ultBoost: g(33), pBoost: g(38), pRed: g(39), sBoost: g(40), sRed: g(41), heal: g(72), dodge: 0, boss: !!t.boss, fx: [], st: [], pcCd: 0, ultCd: 0, angerOnKill: 0, critExtra: 0, critExtraRound: 0,
     cumLostHp: 0, curRoundHurt: 0, prevRoundHurt: 0, nightmare: 0, lightStacks: 0,

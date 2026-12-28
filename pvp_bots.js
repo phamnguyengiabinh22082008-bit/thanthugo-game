@@ -143,7 +143,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
       const pw = G ? G.powerOf(attrMap) : Math.round(teamPower() * f / 6);
       const attrArr = Object.keys(attrMap).map(k => ({ key: +k, value: attrMap[k] }));
       attrArr.push({ key: 34, value: pw });
-      battleUnits.push({ card, pos, hero_id: hid, attr: attrMap });
+      battleUnits.push({ card, pos, hero_id: hid, lev: Math.min(500, b.lev || 150), attr: attrMap });
       heroInfos.push({
         uid, hero_id: hid, lev: Math.min(500, b.lev || 150), card_id: card, exp: 0,
         stone: { stage: 0 }, attr: attrArr, berry_eqm: 0, hero_god_item: [],
@@ -168,7 +168,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
         const attrMap = { 1: 3000, 2: 400, 3: 200, 35: 400, 36: 200, 24: 100 };
         const attrArr = Object.keys(attrMap).map(k => ({ key: +k, value: attrMap[k] })).concat([{ key: 34, value: 1800 }]);
         team = {
-          battleUnits: [{ card: 1230104, pos: 1, hero_id: 123, attr: attrMap }],
+          battleUnits: [{ card: 1230104, pos: 1, hero_id: 123, lev: 1, attr: attrMap }],
           heroInfos: [{
             uid, hero_id: 123, lev: 1, card_id: 1230104, exp: 0, stone: { stage: 0 }, attr: attrArr,
             berry_eqm: 0, hero_god_item: [], weapon_lev: 0, lock: 0, hero_orb_list: [], hero_orb_suit_list: [],

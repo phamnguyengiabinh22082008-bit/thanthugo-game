@@ -3,7 +3,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),crypto=require(
 const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene');
 const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unhandled.log');
 const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
-const WEB=path.join(__dirname,'web'),STUDIO=path.join(__dirname,'studio_assets','resource','assets'),PORT=+process.env.PORT||30001,HOST=process.env.HOST||'0.0.0.0',ASSET_VER='fix26';
+const WEB=path.join(__dirname,'web'),STUDIO=path.join(__dirname,'studio_assets','resource','assets'),PORT=+process.env.PORT||30001,HOST=process.env.HOST||'0.0.0.0',ASSET_VER='fix29';
 const INT={int8:1,uint8:1,int16:2,uint16:2,int32:4,uint32:4,int64:8,uint64:8,number:8};
 function prim(t,v){
   if(t==='string'){const s=Buffer.from(String(v??''));const h=Buffer.alloc(2);h.writeUInt16BE(s.length);return Buffer.concat([h,s]);}
@@ -99,6 +99,8 @@ const srv=http.createServer((q,r)=>{
   // Đồng bộ ảnh đại diện cho 6 pet Origin (301-306) & 12 Flash chưa có trên CDN gốc 2022-01 (tuyệt đối giữ nguyên 100% ảnh gốc có sẵn trong APK & studio_assets)
   const syncedHead=IF.resolveSyncedHead(f,WEB,BF.getMap(WEB));
   if(syncedHead&&syncedHead.file)return fs.readFile(syncedHead.file,(e2,d2)=>{r.writeHead(200,{'content-type':'image/png','cache-control':'no-store'});r.end(d2||'');});
+  // Ưu tiên 27 file âm thanh gốc MP3 trong studio_assets/ (tránh file stub 106 byte "No Content" btn_108f086b.mp3 trong web/)
+  if(/\.mp3$/i.test(f)&&f.startsWith('/resource/')){const sf=findStudio(f);if(sf)return fs.readFile(sf,(e2,d2)=>{if(e2){r.writeHead(204);return r.end();}r.writeHead(200,{'content-type':'audio/mpeg','cache-control':'public, max-age=604800'});r.end(d2||'');});}
   let full=path.join(WEB,path.normalize(f));
   if(!fs.existsSync(full)&&f.startsWith('/resource/'))full=find(f)||full;
   fs.readFile(full,(e,d)=>{

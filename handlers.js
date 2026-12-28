@@ -137,7 +137,7 @@ function createSession(opts = {}) {
   const BASE_N = heroes.length;
   const del = new Set();
   const bag = {};
-  let BR, OB, BRA, POT, SH, AG, BX;
+  let BR, OB, BRA, POT, SH, AG, BX, OR;
   const _delAdd = del.add.bind(del);
   del.add = u => { _delAdd(u); if (BR) BR.onHeroGone(u); if (OB) OB.onHeroGone(u); if (POT) POT.onHeroGone(u); if (SH) SH.onHeroGone(u); return del; };
   const live = () => heroes.filter(h => !del.has(h.uid));
@@ -157,14 +157,13 @@ function createSession(opts = {}) {
       const a = {};
       h.attr.forEach(x => { a[x.key] = x.value; });
       if (!a[1]) { a[1] = 30000; a[2] = 4000; a[3] = 1500; a[35] = 4000; a[36] = 1500; }
-      return { card: h.card_id, pos: l.pos, attr: a, ol: OR.skillLevels(h) };   // ol: cấp chiêu Origin
+      return { card: h.card_id, pos: l.pos, lev: h.lev || 1, attr: a, ol: OR.skillLevels(h) };   // ol: cấp chiêu Origin & lev thật của pet!
     }).filter(Boolean);
   }
   const afkInfo = () => ({ g_dun_id: curDun, afk_type_list: [1, 2, 3].map(t => ({ dun_type: t, remain_sweep_num: 0, cur_dun_id: t === 1 ? curDun : B.TB.first[t], can_draw_dun_chest_list: [], next_chest_dun_id: 0 })) });
 
-  // Tự động lên cấp Trainer theo EXP nhận được (attr 5 -> attr 4 / role.lev) cho tài khoản Online
+  // Tự động lên cấp Trainer theo EXP nhận được (attr 5 -> attr 4 / role.lev)
   function applyTrainerLevelUp() {
-    if (!isMP) return;
     const aExp = role.attr_list.find(a => a.key === 5);
     const aLev = role.attr_list.find(a => a.key === 4);
     if (!aExp || !aLev) return;
@@ -192,7 +191,7 @@ function createSession(opts = {}) {
     const res = _origGiveItems(list, send);
     const hasExp = (list || []).some(x => (Array.isArray(x) ? +x[0] : +x.id) === 5);
     const hasVip = (list || []).some(x => (Array.isArray(x) ? +x[0] : +x.id) === 6);
-    if (isMP && hasExp) {
+    if (hasExp) {
       const oldLev = role.lev;
       applyTrainerLevelUp();
       if (role.lev !== oldLev && send) send(4001, { attr_list: role.attr_list.map(a => ({ key: a.key, value: a.value })) });
@@ -292,7 +291,7 @@ function createSession(opts = {}) {
 
   if (!(sv && sv.v === 1 && sv.orb)) { if (!isFreshMP) OB.start(); }
   if (!(sv && sv.v === 1 && sv.berry)) { if (!isFreshMP) BR.start(); }
-  const SR = SRM.make({ bag, role, heroOf, del, heroes, BASE_N, POOL, G, giveItems, lineup: () => lineup, setLineup: l => { lineup = l; }, camp });
+  const SR = SRM.make({ bag, role, heroOf, del, heroes, BASE_N, POOL, G, giveItems, lineup: () => lineup, setLineup: l => { lineup = l; }, camp, onOriginSpawn: h => OR && OR.activateOrigin(h) });
   if (sv && sv.star) SR.load(sv.star); else if (!isFreshMP) SR.start();
   SR.applyAll();
   POT = POTM.make({ bag, role, heroOf, G, heroes: () => heroes, lineup: () => lineup, starOf: h => SR.starOf(h) });
@@ -318,15 +317,16 @@ function createSession(opts = {}) {
   if (sv && sv.godEqm) GE.load(sv.godEqm); else if (!isFreshMP) GE.start();
   A4.add('god_eqm', h => GE.battleData(h));
 
-  AG = AGM.make({ BAG, heroOf, G, heroes: () => heroes });
+  AG = AGM.make({ BAG, heroOf, G, heroes: () => heroes, clearGodEqmSlot: (uid, pos) => GE.clearSlot(uid, pos) });
   heroes.forEach(AG.ready);
   { const _hp4 = heroes.push.bind(heroes); heroes.push = (...a) => { a.forEach(AG.ready); return _hp4(...a); }; }
   if (sv && sv.advGod) AG.load(sv.advGod); else if (!isFreshMP) AG.start();
   A4.add('adv_god', h => AG.battleData(h));
 
-  const OR = ORM.make({ heroOf, G, heroes: () => heroes });
+  OR = ORM.make({ heroOf, G, heroes: () => heroes, BAG, spawnOrigin: hid => SR.spawnPet(hid) });
   heroes.forEach(OR.ready);
-  if (sv && sv.origin) OR.load(sv.origin);
+  { const _hp5 = heroes.push.bind(heroes); heroes.push = (...a) => { a.forEach(OR.ready); return _hp5(...a); }; }
+  OR.load(sv && sv.origin);
   A4.add('origin', h => OR.battleData(h));
 
   const FS = FSM.make({ G, heroes: () => heroes });
@@ -388,7 +388,7 @@ function createSession(opts = {}) {
       const a = {};
       (h.attr || []).forEach(x => { a[x.key] = x.value; });
       if (!a[1]) { a[1] = 30000; a[2] = 4000; a[3] = 1500; a[35] = 4000; a[36] = 1500; }
-      return { card: h.card_id, pos, hero_id: h.hero_id, attr: a, ol: OR.skillLevels(h) };
+      return { card: h.card_id, pos, hero_id: h.hero_id, lev: h.lev || 1, attr: a, ol: OR.skillLevels(h) };
     });
     const heroInfos = teamH.map(({ h }) => ({
       uid: h.uid, hero_id: h.hero_id, lev: h.lev, card_id: h.card_id, exp: 0,
@@ -567,7 +567,7 @@ function createSession(opts = {}) {
   const _3004 = M[3004];
   M[3004] = (r, send, host) => {
     _3004(r, send, host);
-    send(4021, bagAll()); send(4341, { vip_draw_gift_list: [] }); send(10003, AFK.afkInfo());
+    send(4021, bagAll()); BX.handlers[4341]({}, send); send(10003, AFK.afkInfo());
     GLD.pushGuildId(send); PVP.pushArenaBase(send); SP.pushInit(send); RB.pushInit(send);
     const queue = [() => SHPA.pushInit(send), () => PVE.pushInit(send), () => SU.pushInit(send), () => PM.pushInit(send), () => CI.pushInit(send), () => CE.pushInit(send)];
     let qi = 0;
@@ -595,13 +595,15 @@ function createSession(opts = {}) {
   });
 
   // Bọc mọi handler: kích hoạt đúng A4 session (tránh trộn hiệu ứng trận giữa 2 người chơi), lưu save & cập nhật WorldHub!
-  const PROFILE_OPS = new Set(['3004', '4002', '4003', '4004', '5003', '5005', '5011', '5016', '5071', '8003', '8004', '8014', '8020', '10002', '12020']);
+  const PROFILE_OPS = new Set(['3004', '4002', '4003', '4004', '4028', '5003', '5005', '5006', '5011', '5016', '5071', '5151', '5152', '5221', '8003', '8004', '8014', '8020', '9310', '10002', '12020']);
+  const FLUSH_OPS = new Set(['4028', '4342', '5005', '5006', '5151', '5152', '5221', '5222', '9310']);
   Object.keys(M).forEach(k => {
     const f = M[k];
     M[k] = function () {
       A4M.setActive(A4);
       const x = f.apply(this, arguments);
-      SAVE.touch(state);
+      if (FLUSH_OPS.has(k)) SAVE.flush(state);
+      else SAVE.touch(state);
       if (hub && PROFILE_OPS.has(k)) publishProfile();
       return x;
     };

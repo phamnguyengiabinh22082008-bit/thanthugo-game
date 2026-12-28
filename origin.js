@@ -3,8 +3,8 @@ const C = require('./cfg');
 const CFG = { strengthPctPerLev: 3, breakPctPerLev: 8, devPctPerLev: 5, skillPctPerLev: 4, marks: {} };
 try { Object.assign(CFG, require('./origin.json')); } catch (e) { console.log('origin.json lỗi:', e.message); }
 
-function make(ctx) { // ctx: { heroOf, G, heroes }
-  const { heroOf, G } = ctx;
+function make(ctx) { // ctx: { heroOf, G, heroes, BAG, spawnOrigin }
+  const { heroOf, G, BAG } = ctx;
   const originMap = {}; // uid -> origin_hero_info
   const shareMap = {};  // uid -> { share_type, share_pos }
 
@@ -13,9 +13,17 @@ function make(ctx) { // ctx: { heroOf, G, heroes }
     h.origin_info = originMap[h.uid];
     return h.origin_info;
   };
+  const activateOrigin = h => {
+    if (!h) return null;
+    const o = ensureOrigin(h);
+    o.state = 1;
+    o.origin_lev = Math.max(1, o.origin_lev || 1);
+    return o;
+  };
   const ready = h => {
     if (!h) return;
     if (originMap[h.uid]) h.origin_info = originMap[h.uid];
+    else if (h.hero_id >= 301 && h.hero_id <= 306) h.origin_info = ensureOrigin(h);
     if (shareMap[h.uid]) { h.share_type = shareMap[h.uid].share_type; h.share_pos = shareMap[h.uid].share_pos; }
   };
 
@@ -67,9 +75,21 @@ function make(ctx) { // ctx: { heroOf, G, heroes }
       send(5162, { result: 0, uid: h.uid });
     },
     5221: (r, send) => {
-      const h = ctx.heroes().find(x => x.hero_id === r.hero_id && heroOf(x.uid));
-      if (!h) return send(5221, { result: 3, hero_id: r.hero_id, hero_uid: 0, card_id: 0 });
-      const o = ensureOrigin(h); o.state = 1; o.origin_lev = Math.max(1, o.origin_lev || 1);
+      const hid = +r.hero_id;
+      let h = ctx.heroes().find(x => x.hero_id === hid && heroOf(x.uid));
+      if (!h) {
+        // Triệu hồi Pet Origin từ 50 mảnh (41001..41006) trực tiếp trong tab Pet Origin
+        const hb = (C.get('hero_basic_json') || {})[hid] || {};
+        const chipId = hb.chipitemid || (hid >= 301 && hid <= 306 ? 41000 + (hid - 300) : 0);
+        const need = hb.item_num || 50;
+        if (BAG && chipId) {
+          if (!BAG.hasItems([[chipId, need]])) return send(5221, { result: 2, hero_id: hid, hero_uid: 0, card_id: 0 });
+          BAG.takeItems([[chipId, need]], send);
+        }
+        if (ctx.spawnOrigin) h = ctx.spawnOrigin(hid);
+      }
+      if (!h) return send(5221, { result: 3, hero_id: hid, hero_uid: 0, card_id: 0 });
+      activateOrigin(h);
       G.recalc(h);
       send(4001, { hero_list: [h] });
       send(5221, { result: 0, hero_id: h.hero_id, hero_uid: h.uid, card_id: h.card_id });
@@ -128,11 +148,17 @@ function make(ctx) { // ctx: { heroOf, G, heroes }
   };
   const dump = () => ({ v: 1, origin: originMap, share: shareMap });
   function load(d) {
-    if (!d) return;
-    Object.assign(originMap, d.origin || {});
-    Object.assign(shareMap, d.share || {});
-    ctx.heroes().forEach(h => { ready(h); if (h.ref && originMap[h.uid]) G.recalc(h); });
+    if (d) {
+      Object.assign(originMap, d.origin || {});
+      Object.assign(shareMap, d.share || {});
+    }
+    ctx.heroes().forEach(h => {
+      // Mọi Pet Origin (301-306) đang sở hữu (không nằm trong del) luôn giữ trạng thái đã triệu hồi (state=1) khi load lại save!
+      if (heroOf(h.uid) && h.hero_id >= 301 && h.hero_id <= 306) activateOrigin(h);
+      ready(h);
+      if (h.ref && originMap[h.uid]) G.recalc(h);
+    });
   }
-  return { handlers: H, ready, battleData, skillLevels, dump, load, originMap, shareMap };
+  return { handlers: H, ready, ensureOrigin, activateOrigin, battleData, skillLevels, dump, load, originMap, shareMap };
 }
 module.exports = { make, CFG };

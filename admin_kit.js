@@ -262,7 +262,9 @@ function buildAdminCampaignTeam(playerHeroes, stage, B) {
       if (v > 0) at[k] = v;
     });
     const hid = (B && B.TB && B.TB.cards && B.TB.cards[card]) ? B.TB.cards[card][0] : Math.floor(card / 10000);
-    team.push({ card, pos, hero_id: hid, attr: at });
+    const avgLev = playerHeroes && playerHeroes.length ? Math.round(playerHeroes.reduce((s, h) => s + (h.lev || 100), 0) / playerHeroes.length) : 300;
+    const botLev = Math.min(500, Math.max(100, Math.round(avgLev * (0.92 + Math.min(stage || 1, 20) * 0.01))));
+    team.push({ card, pos, hero_id: hid, lev: botLev, attr: at });
   }
   return team;
 }

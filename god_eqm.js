@@ -127,6 +127,15 @@ function make(ctx) { // ctx: { BAG, bag, heroOf, G, heroes }
     });
     gift();
   };
-  return { handlers: H, start, dump, load, statsOf, activeSuit, battleData };
+  function clearSlot(heroUid, pos) {
+    const h = heroOf(heroUid), idx = (+pos || 1) - 1;
+    if (!h || idx < 0 || idx > 3) return false;
+    const rs = wornMap[h.uid];
+    if (rs && rs[idx]) rs[idx] = 0;
+    const sl = slotList(h);
+    if (sl[idx]) sl[idx] = 0;
+    return true;
+  }
+  return { handlers: H, start, dump, load, statsOf, activeSuit, battleData, clearSlot };
 }
 module.exports = { make, CFG };
