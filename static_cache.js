@@ -5,6 +5,7 @@ const fs = require('fs'), zlib = require('zlib'), crypto = require('crypto');
 
 const MAX_BYTES = 64 * 1024 * 1024; // trần RAM cho phần đã nén
 const MEM = new Map(); // đường dẫn file -> { sig, gz, tag, wait }
+const TAGS = new Map(); // ảnh, âm thanh, .dbbin: đường dẫn -> { sig, tag }
 let used = 0;
 
 const isText = file => /\.(js|json|fnt)$/i.test(file);
@@ -52,9 +53,16 @@ function send(q, r, file, hdr, patch, missing) {
   fs.stat(file, (e, st) => {
     if (e || !st.isFile()) return missing();
     if (!isText(file)) {
-      const tag = '"' + st.size.toString(36) + '-' + Math.round(st.mtimeMs).toString(36) + '"';
-      if (unchanged(q, tag)) return reply(304, { etag: tag });
-      return fs.readFile(file, (e2, d) => e2 ? missing() : reply(200, { etag: tag, 'content-length': d.length }, d));
+      // ETag lấy từ nội dung: mỗi lần đẩy bản mới là ngày giờ của mọi file đều đổi, tính theo ngày giờ thì ai cũng phải tải lại
+      const sig = st.mtimeMs + '-' + st.size, old = TAGS.get(file), known = old && old.sig === sig ? old.tag : null;
+      if (known && unchanged(q, known)) return reply(304, { etag: known });
+      return fs.readFile(file, (e2, d) => {
+        if (e2) return missing();
+        const tag = known || '"' + crypto.createHash('sha1').update(d).digest('hex').slice(0, 20) + '"';
+        if (!known) TAGS.set(file, { sig, tag });
+        if (unchanged(q, tag)) return reply(304, { etag: tag });
+        reply(200, { etag: tag, 'content-length': d.length }, d);
+      });
     }
     pack(file, st, patch, (e2, c) => {
       if (e2) { console.log('Lỗi nén/vá', file, e2.message); r.writeHead(500); return r.end(); }

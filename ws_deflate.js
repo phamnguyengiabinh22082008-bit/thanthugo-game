@@ -34,8 +34,10 @@ function reader(max) {
 // Mở kết nối có nén cho khách này, hoặc null nếu phải gửi như cũ. Proxy hay máy nào không chịu được nén thì kết nối rớt ngay sau gói nén đầu tiên:
 // khi đó ghi nhớ người ấy, lần vào lại gửi như cũ, khỏi kẹt ở vòng rớt rồi vào lại
 const rot = new Set();
+let ws = 0, xin = 0; // cho /health: bao nhiêu kết nối, bao nhiêu trong đó có xin nén (0 nghĩa là proxy của host đã bỏ mất lời xin)
 let mo = 0, on = 0; // cho /health: bao nhiêu kết nối đã mở có nén, bao nhiêu trong đó vẫn chạy tốt sau gói nén đầu tiên
 function open(q, who, max) {
+  ws++; if (/permessage-deflate/i.test(q.headers['sec-websocket-extensions'] || '')) xin++;
   if (!accept(q) || rot.has(who)) return null;
   const read = reader(max);
   let first = 0, fine = false;
@@ -47,6 +49,6 @@ function open(q, who, max) {
   };
 }
 
-const info = () => ({ zipOpen: mo, zipOk: on, zipBad: rot.size });
+const info = () => ({ wsOpen: ws, wsAsk: xin, zipOpen: mo, zipOk: on, zipBad: rot.size });
 
 module.exports = { HEADER, open, info };
