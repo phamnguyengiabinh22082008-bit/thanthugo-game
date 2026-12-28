@@ -5,7 +5,7 @@ const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unha
 const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
 const logged=new Set(),logOnce=(f,op,msg)=>{if(logged.has(f+op))return;logged.add(f+op);logLine(f,msg);}; // mỗi mã gói ghi một lần, khỏi đầy ổ đĩa
 process.on('unhandledRejection',e=>{console.log('LỖI promise',e&&e.message);logOnce(LOG_ERR,String(e&&e.message),String(e&&e.stack));}); // một yêu cầu hỏng không được làm sập cả server
-const WEB=path.join(__dirname,'web'),STUDIO=path.join(__dirname,'studio_assets','resource','assets'),PORT=+process.env.PORT||30001,HOST=process.env.HOST||'0.0.0.0',ASSET_VER='fix29';
+const WEB=path.join(__dirname,'web'),STUDIO=path.join(__dirname,'studio_assets','resource','assets'),PORT=+process.env.PORT||30001,HOST=process.env.HOST||'0.0.0.0',ASSET_VER='fix30';
 const INT={int8:1,uint8:1,int16:2,uint16:2,int32:4,uint32:4,int64:8,uint64:8,number:8};
 function prim(t,v){
   if(t==='string'){const s=Buffer.from(String(v??''));const h=Buffer.alloc(2);h.writeUInt16BE(s.length);return Buffer.concat([h,s]);}

@@ -51,6 +51,8 @@ function make(ctx) { // ctx: { BAG, heroOf, G, heroes, clearGodEqmSlot }
 
   const expOfItem = id => {
     id = +id;
+    const expItemCfg = (C.get('god_adv_exp_item_json') || {})[id];
+    if (expItemCfg && expItemCfg.exp) return +expItemCfg.exp;
     if (EXP_STONE[id]) return EXP_STONE[id];
     const g = godBasic()[id];
     if (g && g.provide_exp) return +g.provide_exp;
@@ -64,7 +66,7 @@ function make(ctx) { // ctx: { BAG, heroOf, G, heroes, clearGodEqmSlot }
       if (!row) return send(5151, { result: 1, adv_god_item_id: id });
       const cost = Array.isArray(row.cost) ? row.cost.map(([cid, cn]) => [+cid, +cn]) : [];
       const wearingBase = !!(h && Array.isArray(h.hero_god_item) && h.hero_god_item[(row.pos || 1) - 1] === row.god_id);
-      if (!wearingBase && row.god_id && BAG && BAG.count(row.god_id) > 0) cost.push([row.god_id, 1]);
+      if (!wearingBase && row.god_id) cost.push([row.god_id, 1]);
       if (BAG && cost.length && !BAG.hasItems(cost)) return send(5151, { result: 2, adv_god_item_id: id });
       if (BAG && cost.length) BAG.takeItems(cost, send);
       if (wearingBase && h) {

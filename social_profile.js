@@ -145,13 +145,34 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
   const findBotById = id => PVP.bots().find(b => b.role_id === +id);
 
   // ===== Tính danh sách Thành Tựu thật =====
-  function buildAchData() {
-    let basic = {};
-    try { basic = C.get('ach_basic_json') || {}; } catch {}
+  function evalAchProgress(picked) {
     const livePets = ctx.live();
     const uniqueHeroes = new Set(livePets.map(h => h.hero_id)).size;
     const maxLev = livePets.reduce((m, h) => Math.max(m, h.lev || 1), 1);
     const curDun = ctx.getCurDun ? ctx.getCurDun() : 100101;
+    const need = picked[6] || 1, cat = String(picked[3] || ''), cond = String(picked[10] || '');
+    if (cond === 'dun') {
+      if (cat === 'tower') {
+        const tf = (ctx.PVE && ctx.PVE.st && ctx.PVE.st.towerFinish) || 0;
+        return tf >= need ? need : 0;
+      }
+      return curDun >= need ? need : 0;
+    }
+    if (cond === 'hero_id_num') return uniqueHeroes;
+    if (cond === '{chest_type_a,2}') return ctx.getChestScore ? ctx.getChestScore(2) : 0;
+    if (cond === 'arena' || cond === 'arena_win_a') return (ctx.PVP && ctx.PVP.st && ctx.PVP.st.winNum) || 0;
+    if (cond.startsWith('{race_tower_type,')) {
+      const rt = +(cond.match(/\d+/) || [0])[0];
+      const fl = (ctx.PVE && ctx.PVE.st && ctx.PVE.st.raceFloors && ctx.PVE.st.raceFloors[rt]) || 1;
+      return Math.max(0, fl - 1);
+    }
+    if (cond.includes('lev')) return maxLev;
+    return 0;
+  }
+
+  function buildAchData() {
+    let basic = {};
+    try { basic = C.get('ach_basic_json') || {}; } catch {}
     const achList = [];
     let achVal = 0;
     Object.keys(basic).forEach(achIdStr => {
@@ -168,12 +189,8 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
       }
       if (!picked && entries.length) picked = entries[entries.length - 1];
       if (!picked) return;
-      const idx = picked[0], need = picked[6] || 1, cond = String(picked[10] || '');
-      let fin = 0;
-      if (cond === 'dun') fin = curDun >= need ? need : curDun;
-      else if (cond === 'hero_id_num') fin = uniqueHeroes;
-      else if (cond.includes('lev')) fin = maxLev;
-      else fin = Math.min(need, Math.max(1, ctx.getStage ? ctx.getStage() * 2 : 10));
+      const idx = picked[0], need = picked[6] || 1;
+      const fin = evalAchProgress(picked);
       const drawn = st.achDrawn.includes(idx);
       const status = drawn ? 2 : (fin >= need ? 1 : 0);
       achList.push({ ach_id: achId, index: idx, finish_num: Math.min(fin, need), need_num: need, status });
@@ -278,35 +295,49 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     // ===== Thành Tựu (4351–4354) =====
     4351: (r, send) => send(4351, buildAchData()),
     4352: (r, send) => {
-      const ids = r.ach_id_list || [], rewards = [];
+      // Client AchItemRender gửi ach_id (VD: 4, 6) chứ KHÔNG phải index (4001, 6001) -> hỗ trợ cả ach_id lẫn index!
+      const ids = r.ach_id_list || [], rewards = [], claimedIds = [];
       let basic = {}; try { basic = C.get('ach_basic_json') || {}; } catch {}
       const byIdx = {};
       Object.values(basic).forEach(grp => Object.values(grp || {}).forEach(row => { if (Array.isArray(row)) byIdx[row[0]] = row; }));
-      ids.forEach(idx => {
-        if (!st.achDrawn.includes(idx)) {
-          st.achDrawn.push(idx);
-          const row = byIdx[idx];
-          if (row && Array.isArray(row[7])) row[7].forEach(([id, num]) => rewards.push([id, num]));
-          else rewards.push([2, 200]);
+      ids.forEach(rawId => {
+        let row = null;
+        if (basic[rawId] && typeof basic[rawId] === 'object') {
+          const entries = Object.values(basic[rawId]).filter(Array.isArray).sort((a, b) => a[0] - b[0]);
+          row = entries.find(e => !st.achDrawn.includes(e[0])) || null;
         }
+        if (!row && byIdx[rawId] && !st.achDrawn.includes(byIdx[rawId][0])) {
+          row = byIdx[rawId];
+        }
+        if (!row) return;
+        const idx = row[0], need = row[6] || 1;
+        if (evalAchProgress(row) < need) return;
+        st.achDrawn.push(idx);
+        claimedIds.push(rawId);
+        if (Array.isArray(row[7])) row[7].forEach(([id, num]) => rewards.push([id, num]));
+        else rewards.push([2, 200]);
       });
       if (rewards.length) BAG.giveItems(rewards, send);
-      send(4352, { result: 0, ach_id_list: ids });
+      send(4352, { result: claimedIds.length ? 0 : 1, ach_id_list: claimedIds.length ? claimedIds : ids });
       const d = buildAchData();
       send(4353, { ach_value: d.ach_value, ach_list: d.ach_list });
+      send(4351, d);
     },
     4354: (r, send) => {
       const val = +r.ach_value || 0;
-      if (!st.achValDrawn.includes(val)) {
-        st.achValDrawn.push(val);
-        let rew = [[2, 250]];
-        try {
-          const hit = Object.values(C.get('ach_reward_json') || {}).find(x => x.target_achieve_point === val);
-          if (hit && Array.isArray(hit.reward)) rew = hit.reward;
-        } catch {}
-        BAG.giveItems(rew, send);
+      const cur = buildAchData();
+      if (val <= 0 || cur.ach_value < val || st.achValDrawn.includes(val)) {
+        return send(4354, { result: 1, ach_value: val });
       }
+      st.achValDrawn.push(val);
+      let rew = [[2, 250]];
+      try {
+        const hit = Object.values(C.get('ach_reward_json') || {}).find(x => x.target_achieve_point === val);
+        if (hit && Array.isArray(hit.reward)) rew = hit.reward;
+      } catch {}
+      BAG.giveItems(rew, send);
       send(4354, { result: 0, ach_value: val });
+      send(4351, buildAchData());
     },
 
     // ===== Danh Hiệu (4381–4385) & Huy Chương (4730–4732) =====
@@ -466,6 +497,20 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     load: d => {
       if (d && d.st) {
         Object.assign(st, d.st);
+        // Di chuyển save cũ từng lưu nhầm ach_id (<1000) thay vì index (>=1000) trong achDrawn
+        if (Array.isArray(st.achDrawn) && st.achDrawn.some(x => x > 0 && x < 1000)) {
+          let basic = {}; try { basic = C.get('ach_basic_json') || {}; } catch {}
+          const fixed = new Set();
+          st.achDrawn.forEach(x => {
+            if (x >= 1000) { fixed.add(x); return; }
+            const grp = basic[x];
+            if (grp && typeof grp === 'object') {
+              const first = Object.values(grp).filter(Array.isArray).sort((a, b) => a[0] - b[0])[0];
+              if (first) fixed.add(first[0]);
+            }
+          });
+          st.achDrawn = [...fixed];
+        }
         if (st.name) role.name = st.name;
         if (st.faceId) role.role_icon = Object.assign(role.role_icon || {}, { face_id: st.faceId });
         if (st.frameId !== undefined) role.role_icon = Object.assign(role.role_icon || {}, { frame_id: st.frameId });

@@ -32,7 +32,14 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP, getStage, getCurDun, getGuildName }
   const { role, BAG, B } = ctx;
-  const rogue = ROGUE.make(ctx);
+  // Lưu phần thưởng chờ của trận PVE gần nhất (battleId -> { dun_type, dun_id, items, spe_list, win, skipGive })
+  const pendingRewards = new Map();
+  function registerBattleReward(battleId, rec) {
+    if (!battleId) return;
+    pendingRewards.set(battleId, rec);
+    if (pendingRewards.size > 40) pendingRewards.delete(pendingRewards.keys().next().value);
+  }
+  const rogue = ROGUE.make(Object.assign({}, ctx, { registerBattleReward }));
   const celestica = CELESTICA.make(ctx);
 
   const st = {
@@ -79,8 +86,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
     crDayRed: 1,
   };
 
-  // Lưu phần thưởng chờ của trận PVE gần nhất (battleId -> { dun_type, dun_id, items, spe_list, win })
-  const pendingRewards = new Map();
+  // (pendingRewards đã khởi tạo phía trên để truyền registerBattleReward vào rogue)
 
   function checkDayReset() {
     const d = new Date().toISOString().slice(0, 10);
@@ -563,7 +569,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
       item_list: rec.items.map(x => ({ uid: 0, id: x.id, num: x.num })),
       spe_list: rec.spe_list || [],
     });
-    if (rec.win && rec.items.length) BAG.giveItems(rec.items, send);
+    if (rec.win && !rec.skipGive && rec.items && rec.items.length) BAG.giveItems(rec.items, send);
     return true;
   }
 
@@ -971,7 +977,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
     if (d.celestica) celestica.load(d.celestica);
   };
 
-  return { handlers: H, dump, load, st, handleDunBattle, handleBattleReward, pushInit };
+  return { handlers: H, dump, load, st, handleDunBattle, handleBattleReward, registerBattleReward, pushInit };
 }
 
 module.exports = { make, CFG };

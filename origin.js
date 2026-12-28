@@ -101,8 +101,13 @@ function make(ctx) { // ctx: { heroOf, G, heroes, BAG, spawnOrigin }
       if (!sk) { sk = { type: r.skill_type, skill_lev: 1, skill_id: [] }; o.skill_list.push(sk); }   // client coi chưa nâng là cấp 1
       const up = ((C.get('hero_origin_skill_up_json')[h.hero_id] || {})[r.skill_type]) || {};
       const next = up[sk.skill_lev + 1];
-      if (!next) return send(5222, { result: 3, hero_uid: h.uid, skill_type: r.skill_type });           // đã tối đa
-      sk.skill_lev++; sk.skill_id = next.skill_id.slice();
+      if (!next) return send(5222, { result: 1, hero_uid: h.uid, skill_type: r.skill_type });           // đã tối đa
+      const cost = (Array.isArray(next.uplevel_cost) ? next.uplevel_cost : []).filter(x => x && x[1] > 0);
+      if (cost.length) {
+        if (!BAG || !BAG.hasItems(cost)) return send(5222, { result: 2, hero_uid: h.uid, skill_type: r.skill_type });
+        BAG.takeItems(cost, send);
+      }
+      sk.skill_lev++; sk.skill_id = Array.isArray(next.skill_id) ? next.skill_id.slice() : [];
       send(4001, { hero_list: [h] });
       send(5222, { result: 0, hero_uid: h.uid, skill_type: r.skill_type });
     },
@@ -116,6 +121,16 @@ function make(ctx) { // ctx: { heroOf, G, heroes, BAG, spawnOrigin }
       const h = heroOf(r.hero_uid); if (!h) return send(5225, { result: 3, hero_uid: r.hero_uid });
       const o = ensureOrigin(h);
       let t = o.talent_list.find(x => x.node === r.coop_node_id);
+      const curLev = t ? (t.talent_lev || 0) : 0;
+      const tbl = ((C.get('hero_origin_talent_json') || {})[h.hero_id] || {})[r.coop_node_id] || {};
+      const next = tbl[curLev + 1];
+      if (!next) return send(5225, { result: 1, hero_uid: h.uid });
+      if (next.need_development_lev && (o.dev_lev || 0) < next.need_development_lev) return send(5225, { result: 4, hero_uid: h.uid });
+      const cost = (Array.isArray(next.uplevel_cost) ? next.uplevel_cost : []).filter(x => x && x[1] > 0);
+      if (cost.length) {
+        if (!BAG || !BAG.hasItems(cost)) return send(5225, { result: 2, hero_uid: h.uid });
+        BAG.takeItems(cost, send);
+      }
       if (!t) { t = { node: r.coop_node_id, talent_lev: 0 }; o.talent_list.push(t); }
       t.talent_lev++;
       send(4001, { hero_list: [h] });
@@ -123,25 +138,59 @@ function make(ctx) { // ctx: { heroOf, G, heroes, BAG, spawnOrigin }
     },
     5226: (r, send) => {
       const h = heroOf(r.hero_uid); if (!h) return send(5226, { result: 3, hero_uid: r.hero_uid, dev_exp: 0 });
-      const o = ensureOrigin(h); o.dev_chips = (o.dev_chips || 0) + Math.max(1, r.item_num || 1);
+      const itemId = +r.item_id || 0, itemNum = Math.max(1, +r.item_num || 1);
+      if (!itemId) return send(5226, { result: 1, hero_uid: h.uid, dev_exp: 0 });
+      if (!BAG || !BAG.hasItems([[itemId, itemNum]])) return send(5226, { result: 2, hero_uid: h.uid, dev_exp: (ensureOrigin(h).dev_chips || 0) });
+      BAG.takeItems([[itemId, itemNum]], send);
+      const o = ensureOrigin(h); o.dev_chips = (o.dev_chips || 0) + itemNum;
       send(4001, { hero_list: [h] });
       send(5226, { result: 0, hero_uid: h.uid, dev_exp: o.dev_chips });
     },
     5227: (r, send) => {
       const h = heroOf(r.hero_uid); if (!h) return send(5227, { result: 3, hero_uid: r.hero_uid });
-      const o = ensureOrigin(h); o.state = 1; o.dev_lev = (o.dev_lev || 0) + 1; G.recalc(h);
+      const o = ensureOrigin(h); o.state = 1;
+      const tbl = (C.get('hero_origin_develop_json') || {})[h.hero_id] || {};
+      const next = tbl[(o.dev_lev || 0) + 1];
+      if (!next) return send(5227, { result: 1, hero_uid: h.uid });
+      if (next.need_total_chips && (o.dev_chips || 0) < next.need_total_chips) return send(5227, { result: 2, hero_uid: h.uid });
+      const cost = (Array.isArray(next.node_cost) ? next.node_cost : []).filter(x => x && x[1] > 0);
+      if (cost.length) {
+        if (!BAG || !BAG.hasItems(cost)) return send(5227, { result: 2, hero_uid: h.uid });
+        BAG.takeItems(cost, send);
+      }
+      o.dev_lev = (o.dev_lev || 0) + 1; G.recalc(h);
       send(4001, { hero_list: [h] });
       send(5227, { result: 0, hero_uid: h.uid });
     },
     5228: (r, send) => {
       const h = heroOf(r.hero_uid); if (!h) return send(5228, { result: 3, hero_uid: r.hero_uid });
-      const o = ensureOrigin(h); o.state = 1; o.strengthen_lev = (o.strengthen_lev || 0) + 1; G.recalc(h);
+      const o = ensureOrigin(h); o.state = 1;
+      const tbl = (C.get('hero_origin_strengthen_json') || {})[h.hero_id] || {};
+      const next = tbl[(o.strengthen_lev || 0) + 1];
+      if (!next) return send(5228, { result: 1, hero_uid: h.uid });
+      const rawCost = Array.isArray(next) ? next[0] : next.cost;
+      const cost = (Array.isArray(rawCost) ? rawCost : []).filter(x => x && x[1] > 0);
+      if (cost.length) {
+        if (!BAG || !BAG.hasItems(cost)) return send(5228, { result: 2, hero_uid: h.uid });
+        BAG.takeItems(cost, send);
+      }
+      o.strengthen_lev = (o.strengthen_lev || 0) + 1; G.recalc(h);
       send(4001, { hero_list: [h] });
       send(5228, { result: 0, hero_uid: h.uid });
     },
     5229: (r, send) => {
       const h = heroOf(r.hero_uid); if (!h) return send(5229, { result: 3, hero_uid: r.hero_uid });
-      const o = ensureOrigin(h); o.state = 1; o.break_lev = (o.break_lev || 0) + 1; G.recalc(h);
+      const o = ensureOrigin(h); o.state = 1;
+      const tbl = (C.get('hero_origin_break_json') || {})[h.hero_id] || {};
+      const next = tbl[(o.break_lev || 0) + 1];
+      if (!next) return send(5229, { result: 1, hero_uid: h.uid });
+      if (next.need_stren && (o.strengthen_lev || 0) < next.need_stren) return send(5229, { result: 4, hero_uid: h.uid });
+      const cost = (Array.isArray(next.cost) ? next.cost : []).filter(x => x && x[1] > 0);
+      if (cost.length) {
+        if (!BAG || !BAG.hasItems(cost)) return send(5229, { result: 2, hero_uid: h.uid });
+        BAG.takeItems(cost, send);
+      }
+      o.break_lev = (o.break_lev || 0) + 1; G.recalc(h);
       send(4001, { hero_list: [h] });
       send(5229, { result: 0, hero_uid: h.uid });
     },

@@ -159,15 +159,13 @@ function make(ctx) { // ctx: { role, BAG, OB, OBM, bag }
         const dc = ((C.get('shop_discount_json') || {})[shopType] || {})[discId];
         if (dc && dc.discount) discPct = dc.discount;
       }
-      // Trừ tiền thật theo cost_item (nếu không đủ tiền loại tiền tệ đặc biệt, trả mã lỗi 3)
+      // Trừ tiền thật theo cost_item: kiểm tra chặt MỌI loại tiền tệ của tiệm (không cho mua miễn phí khi thiếu tiền!)
       if (row.cost_item && row.cost_item.length) {
         const scaledCost = row.cost_item.map(([cid, cnum]) => [cid, Math.max(1, Math.round(cnum * num * discPct / 100))]);
         if (discPct < 100 && discId > 0) scaledCost.push([discId, 1]);
         const pay = BAG.takeItems(scaledCost, send);
         if (!pay.ok) {
-          // Trường hợp shop sự kiện/đặc biệt thiếu tiền tệ hiếm -> vẫn cho trừ nếu là shop test không có nguồn farm, nhưng với Vàng (1) / Kim Cương (2) phải kiểm tra chặt
-          const needsMain = scaledCost.some(([cid]) => cid === 1 || cid === 2);
-          if (needsMain) return send(4252, { result: 3, shop_type: shopType, shop_item: { index: idx, rest_times: rest, max_times: row.max_times } });
+          return send(4252, { result: 3, shop_type: shopType, shop_item: { index: idx, rest_times: rest, max_times: row.max_times } });
         }
       }
 

@@ -231,12 +231,38 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, myTeam, li
       const bots = PVP ? PVP.bots() : [];
       const b = bots[Math.floor(Math.random() * Math.max(1, bots.length))];
       lad.lastMatchBotId = b ? b.role_id : 0;
-      const bt0 = b ? PVP.buildBotTeam(b) : null;
+      const phaseCfg = (C.get('level_ladder_phase_json') || {})[lad.phase] || { lineup_type: 1201 };
+      const lt = phaseCfg.lineup_type || 1201;
+      const groupSizes = { 1201: [4, 4], 1202: [5, 5], 1203: [6, 6], 1204: [4, 4, 4], 1205: [5, 5, 5], 1206: [6, 6, 6] }[lt] || [4, 4];
+      const target_camp_list = [];
+      const target_hero_list = [];
+      const matchUnitsByGroup = [];
+      let uidSeq = 920001;
+      for (let gi = 0; gi < groupSizes.length; gi++) {
+        const cap = groupSizes[gi];
+        const botPick = bots.length ? bots[(bots.indexOf(b) + gi) % bots.length] : null;
+        const bt = botPick ? PVP.buildBotTeam(botPick) : null;
+        const rawInfos = bt ? bt.heroInfos : [];
+        const rawUnits = bt ? bt.battleUnits : [];
+        const gCamp = [];
+        const gUnits = [];
+        for (let k = 0; k < cap && k < rawInfos.length; k++) {
+          const uid = uidSeq++;
+          const hi = Object.assign({}, rawInfos[k], { uid });
+          const bu = Object.assign({}, rawUnits[k], { uid, pos: k + 1 });
+          target_hero_list.push(hi);
+          gCamp.push({ uid, pos: k + 1 });
+          gUnits.push(bu);
+        }
+        target_camp_list.push({ group: gi + 1, hero_list: gCamp, trainer_treasure: {}, suit_camp: {} });
+        matchUnitsByGroup.push(gUnits);
+      }
+      lad.lastMatchUnits = matchUnitsByGroup;
       send(14282, {
         result: 0, phase: lad.phase, dan: lad.dan, score: lad.score,
         role_info: b ? PVP.botSimpleRole(b) : PVP.mySimpleRole(),
-        target_camp_list: bt0 ? [{ group: 1, hero_list: bt0.heroInfos.map((h, i) => ({ uid: h.uid, pos: i + 1 })), trainer_treasure: {}, suit_camp: {} }] : [],
-        target_hero_list: bt0 ? bt0.heroInfos : [],
+        target_camp_list,
+        target_hero_list,
         end_time: now() + 300,
       });
     },
@@ -268,25 +294,68 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, myTeam, li
     14287: (r, send) => {
       const bots = PVP ? PVP.bots() : [];
       const b = bots.find(x => x.role_id === lad.lastMatchBotId) || bots[0];
-      const enemy = b ? PVP.buildBotTeam(b).battleUnits : B.makeEnemyTeam(ctx.lineup().map(l => ctx.heroOf(l.uid)).filter(Boolean), 12);
-      const sim = B.simulate(ctx.myTeam(), enemy);
-      const script = B.buildScript(sim, 'bg_102');
+      const phaseCfg = (C.get('level_ladder_phase_json') || {})[lad.phase] || { lineup_type: 1201 };
+      const lt = phaseCfg.lineup_type || 1201;
+      const myGroups = (ctx.getCampGroups ? ctx.getCampGroups(lt) : [{ group: 1, hero_list: ctx.lineup() }])
+        .filter(g => g && g.hero_list && g.hero_list.length > 0);
+      const botGroups = Array.isArray(lad.lastMatchUnits) && lad.lastMatchUnits.length
+        ? lad.lastMatchUnits
+        : [b ? PVP.buildBotTeam(b).battleUnits.slice(0, 4) : B.makeEnemyTeam(ctx.lineup().map(l => ctx.heroOf(l.uid)).filter(Boolean), 12)];
+      const rounds = Math.max(1, Math.min(myGroups.length || 1, botGroups.length || 1));
+      const battles = [];
+      let mergedStat = [];
+      let wins = 0, losses = 0;
+      let firstScript = null;
+      for (let g = 0; g < rounds; g++) {
+        const myU = (myGroups[g] && ctx.buildTeamFromHeroList)
+          ? ctx.buildTeamFromHeroList(myGroups[g].hero_list)
+          : ctx.myTeam();
+        const myTeamG = myU.length ? myU : ctx.myTeam();
+        const enTeamG = (botGroups[g] && botGroups[g].length) ? botGroups[g] : botGroups[0];
+        const simG = B.simulate(myTeamG, enTeamG);
+        if (simG.win) wins++; else losses++;
+        const scG = B.buildScript(simG, 'bg_102', { report_type: 1, dun_type: 120 });
+        if (!firstScript) firstScript = scG.battle_result_1;
+        const bi = scG.battle_result_1.battles[0];
+        if (bi) {
+          bi.batch = g + 1;
+          battles.push(bi);
+        }
+        if (g === 0) mergedStat = scG.battle_result_1.stat || [];
+      }
+      const overallWin = wins >= losses;
+      const battleResult = Object.assign({}, firstScript, {
+        battles,
+        stat: mergedStat,
+        result: overallWin ? 1 : 2,
+      });
       lad.dailyTotal++; lad.phaseCount++; lad.seasonTotal++;
       if (lad.challengeCount > 0) lad.challengeCount--;
-      const delta = sim.win ? 100 : -20;
-      if (sim.win) { lad.dailyWin++; lad.seasonWin++; lad.winStreak++; } else lad.winStreak = 0;
+      const delta = overallWin ? 100 : -20;
+      if (overallWin) { lad.dailyWin++; lad.seasonWin++; lad.winStreak++; } else lad.winStreak = 0;
       lad.score = Math.max(0, lad.score + delta);
       ladderAdvanceDan();
-      const rew = sim.win ? [[90, 150], [1, 100000]] : [[90, 50], [1, 40000]];
+      const rew = overallWin ? [[90, 150], [1, 100000]] : [[90, 50], [1, 40000]];
       BAG.giveItems(rew, send);
+      const speList = [{ id: 1, num: delta, desc: 'Điểm Thiên Thang' }];
+      if (ctx.registerBattleReward) {
+        ctx.registerBattleReward(battleResult.battle_id, {
+          dun_type: 120,
+          dun_id: lad.phase,
+          items: toItems(rew),
+          spe_list: speList,
+          win: overallWin,
+          skipGive: true,
+        });
+      }
       lad.logs.unshift({
-        battle_id: script.battle_result_1.battle_id, battle_result: sim.win ? 1 : 2,
+        battle_id: battleResult.battle_id, battle_result: overallWin ? 1 : 2,
         score: lad.score, score_change: delta,
         role_info: b ? PVP.botSimpleRole(b) : PVP.mySimpleRole(), battle_time: now(),
       });
       send(14287, {
-        result: 0, battle_result: script.battle_result_1,
-        item_list: toItems(rew), spe_list: [{ id: 1, num: delta, desc: 'Điểm Thiên Thang' }],
+        result: 0, battle_result: battleResult,
+        item_list: toItems(rew), spe_list: speList,
       });
     },
 
@@ -365,7 +434,10 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, myTeam, li
     14362: (r, send) => {
       const uid = +r.uid || 100, num = Math.max(1, +r.num || 1);
       const cfg = (C.get('underground_new_shop_json') || {})[uid];
-      if (cfg && Array.isArray(cfg.price)) BAG.takeItems(cfg.price.map(([id, c]) => [id, c * num]), send);
+      if (cfg && Array.isArray(cfg.price) && cfg.price.length) {
+        const pay = BAG.takeItems(cfg.price.map(([id, c]) => [id, c * num]), send);
+        if (!pay.ok) return send(14362, { result: 2, good_info: { uid, good_index: uid, buy_count: unew.shopBuy[uid] || 0, is_new: 0 } });
+      }
       unew.shopBuy[uid] = (unew.shopBuy[uid] || 0) + num;
       BAG.giveItems(cfg && cfg.item ? cfg.item.map(([id, c]) => [id, c * num]) : [[93, 4 * num]], send);
       send(14362, { result: 0, good_info: { uid, good_index: uid, buy_count: unew.shopBuy[uid], is_new: 0 } });

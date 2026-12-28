@@ -157,6 +157,7 @@ function make(ctx) { // ctx: { BAG, B, getStage, getCurDun, setCurDun, getLastBa
         item_list: rw.all.map(x => ({ uid: 0, id: x.id, num: x.num })), spe_list: [],
       });
       if (w && rw.all.length) BAG.giveItems(rw.all, send);
+      if (w) send(10003, afkInfo());
     },
   };
   const dump = () => ({ v: 1, lastClaim, sweepUsed, sweepDay, drawnChests: [...drawnChests], tutClear: [...tutClear] });

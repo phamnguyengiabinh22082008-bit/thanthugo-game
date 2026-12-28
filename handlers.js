@@ -133,7 +133,76 @@ function createSession(opts = {}) {
     lineup = heroes.filter(h => h.attr.length).slice(0, 6).map((h, i) => ({ uid: h.uid, pos: i + 1 }));
   }
 
-  const camp = () => ({ lineup_type: 0, camp_group_list: [{ group: 1, hero_list: lineup, trainer_treasure: {}, suit_camp: {} }] });
+  let lineupsByType = {}; // lineup_type -> [{ group, hero_list: [{ uid, pos }] }]
+  const MULTI_LINEUP_SPEC = {
+    13: [4, 4], 14: [4, 4], 15: [6, 6],
+    1071: [6, 6, 6], 1072: [6, 6, 6], 1081: [6, 6, 6],
+    1201: [4, 4], 1202: [5, 5], 1203: [6, 6],
+    1204: [4, 4, 4], 1205: [5, 5, 5], 1206: [6, 6, 6],
+  };
+  function cleanGroupList(groups, allowExtra) {
+    return (groups || []).map((g, gi) => ({
+      group: +g.group || (gi + 1),
+      hero_list: (g.hero_list || []).filter(x => x && x.uid && (heroOf(x.uid) || (allowExtra && allowExtra(x.uid)))).map((x, idx) => ({ uid: +x.uid, pos: +x.pos || (idx + 1) })),
+      trainer_treasure: g.trainer_treasure || {},
+      suit_camp: g.suit_camp || {},
+    }));
+  }
+  function defaultMultiGroups(lt) {
+    const spec = MULTI_LINEUP_SPEC[lt];
+    if (!spec) return null;
+    // Sắp xếp pet mạnh nhất trước để tự chia đủ các đội (VD Khu Indigo 1201: 2 đội 4v4)
+    const owned = live().filter(h => h && h.attr && h.attr.length)
+      .slice().sort((a, b) => ((b.attr.find(x => x.key === 34) || {}).value || 0) - ((a.attr.find(x => x.key === 34) || {}).value || 0));
+    const groups = [];
+    let cursor = 0;
+    for (let gi = 0; gi < spec.length; gi++) {
+      const cap = spec[gi];
+      const remGroups = spec.length - gi;
+      const remHeroes = Math.max(0, owned.length - cursor);
+      const take = remHeroes >= cap * remGroups ? cap : Math.max(remHeroes > 0 ? 1 : 0, Math.min(cap, Math.ceil(remHeroes / remGroups)));
+      const slice = owned.slice(cursor, cursor + take);
+      cursor += slice.length;
+      groups.push({
+        group: gi + 1,
+        hero_list: slice.map((h, i) => ({ uid: h.uid, pos: i + 1 })),
+        trainer_treasure: {},
+        suit_camp: {},
+      });
+    }
+    return groups;
+  }
+  function getCampGroups(lt, allowExtra) {
+    lt = +lt || 0;
+    const saved = lineupsByType[lt];
+    if (Array.isArray(saved) && saved.length) {
+      const cleaned = cleanGroupList(saved, allowExtra);
+      if (cleaned.some(g => g.hero_list.length > 0)) return cleaned;
+    }
+    if (MULTI_LINEUP_SPEC[lt]) return defaultMultiGroups(lt);
+    return [{ group: 1, hero_list: lineup.filter(l => heroOf(l.uid)), trainer_treasure: {}, suit_camp: {} }];
+  }
+  const camp = (lt = 0) => ({ lineup_type: +lt || 0, camp_group_list: getCampGroups(lt) });
+  function pruneDeletedFromLineups(uids) {
+    const rm = new Set(uids || []);
+    if (!rm.size) return;
+    lineup = lineup.filter(l => !rm.has(l.uid));
+    Object.keys(lineupsByType).forEach(k => {
+      lineupsByType[k] = (lineupsByType[k] || []).map(g => Object.assign({}, g, {
+        hero_list: (g.hero_list || []).filter(l => !rm.has(l.uid)),
+      }));
+    });
+  }
+  function buildTeamFromHeroList(heroList, extraHeroFn) {
+    return (heroList || []).map((l, idx) => {
+      const h = heroOf(l.uid) || (extraHeroFn && extraHeroFn(l.uid));
+      if (!h) return null;
+      const a = {};
+      (h.attr || []).forEach(x => { a[x.key] = x.value; });
+      if (!a[1]) { a[1] = 30000; a[2] = 4000; a[3] = 1500; a[35] = 4000; a[36] = 1500; }
+      return { card: h.card_id, pos: l.pos || (idx + 1), lev: h.lev || 1, attr: a, ol: OR.skillLevels(h) };
+    }).filter(Boolean);
+  }
   const BASE_N = heroes.length;
   const del = new Set();
   const bag = {};
@@ -258,6 +327,12 @@ function createSession(opts = {}) {
     if (LIST.includes(sv.curDun)) curDun = sv.curDun;
     const ln = (sv.lineup || []).filter(l => heroOf(l.uid));
     if (ln.length) lineup = ln;
+    if (sv.lineupsByType && typeof sv.lineupsByType === 'object') {
+      Object.keys(sv.lineupsByType).forEach(k => {
+        const cleaned = cleanGroupList(sv.lineupsByType[k]);
+        if (cleaned.some(g => g.hero_list.length > 0)) lineupsByType[+k] = cleaned;
+      });
+    }
     Object.assign(bag, sv.bag || {});
     if (sv.berry) BR.load(sv.berry);
     if (sv.orb) OB.load(sv.orb);
@@ -304,7 +379,7 @@ function createSession(opts = {}) {
   A4.add('potential', h => POT.battleData(h));
   A4.install(B, { lineup: () => lineup, heroOf });
 
-  SH = SHM.make({ bag, heroOf, G, heroes: () => heroes });
+  SH = SHM.make({ bag, BAG, heroOf, G, heroes: () => heroes });
   heroes.forEach(SH.ready);
   { const _hp3 = heroes.push.bind(heroes); heroes.push = (...a) => { a.forEach(SH.ready); return _hp3(...a); }; }
   if (sv && sv.soulHeart) SH.load(sv.soulHeart); else if (!isFreshMP) SH.start();
@@ -361,9 +436,9 @@ function createSession(opts = {}) {
   if (sv && sv.guild) GLD.load(sv.guild);
   const QK = QKM.make({ role, BAG, AFK, PVP, getCurDun: () => curDun });
   if (sv && sv.quick) QK.load(sv.quick);
-  PVE = PVEM.make({ role, BAG, B, myTeam, lineup: () => lineup, heroOf, heroes: () => heroes, PVP, getStage: () => stage, getCurDun: () => curDun, getGuildName: () => GLD ? GLD.myGuildName() : '' });
+  PVE = PVEM.make({ role, BAG, B, myTeam, lineup: () => lineup, getCampGroups, buildTeamFromHeroList, heroOf, heroes: () => heroes, PVP, getStage: () => stage, getCurDun: () => curDun, getGuildName: () => GLD ? GLD.myGuildName() : '' });
   if (sv && sv.pve) PVE.load(sv.pve);
-  const SP = SPM.make({ role, heroes, live, heroOf, lineup: () => lineup, BAG, G, B, PVP, TK, isFreshMP, getCurDun: () => curDun, getStage: () => stage, hub });
+  const SP = SPM.make({ role, heroes, live, heroOf, lineup: () => lineup, BAG, G, B, PVP, PVE, TK, isFreshMP, getCurDun: () => curDun, getStage: () => stage, getChestScore: t => chestScore[t] || 0, hub });
   if (sv && sv.social) SP.load(sv.social);
   const RB = RBM.make({ role, heroOf, lineup: () => lineup, myTeam, heroes, BASE_N, POOL, BAG, G, LV, B, PVP, getGuildName: () => GLD ? GLD.myGuildName() : '', hub });
   if (sv && sv.rebornModes) RB.load(sv.rebornModes);
@@ -373,7 +448,7 @@ function createSession(opts = {}) {
   if (sv && sv.parkMeet) PM.load(sv.parkMeet);
   const CI = CIM.make({ role, BAG, B, myTeam, lineup: () => lineup, heroOf, PVP, getGuildName: () => GLD ? GLD.myGuildName() : '' });
   if (sv && sv.crossIslands) CI.load(sv.crossIslands);
-  const CE = CEM.make({ role, BAG, B, G, heroes, BASE_N, POOL, myTeam, lineup: () => lineup, heroOf, PVP, getGuildName: () => GLD ? GLD.myGuildName() : '' });
+  const CE = CEM.make({ role, BAG, B, G, heroes, BASE_N, POOL, myTeam, lineup: () => lineup, getCampGroups, buildTeamFromHeroList, registerBattleReward: (id, rec) => PVE && PVE.registerBattleReward && PVE.registerBattleReward(id, rec), heroOf, PVP, getGuildName: () => GLD ? GLD.myGuildName() : '' });
   if (sv && sv.crossEndgame) CE.load(sv.crossEndgame);
   SP.recalcAll();
 
@@ -442,13 +517,14 @@ function createSession(opts = {}) {
       mats.forEach(u => del.add(u));
       send(5005, { result: 0, hero_uid: r.hero_uid });
       send(4001, { hero_list: [x], del_hero_list: mats });
-      if (lineup.some(l => mats.includes(l.uid))) {
-        lineup = lineup.filter(l => !mats.includes(l.uid));
-        for (let t = 1; t <= 12; t++) send(5015, Object.assign(camp(), { lineup_type: t }));
+      if (lineup.some(l => mats.includes(l.uid)) || Object.keys(lineupsByType).length) {
+        pruneDeletedFromLineups(mats);
+        for (let t = 1; t <= 12; t++) send(5015, camp(t));
+        [20, 1201, 1202, 1203, 1204, 1205, 1206].forEach(t => send(5015, camp(t)));
       }
     },
     5007: (r, send) => { const x = heroes[r.hero_uid - 1]; if (x) x.lock = r.lock; send(5007, { result: 0, hero_uid: r.hero_uid, lock: r.lock }); },
-    5072: (r, send) => { (r.hero_uid_list || []).forEach(u => del.add(u)); send(5072, { result: 0, hero_uid_list: r.hero_uid_list || [] }); send(4001, { del_hero_list: r.hero_uid_list || [] }); },
+    5072: (r, send) => { const ul = r.hero_uid_list || []; ul.forEach(u => del.add(u)); pruneDeletedFromLineups(ul); send(5072, { result: 0, hero_uid_list: ul }); send(4001, { del_hero_list: ul }); },
     5074: (r, send) => send(5074, { result: 0, hero_uid_list: r.hero_uid_list || [], item_list: [] }),
     4330: (r, send) => { const it = (GC.vipGift || []).map(x => ({ id: x.id, num: x.num })); send(4330, { result: 0, score_new: 0, item_list: it }); giveItems(it, send); },
     4331: (r, send) => send(4331, chestList()),
@@ -486,9 +562,39 @@ function createSession(opts = {}) {
     },
     15011: (r, send) => send(15011, { result: 0, battle_id: r.battle_id, dun_type: 1 }),
     5017: (r, send) => send(5017, { lineup_type: r.lineup_type, hero_inherit: [] }),
-    5011: (r, send) => { lineup = lineup.filter(l => l.uid !== r.hero_uid); send(5011, { result: 0, hero_uid: r.hero_uid, lineup_type: r.lineup_type }); send(5015, Object.assign(camp(), { lineup_type: r.lineup_type })); },
-    5015: (r, send) => send(5015, Object.assign(camp(), { lineup_type: r.lineup_type })),
-    5016: (r, send) => { const l = ((r.camp_group_list || [])[0] || {}).hero_list || []; if (l.length) lineup = l.map(x => ({ uid: x.uid, pos: x.pos })); send(5016, { result: 0 }); for (let t = 1; t <= 12; t++) send(5015, Object.assign(camp(), { lineup_type: t })); },
+    5011: (r, send) => {
+      const lt = +r.lineup_type || 0;
+      if (lt && lineupsByType[lt]) {
+        lineupsByType[lt] = lineupsByType[lt].map(g => Object.assign({}, g, { hero_list: (g.hero_list || []).filter(l => l.uid !== r.hero_uid) }));
+      } else {
+        lineup = lineup.filter(l => l.uid !== r.hero_uid);
+      }
+      send(5011, { result: 0, hero_uid: r.hero_uid, lineup_type: lt });
+      send(5015, camp(lt));
+    },
+    5015: (r, send) => send(5015, camp(+r.lineup_type || 0)),
+    5016: (r, send) => {
+      const lt = +r.lineup_type || 0;
+      const rawGroups = Array.isArray(r.camp_group_list) ? r.camp_group_list : [];
+      const cleaned = rawGroups.map((g, gi) => ({
+        group: +g.group || (gi + 1),
+        hero_list: (g.hero_list || []).filter(x => x && x.uid).map((x, idx) => ({ uid: +x.uid, pos: +x.pos || (idx + 1) })),
+        trainer_treasure: g.trainer_treasure || {},
+        suit_camp: g.suit_camp || {},
+      }));
+      if (MULTI_LINEUP_SPEC[lt] || lt === 20 || lt >= 100) {
+        // Lưu đội hình riêng cho từng loại phó bản / đa đội (Khu Indigo 1201..1206, Rừng Sương Mù 20, v.v.)
+        if (cleaned.some(g => g.hero_list.length > 0)) lineupsByType[lt] = cleaned;
+        send(5016, { result: 0 });
+        send(5015, camp(lt));
+      } else {
+        const l = (cleaned[0] && cleaned[0].hero_list) || [];
+        if (l.length) lineup = l.filter(x => heroOf(x.uid));
+        send(5016, { result: 0 });
+        for (let t = 1; t <= 12; t++) send(5015, camp(t));
+        if (lt > 12) send(5015, camp(lt));
+      }
+    },
     10003: (r, send) => send(10003, afkInfo()),
     10004: (r, send) => send(10004, { result: 0, dun_id: r.dun_id }),
     10002: (r, send) => {
@@ -517,7 +623,11 @@ function createSession(opts = {}) {
       if (sim.win) {
         stage++;
         enemy = null;
-        curDun = nextOf[r.dun_id] ? r.dun_id : firstDun;
+        const wonIdx = LIST.indexOf(+r.dun_id);
+        const curIdx = LIST.indexOf(+curDun);
+        if (wonIdx >= 0 && wonIdx >= curIdx) curDun = +r.dun_id;
+        // Đẩy ngay 10003 để client cập nhật ải cao nhất đã vượt -> bấm Tiếp tục sẽ sang ải kế tiếp (không lặp lại ải cũ!)
+        send(10003, AFK ? AFK.afkInfo() : afkInfo());
       }
     },
     2001: (r, send) => send(2001, { result: 0, new_server: [info], login_history: [], server_size: 1, game_channel_id: r.game_channel_id }),
@@ -531,7 +641,8 @@ function createSession(opts = {}) {
     3004: (r, send) => {
       send(3004, { role });
       send(5001, { hero_list: live() });
-      for (let t = 1; t <= 12; t++) send(5015, Object.assign(camp(), { lineup_type: t }));
+      for (let t = 1; t <= 12; t++) send(5015, camp(t));
+      [20, 1201, 1202, 1203, 1204, 1205, 1206].forEach(t => send(5015, camp(t)));
       send(10003, afkInfo());
       send(4331, chestList());
       // Kích hoạt nút Mã đổi quà (Giftcode) trong Cài đặt -> ActGiftCardPanel (act_type=4, entrance=0 không tạo icon thừa ngoài sảnh)
@@ -547,6 +658,7 @@ function createSession(opts = {}) {
     },
     5001: (r, send) => send(5001, { hero_list: live() }),
     3005: (r, send) => send(3005, { open_server_day: 30, now_time: now(), max_lev: 200 }),
+    3999: (r, send) => send(3999, { unix_time: now() }),
     3017: (r, send) => send(3017, { result: 0, lang: r.lang || 'vi' }),
   };
 
@@ -583,7 +695,7 @@ function createSession(opts = {}) {
     extra: heroes.slice(BASE_N).map(h => h.hero_id),
     chest: chestScore, chestReward, chestWish, del: [...del],
     role: role.attr_list.map(a => [a.key, a.value]),
-    stage, curDun, lineup, bag, bagMeta: BAG.dump(), vip: BX.dump(),
+    stage, curDun, lineup, lineupsByType, bag, bagMeta: BAG.dump(), vip: BX.dump(),
     afk: AFK.dump(), quick: QK.dump(), tasks: TK.dump(), pvp: PVP.dump(),
     guild: GLD.dump(), social: SP.dump(), rebornModes: RB.dump(),
     socialUtil: SU.dump(), parkMeet: PM.dump(), crossIslands: CI.dump(),
@@ -596,7 +708,14 @@ function createSession(opts = {}) {
 
   // Bọc mọi handler: kích hoạt đúng A4 session (tránh trộn hiệu ứng trận giữa 2 người chơi), lưu save & cập nhật WorldHub!
   const PROFILE_OPS = new Set(['3004', '4002', '4003', '4004', '4028', '5003', '5005', '5006', '5011', '5016', '5071', '5151', '5152', '5221', '8003', '8004', '8014', '8020', '9310', '10002', '12020']);
-  const FLUSH_OPS = new Set(['4028', '4342', '5005', '5006', '5151', '5152', '5221', '5222', '9310']);
+  const FLUSH_OPS = new Set([
+    '4028', '4252', '4330', '4332', '4333', '4342', '4352', '4354',
+    '5005', '5006', '5016', '5082', '5085', '5086',
+    '5131', '5132', '5133', '5134', '5135', '5136', '5137',
+    '5151', '5152', '5179',
+    '5221', '5222', '5225', '5226', '5227', '5228', '5229',
+    '9310', '10002', '10077', '10078', '10079', '14287',
+  ]);
   Object.keys(M).forEach(k => {
     const f = M[k];
     M[k] = function () {

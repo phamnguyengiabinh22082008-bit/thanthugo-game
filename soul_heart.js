@@ -5,13 +5,29 @@ const CFG = { giftVersion: 1, startIds: [93011, 93012, 93013, 93014, 93015, 9301
 try { Object.assign(CFG, require('./soul_heart.json')); } catch (e) { console.log('soul_heart.json lỗi:', e.message); }
 const UID0 = 3000000;
 
-function make(ctx) { // ctx: { bag, heroOf, G, heroes }
-  const { heroOf, G } = ctx;
+function make(ctx) { // ctx: { bag, BAG, heroOf, G, heroes }
+  const { BAG, heroOf, G } = ctx;
   const itemTbl = () => C.get('hero_heart_soul_item_json');
   const suitTbl = () => C.get('hero_heart_soul_suit_json');
   const upTbl = () => C.get('hero_heart_soul_up_star_json');
+  const expItemTbl = () => C.get('hero_heart_soul_exp_item_json') || {};
+  const basicTbl = () => C.get('hero_heart_soul_basic_json') || {};
   const souls = {};
   let nextUid = UID0, giftV = 0;
+
+  function provideExpOfSoul(m) {
+    const cfg = itemTbl()[m.id] || {};
+    const baseProvide = +cfg.provide_exp || 50;
+    const mq = qualityOf(m.id);
+    const up = upTbl()[mq] || {};
+    let acc = m.exp || 0;
+    for (let st = 1; st <= (m.star || 0); st++) {
+      if (up[st] && up[st].exp) acc += up[st].exp;
+    }
+    const bt = basicTbl();
+    const rate = +(bt.recycle_percent_rate || (Object.values(bt)[0] && Object.values(bt)[0].recycle_percent_rate) || 80);
+    return Math.floor(acc * rate / 100) + baseProvide;
+  }
 
   const isSoul = id => !!itemTbl()[id];
   const qualityOf = id => Math.min(6, Math.max(3, Math.floor((+id - 90000) / 1000)));
@@ -130,17 +146,40 @@ function make(ctx) { // ctx: { bag, heroOf, G, heroes }
       if (!s) return send(5179, { result: 3, hero_uid: r.hero_uid, item_uid: r.item_uid, extra_item_list: [] });
       const q = qualityOf(s.id), nxt = ((upTbl()[q] || {})[s.star + 1]);
       if (!nxt) return send(5179, { result: 1, hero_uid: r.hero_uid, item_uid: r.item_uid, extra_item_list: [] });
-      const mats = (r.cost_item || []).map(x => souls[x.id]).filter(m => m && m.uid !== s.uid && !m.hero_uid);
-      const dels = [];
+      const reqList = Array.isArray(r.cost_item) ? r.cost_item : [];
+      if (!reqList.length) return send(5179, { result: 2, hero_uid: r.hero_uid, item_uid: r.item_uid, extra_item_list: [] });
+      const eTbl = expItemTbl();
+      const soulMats = [], seenSoul = new Set(), stackCost = {};
       let gain = 0;
-      mats.forEach(m => { gain += (itemTbl()[m.id] || {}).provide_exp || 50; delete souls[m.uid]; dels.push(m.uid); });
-      if (!gain) gain = nxt.exp; // cho phép nâng thử khi client chỉ gửi item tiêu hao không nằm trong map uid
+      for (const x of reqList) {
+        const xid = +x.id || 0, xnum = Math.max(1, +x.num || 1);
+        if (!xid) continue;
+        const m = souls[xid];
+        if (m) {
+          if (m.uid === s.uid || m.hero_uid || seenSoul.has(m.uid)) continue;
+          seenSoul.add(m.uid);
+          soulMats.push(m);
+          gain += provideExpOfSoul(m);
+        } else if (eTbl[xid]) {
+          stackCost[xid] = (stackCost[xid] || 0) + xnum;
+          gain += (+eTbl[xid].provide_exp || 10) * xnum;
+        }
+      }
+      const stackPairs = Object.keys(stackCost).map(k => [+k, stackCost[k]]);
+      if (gain <= 0) return send(5179, { result: 2, hero_uid: r.hero_uid, item_uid: r.item_uid, extra_item_list: [] });
+      if (stackPairs.length) {
+        if (!BAG || !BAG.hasItems(stackPairs)) return send(5179, { result: 2, hero_uid: r.hero_uid, item_uid: r.item_uid, extra_item_list: [] });
+        BAG.takeItems(stackPairs, send);
+      }
+      const dels = [];
+      soulMats.forEach(m => { delete souls[m.uid]; dels.push(m.uid); });
       s.exp = (s.exp || 0) + gain;
       while (true) {
         const nx = (upTbl()[q] || {})[s.star + 1];
         if (!nx || s.exp < nx.exp) break;
         s.exp -= nx.exp; s.star++;
       }
+      if (!((upTbl()[q] || {})[s.star + 1])) s.exp = 0;
       if (h) apply(h);
       pushUpdate(send, h ? [h] : [], [info(s)], dels);
       send(5179, { result: 0, hero_uid: r.hero_uid, item_uid: s.uid, extra_item_list: [] });

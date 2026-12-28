@@ -29,7 +29,7 @@
   ],
   "raiseSteps": 10,
   "commonRatio": 0.5,
-  "ignoreRoleLev": true,
+  "ignoreRoleLev": false,
   "giftVersion": 1,
   "giftItems": [
     [

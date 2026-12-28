@@ -12,8 +12,8 @@ const R=[
  [/i\.prototype\._startPlayAni=function\(\)\{var t=this,i=e\.ChestModel\.getPassAnimationStatus\(\);i\?this\._playNoAniForItemList\(\):\([\s\S]*?_openEffect\.play\("animation",0\)\)\}\)\)\}/,'i.prototype._startPlayAni=function(){this._playNoAniForItemList()}'],
  // rút 1
  [/i\.prototype\._startPlayAni=function\(\)\{var t=this;this\._btnRecruit\.touchEnabled=!1,this\._uIItemGrid\.visible=!1,this\._skeMain\.visible=!0;[\s\S]*?t\._playAniForItemList\(\)\)\}\)\)\}/,'i.prototype._startPlayAni=function(){this._btnRecruit.touchEnabled=!1,this._uIItemGrid.visible=!1,this._playNoAniForItemList()}'],
- // hoạt ảnh quả cầu ở màn Gacha: luôn bỏ qua
- [/o\.prototype\.getSkipAnimation=function\(\)\{return this\._skipAnimation\}/,'o.prototype.getSkipAnimation=function(){return !0}'],
+ // hoạt ảnh quả cầu ở màn Gacha: mặc định bật bỏ qua, cho phép bật/tắt bằng nút Skip (_btnSkipAnimation) để kiểm soát việc bỏ qua popup Pet đã sở hữu (#5)
+ [/o\.prototype\.getSkipAnimation=function\(\)\{return this\._skipAnimation\}/,'o.prototype.getSkipAnimation=function(){return void 0===this._skipAnimation?!0:!!this._skipAnimation}'],
  // hộp 5: dùng luôn màn rút 10 (màn rút 5 gốc vẫn đứng ở dấu ?)
  [/5==(\w)\.chest_type\?e\.ViewMgr\.open\(e\.Panel\.ChestRecruitFivePanel,\1\):/g,''],
  // L1: thanh trên hiển thị Lực Chiến đội (getPowerShow) nếu cộng hưởng (system 72) chưa có pet nào
@@ -88,5 +88,37 @@ const R=[
   'i.prototype._onNotifyAdvGodStren=function(){e.UIHelper.floatText("Cường hóa Thần Khí thành công!"),this._updateView()}'],
  [/i\.prototype\._resHeroQuaUp=function\(t\)\{var i=t\.data;0==i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.HERO_QUA_UP\)\}/,
   'i.prototype._resHeroQuaUp=function(t){var i=t.data;if(0==i.result)e.Notify.dispatch(e.NotifyType.HERO_QUA_UP);else{var _m={1:"Pet đã đạt sao tối đa!",2:"Thiếu Pet nguyên liệu tiến hóa!",3:"Không tìm thấy Pet!",4:"Chưa đủ cấp Pet để tiến hóa!",5:"Chưa đủ cấp Tài Khoản để tiến hóa!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
+ // #5: Khi đã bật Skip trong Gacha -> chỉ bật popup ChestHeroPanel cho Pet MỚI chưa sở hữu; Pet đã có bỏ qua popup để quay nhanh mượt!
+ [/i\.prototype\.reqBuy=function\(t,i,o\)\{e\.NetCenter\.send\(e\.MsgType\.CHEST_BUY,t,i,o\)\}/,
+  'i.prototype.reqBuy=function(t,i,o){var _ow={};try{var _hl=e.HeroModel.getHeroList()||{};for(var _k in _hl){var _h=_hl[_k];_h&&_h.hero_id&&(_ow[_h.hero_id]=1)}}catch(_e){}window.__ttgPrePullHeroIds=_ow,e.NetCenter.send(e.MsgType.CHEST_BUY,t,i,o)}'],
+ [/if\(i&&2==i\.type&&o>=14&&e\.ViewMgr\.open\(e\.Panel\.ChestHeroPanel,\{cardId:i\.id\}\),t\._btnRecruit\.touchEnabled=!0/,
+  'var _sk1=e.ChestModel.getPassAnimationStatus()||e.ChestModel.getSkipAnimation(),_hid1=n&&n.hero_id,_dup1=_sk1&&_hid1&&window.__ttgPrePullHeroIds&&window.__ttgPrePullHeroIds[_hid1];if(i&&2==i.type&&o>=14&&!_dup1&&(_hid1&&window.__ttgPrePullHeroIds&&(window.__ttgPrePullHeroIds[_hid1]=1),e.ViewMgr.open(e.Panel.ChestHeroPanel,{cardId:i.id})),t._btnRecruit.touchEnabled=!0'],
+ [/var d=s>=14;d&&i\.push\(a\.id\),r\.playFlip\(/,
+  'var _sk10=e.ChestModel.getPassAnimationStatus()||e.ChestModel.getSkipAnimation(),_hid10=l&&l.hero_id,_dup10=_sk10&&_hid10&&window.__ttgPrePullHeroIds&&window.__ttgPrePullHeroIds[_hid10],d=s>=14&&!_dup10;d&&(_hid10&&window.__ttgPrePullHeroIds&&(window.__ttgPrePullHeroIds[_hid10]=1),i.push(a.id)),r.playFlip('],
+ // #1: An toàn chống lỗi TypeError trong HeroOrbPage._onTouchedListType khi ô bộ ngọc có uid chưa tồn tại + thông báo lỗi rõ khi Khảm Ngọc thất bại
+ [/var p=h\[d\],c=e\.BagModel\.getItemByUid\(p\);c\.lev<s&&\(s=c\.lev\)/,
+  'var p=h[d],c=e.BagModel.getItemByUid(p);c&&c.lev<s&&(s=c.lev)'],
+ [/i\.prototype\._resOrbDressOn=function\(t\)\{var i=t\.data;0===i\.result&&\(e\.HeroModel\.setOrbDressOn\(i\),e\.Notify\.dispatch\(e\.NotifyType\.ORB_DRESS_ON,i\)\)\}/,
+  'i.prototype._resOrbDressOn=function(t){var i=t.data;if(0===i.result)e.HeroModel.setOrbDressOn(i),e.Notify.dispatch(e.NotifyType.ORB_DRESS_ON,i);else{var _m={1:"Ô Ngọc hoặc loại Ngọc không phù hợp!",2:"Pet chưa đủ cấp để mở ô Ngọc này!",3:"Không tìm thấy Pet hoặc Ngọc!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
+ [/i\.prototype\._resOrbSuitChoose=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.ORB_SUIT_CHOOSE,i\)\}/,
+  'i.prototype._resOrbSuitChoose=function(t){var i=t.data;if(0===i.result)e.Notify.dispatch(e.NotifyType.ORB_SUIT_CHOOSE,i);else{var _m={1:"Ô Ngọc không hợp lệ!",2:"Pet chưa đủ cấp để mở ô Ngọc!",3:"Không tìm thấy Ngọc!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
+ // #9 & #10: Thông báo tiếng Việt rõ khi Đột phá / Tăng sao Trái Cây không đủ điều kiện (thay vì hiện "Chưa biết")
+ [/i\.prototype\._resBerryStageUp=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.BERRY_STAGE_UP,i\)\}/,
+  'i.prototype._resBerryStageUp=function(t){var i=t.data;if(0===i.result)e.Notify.dispatch(e.NotifyType.BERRY_STAGE_UP,i);else{var _m={1:"Trái Cây đã đạt bậc tối đa!",2:"Không đủ phân bón để đột phá!",3:"Không tìm thấy Trái Cây!",5:"Chưa đủ cấp Trainer để đột phá Trái Cây!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
+ [/i\.prototype\._resBerryStarUp=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.BERRY_STAR_UP,i\)\}/,
+  'i.prototype._resBerryStarUp=function(t){var i=t.data;if(0===i.result)e.Notify.dispatch(e.NotifyType.BERRY_STAR_UP,i);else{var _m={1:"Trái Cây đã đạt sao tối đa!",2:"Không đủ Trái Cây nguyên liệu hoặc Xu!",3:"Không tìm thấy Trái Cây!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
+ // #15: Thông báo rõ khi Tăng sao Hồn Tâm thiếu nguyên liệu
+ [/i\.prototype\._resHeroHeartSoulStarUp=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.HERO_HEART_SOUL_STAR_UP,i\)\}/,
+  'i.prototype._resHeroHeartSoulStarUp=function(t){var i=t.data;if(0===i.result)e.Notify.dispatch(e.NotifyType.HERO_HEART_SOUL_STAR_UP,i);else{var _m={1:"Hồn Tâm đã đạt sao tối đa!",2:"Không đủ nguyên liệu tăng sao Hồn Tâm!",3:"Không tìm thấy Hồn Tâm!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
+ // #11 & #12: Thông báo rõ khi nâng kỹ năng / cường hóa / đột phá Pet Origin thiếu tài nguyên
+ [/i\.prototype\._resOriginUplevelSkill=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.ORIGIN_UPLEVEL_SKILL,i\)\}/,
+  'i.prototype._resOriginUplevelSkill=function(t){var i=t.data;if(0===i.result)e.Notify.dispatch(e.NotifyType.ORIGIN_UPLEVEL_SKILL,i);else{var _m={1:"Kỹ năng đã đạt cấp tối đa!",2:"Không đủ mảnh/nguyên liệu nâng kỹ năng!",3:"Không tìm thấy Pet Origin!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
+ [/i\.prototype\._resOriginStrengthUplevel=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.ORIGIN_STRENGTH_UPLEVEL,i\)\}/,
+  'i.prototype._resOriginStrengthUplevel=function(t){var i=t.data;if(0===i.result)e.Notify.dispatch(e.NotifyType.ORIGIN_STRENGTH_UPLEVEL,i);else{var _m={1:"Đã đạt cấp cường hóa tối đa!",2:"Không đủ nguyên liệu cường hóa Origin!",3:"Không tìm thấy Pet Origin!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
+ [/i\.prototype\._resOriginBreakUplevel=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.ORIGIN_BREAK_UPLEVEL,i\)\}/,
+  'i.prototype._resOriginBreakUplevel=function(t){var i=t.data;if(0===i.result)e.Notify.dispatch(e.NotifyType.ORIGIN_BREAK_UPLEVEL,i);else{var _m={1:"Đã đạt cấp đột phá tối đa!",2:"Không đủ nguyên liệu đột phá Origin!",3:"Không tìm thấy Pet Origin!",4:"Chưa đạt cấp cường hóa yêu cầu!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
+ // #17: Thông báo rõ khi mua đồ trong Tiệm thiếu tiền tệ hoặc hết lượt
+ [/i\.prototype\._resShopBuyItem=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.SHOP_BUY_ITEM,i\)\}/,
+  'i.prototype._resShopBuyItem=function(t){var i=t.data;if(0===i.result)e.Notify.dispatch(e.NotifyType.SHOP_BUY_ITEM,i);else{var _m={1:"Vật phẩm không tồn tại!",2:"Đã hết lượt mua hôm nay!",3:"Không đủ tiền tệ để mua vật phẩm này!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
 ];
 module.exports=function(d){let n=0;R.forEach(([re,to])=>{if(re.test(d)){re.lastIndex=0;d=d.replace(re,()=>to);n++;}});return {d,n,total:R.length};};

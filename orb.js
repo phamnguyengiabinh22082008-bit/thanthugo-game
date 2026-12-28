@@ -7,6 +7,10 @@ try { Object.assign(CFG, require('./orb.json')); } catch (e) { console.log('orb.
 const IDS = Object.keys(T.basic).map(Number).sort((a, b) => a - b), UID0 = 2000000, PCT = { 1006: 1, 1007: 2, 1009: 35 };   // attr % của chỉ số ngọc -> loại chỉ số gốc
 const isOrb = id => !!T.basic[id], rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a[Math.floor(Math.random() * a.length)];
 const SUITS = Object.keys(T.suit).map(Number).sort((a, b) => b - a).sort((a, b) => T.suit[b].groups.length - T.suit[a].groups.length);   // bộ nhiều ô trước
+const DEFAULT_POS = {
+  1: { need_lev: 60, need_star: 0, t: { 1: [1, 2], 2: [1], 3: [2], 4: [1, 2] } },
+  2: { need_lev: 240, need_star: 9, t: { 1: [1], 2: [2], 3: [1], 4: [2] } },
+};
 
 function make(ctx) {                                    // ctx: {bag, role, heroOf, G}
   const { bag, role, heroOf, G } = ctx, orbs = {}; let nextUid = UID0;
@@ -23,12 +27,17 @@ function make(ctx) {                                    // ctx: {bag, role, hero
     orbs[o.uid] = o; return o;
   }
   // ----- ô của pet -----
-  const slotCfg = (h, pos) => (T.pos[h.hero_id] || {})[pos];
+  const posTblOf = h => (h && T.pos[h.hero_id]) || DEFAULT_POS;
+  const slotCfg = (h, pos) => posTblOf(h)[pos];
   function slotType(h, pos, eqm) { const c = slotCfg(h, pos), t = c && c.t[eqm] || [2]; return t.length === 2 ? 3 : t[0] === 1 ? 1 : 2; }
   function ready(h) {                                   // gọi cho mọi pet: tạo danh sách ô + (tùy chọn) mở khóa ô thần khí để ô ngọc dùng được (B7 sẽ thay)
-    if (!h || h.hero_orb_list) return;
-    h.hero_orb_list = T.pos[h.hero_id] ? Object.keys(T.pos[h.hero_id]).map(Number).sort().map(pos => ({ pos, uid_list: [0, 0, 0, 0] })) : [];
-    h.hero_orb_suit_list = []; h.orbPrefer = [];
+    if (!h) return;
+    if (!h.hero_orb_list || !h.hero_orb_list.length) {
+      const pt = posTblOf(h);
+      h.hero_orb_list = Object.keys(pt).map(Number).sort().map(pos => ({ pos, uid_list: [0, 0, 0, 0] }));
+    }
+    if (!h.hero_orb_suit_list) h.hero_orb_suit_list = [];
+    if (!h.orbPrefer) h.orbPrefer = [];
     if (CFG.unlockGodSlots && !(h.hero_god_item && h.hero_god_item.length)) h.hero_god_item = CFG.godItems.slice();
   }
   const slotOf = (h, pos) => (h.hero_orb_list || []).find(s => s.pos === pos);
@@ -54,7 +63,7 @@ function make(ctx) {                                    // ctx: {bag, role, hero
   }
   function apply(h) { if (!h || !h.ref) return; resuit(h); const m = bonus(h); G.setSrc(h, 'orb', Object.keys(m).length ? m : null); G.recalc(h); }
   // dữ liệu cho D2 (trận): bộ nào đang kích, cấp nhỏ nhất, các mốc đã đạt, thuộc tính theo mốc. Hiệu ứng theo lượt của video (mỗi 4 lượt +10%...) CHƯA CÓ trong config -> chưa xác minh.
-  const battleData = h => (h.hero_orb_suit_list || []).map(s => { const mn = Math.min(...s.uid_list.map(u => orbs[u].lev)); return { suit_id: s.suit_id, name: T.suit[s.suit_id].name, stats: Object.keys(T.suit[s.suit_id].lv).filter(l => mn >= +l).flatMap(l => T.suit[s.suit_id].lv[l]), minLev: mn, tiers: Object.keys(T.suit[s.suit_id].lv).map(Number).filter(l => mn >= l) }; });
+  const battleData = h => (h.hero_orb_suit_list || []).map(s => { const os = (s.uid_list || []).map(u => orbs[u]).filter(Boolean); if (!os.length || !T.suit[s.suit_id]) return null; const mn = Math.min(...os.map(o => o.lev)); return { suit_id: s.suit_id, name: T.suit[s.suit_id].name, stats: Object.keys(T.suit[s.suit_id].lv).filter(l => mn >= +l).flatMap(l => T.suit[s.suit_id].lv[l]), minLev: mn, tiers: Object.keys(T.suit[s.suit_id].lv).map(Number).filter(l => mn >= l) }; }).filter(Boolean);
   // ----- gói gửi về client gom 1 lần (4001) -----
   function push() { const it = {}, del = new Set(), hs = {}, at = {};
     return { stack(id) { if (attrOf(id)) at[id] = 1; else if ((bag[id] || 0) > 0) { del.delete(id); it[id] = { uid: id, id, num: bag[id] }; } else { delete bag[id]; delete it[id]; del.add(id); } },
@@ -77,6 +86,7 @@ function make(ctx) {                                    // ctx: {bag, role, hero
   const H = {};
   // 5131 mặc: result 0 ok, 1 sai ô/loại, 2 thiếu cấp pet, 3 không có
   H[5131] = (r, send) => { const h = heroOf(r.hero_uid), o = orbs[r.item_uid]; if (!h || !o) return send(5131, { result: 3, hero_uid: r.hero_uid });
+    ready(h);
     const P = push(), c = putOn(h, o, r.pos, r.eqm_pos, P); if (c) return send(5131, { result: c, hero_uid: h.uid });
     apply(h); P.hero(h); P.orb(o); console.log('  mặc ngọc', o.id, 'Lv.' + o.lev, '-> pet', h.hero_id, 'ô', r.pos + '/' + r.eqm_pos, 'lực chiến', (h.attr.find(a => a.key === 34) || {}).value); reply(send, P, 5131, { result: 0, hero_uid: h.uid }); };
   H[5132] = (r, send) => { const h = heroOf(r.hero_uid), s = h && slotOf(h, r.pos), o = s && orbs[s.uid_list[r.eqm_pos - 1]]; if (!o) return send(5132, { result: 3, hero_uid: r.hero_uid });
@@ -98,7 +108,7 @@ function make(ctx) {                                    // ctx: {bag, role, hero
     const h = heroOf(o.hero_uid); if (h) { apply(h); P.hero(h); }
     console.log('  nâng ngọc', o.id, '-> Lv.' + o.lev); reply(send, P, 5135, { result: 0 }); };
   // 5136 chọn bộ: mặc các viên theo danh sách rồi ghi nhớ bộ đã chọn. result 0 ok, 1 sai, 3 không có
-  H[5136] = (r, send) => { const h = heroOf(r.hero_uid); if (!h) return send(5136, { result: 3, hero_uid: r.hero_uid }); const P = push(); let code = 0;
+  H[5136] = (r, send) => { const h = heroOf(r.hero_uid); if (!h) return send(5136, { result: 3, hero_uid: r.hero_uid }); ready(h); const P = push(); let code = 0;
     (r.orb_suit_choose || []).forEach(ch => { (ch.choose_list || []).forEach(c => { const o = orbs[c.item_uid]; if (!o) { code = 3; return; } const e = putOn(h, o, c.pos, c.eqm_pos, P); if (e) code = e; else P.orb(o); });
       if (T.suit[ch.suit_id] && !h.orbPrefer.includes(ch.suit_id)) h.orbPrefer.unshift(ch.suit_id); });
     apply(h); P.hero(h); console.log('  chọn bộ ngọc', JSON.stringify((r.orb_suit_choose || []).map(x => x.suit_id)), '->', h.hero_orb_suit_list.map(x => x.suit_id).join(',') || 'không có bộ', 'mã', code);

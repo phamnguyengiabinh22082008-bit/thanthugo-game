@@ -33,7 +33,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
 
   const maze = {
     chapterId: 1,
-    chapterStatus: 1, // 1=đang đi, 2=đã xong chương chờ nhận rương qua chương
+    chapterStatus: 0, // 0=đang đi, 1=đã đánh xong Boss chờ mở cổng/nhận rương qua tầng, 2=đã nhận
     nodes: [],        // [{ id, node_type, monster, shop, hero }]
     finishNodes: [],
     chooseNodeId: 0,
@@ -65,6 +65,18 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
     return out;
   }
 
+  function mazeBaseHeroes() {
+    if (ctx.getCampGroups) {
+      const hireLookup = uid => maze.hireHeroes.find(x => x.uid === +uid);
+      const grp = ctx.getCampGroups(20, hireLookup)[0];
+      const hs = (grp && grp.hero_list || []).map(l => ctx.heroOf(l.uid) || hireLookup(l.uid)).filter(Boolean);
+      if (hs.length) return hs;
+    }
+    const ln = ctx.lineup().map(l => ctx.heroOf(l.uid)).filter(Boolean);
+    if (ln.length) return ln;
+    return (ctx.heroes ? ctx.heroes() : []).filter(h => h && ctx.heroOf(h.uid) && h.attr && h.attr.length).slice(0, 6);
+  }
+
   function buildMazeNodeMonster(nodeId, chapterId, floorId, isBoss) {
     const ok = TB.okcards || [1010105];
     const count = isBoss ? 6 : Math.min(6, 3 + Math.floor(floorId / 3));
@@ -75,7 +87,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
       const card_id = ok[(seed + i * 19) % ok.length];
       specs.push({ pos: i + 1, card_id, lev, boss: isBoss && i === 0 });
     }
-    const baseHeroes = ctx.lineup().map(l => ctx.heroOf(l.uid)).filter(Boolean);
+    const baseHeroes = mazeBaseHeroes();
     const scaleFactor = clamp(0.32 + (chapterId - 1) * 0.14 + floorId * 0.03 + (isBoss ? 0.12 : 0), 0.3, 0.95);
     const units = DH.buildCustomFormation(specs, baseHeroes, { scaleFactor, lev });
     const monster_list = units.map(u => ({ card_id: u.card, lev: u.lev, power: u.power }));
@@ -92,7 +104,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
   function generateMazeChapter(chapterId) {
     const ch = clamp(+chapterId || 1, 1, 4);
     maze.chapterId = ch;
-    maze.chapterStatus = 1;
+    maze.chapterStatus = 0;
     maze.chooseNodeId = 0;
     maze.pendingBuffs = [];
     maze.endTime = now() + 86400 * 2;
@@ -104,12 +116,12 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
     for (const n of cfgNodes) {
       if (startNode && n.id === startNode.id) continue;
       const types = Array.isArray(n.type_list) && n.type_list.length ? n.type_list : [1];
-      // Chọn loại nút đa dạng dựa theo pos & floor để có cả quái, shop, hồi máu, hồi sinh, thuê pet
+      // Đúng mã node_type của client MazeNodeItem: 1=Quái, 2=Boss, 4=Thuê Pet, 5=Hồi máu, 6=Cửa hàng, 7=Hồi sinh
       const chosenType = types[(n.id + n.pos) % types.length];
       const node = { id: n.id, node_type: chosenType, monster: [], shop: [], hero: [] };
       if (chosenType === 1 || chosenType === 2) {
         node.monster = [buildMazeNodeMonster(n.id, ch, n.floor_id, chosenType === 2)];
-      } else if (chosenType === 4) {
+      } else if (chosenType === 6) {
         for (let i = 0; i < 4; i++) {
           const tpl = MAZE_SHOP_POOL[(n.id + i * 3) % MAZE_SHOP_POOL.length];
           node.shop.push({
@@ -120,7 +132,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
             status: 0,
           });
         }
-      } else if (chosenType === 7) {
+      } else if (chosenType === 4) {
         const baseHeroes = ctx.lineup().map(l => ctx.heroOf(l.uid)).filter(Boolean);
         const avgLev = baseHeroes.length ? Math.round(baseHeroes.reduce((s, h) => s + (h.lev || 100), 0) / baseHeroes.length) : 150;
         const avgPow = baseHeroes.length ? Math.round(baseHeroes.reduce((s, h) => s + ((h.attr.find(a => a.key === 34) || {}).value || 500000), 0) / baseHeroes.length) : 500000;
@@ -155,8 +167,12 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
     maze.nodes = maze.nodes.filter(n => n.id !== nodeId);
     if (maze.chooseNodeId === nodeId) maze.chooseNodeId = 0;
     const cfgNode = (C.get('maze_node_json') || {})[nodeId];
-    if (cfgNode && cfgNode.floor_id >= 11) maze.chapterStatus = 2;
-    if (send) send(10081, { id: nodeId });
+    const cleared = !!(cfgNode && cfgNode.floor_id >= 11);
+    if (cleared) maze.chapterStatus = 1; // 1 = đã hạ Boss, mở cổng qua tầng tiếp theo (10079)
+    if (send) {
+      send(10081, { id: nodeId });
+      if (cleared) send(10070, mazeInfoPayload());
+    }
   }
 
   function applyMazeRunesToTeam(team) {
@@ -174,7 +190,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
   }
 
   function mazeUnitsForNode(node) {
-    const baseHeroes = ctx.lineup().map(l => ctx.heroOf(l.uid)).filter(Boolean);
+    const baseHeroes = mazeBaseHeroes();
     const mInfo = (node && node.monster && node.monster[0]) || null;
     const specs = mInfo && mInfo.monster_list.length
       ? mInfo.monster_list.map((m, i) => ({ pos: i + 1, card_id: m.card_id, lev: m.lev, boss: node.node_type === 2 && i === 0 }))
@@ -555,21 +571,48 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
       ensureMazeInit();
       const id = +r.id || maze.chooseNodeId;
       const node = maze.nodes.find(n => n.id === id) || maze.nodes.find(n => n.node_type <= 2);
+      if (!node) return send(10077, { result: 1, id, battle_result: {}, buff_list: [] });
+      maze.chooseNodeId = node.id;
       const enemyUnits = mazeUnitsForNode(node);
-      const myUnits = applyMazeRunesToTeam(ctx.myTeam());
+      // Lấy đội hình riêng Rừng Sương Mù (lineup_type = 20, có hỗ trợ Pet thuê trong maze.hireHeroes)
+      let baseUnits = null;
+      if (ctx.getCampGroups && ctx.buildTeamFromHeroList) {
+        const hireLookup = uid => maze.hireHeroes.find(x => x.uid === +uid);
+        const groups = ctx.getCampGroups(20, hireLookup);
+        const hl = (groups[0] && groups[0].hero_list) || [];
+        const built = ctx.buildTeamFromHeroList(hl, hireLookup);
+        if (built.length) baseUnits = built;
+      }
+      const myUnits = applyMazeRunesToTeam(baseUnits && baseUnits.length ? baseUnits : ctx.myTeam());
       const sim = B.simulate(myUnits, enemyUnits);
-      const script = B.buildScript(sim, maze.chapterId === 4 ? 'bg_105' : 'bg_103', { report_type: 1, dun_type: 15 });
+      const script = B.buildScript(sim, maze.chapterId === 4 ? 'bg_105' : 'bg_103', { report_type: 1, dun_type: 17 });
+      const battleId = script.battle_result_1.battle_id;
       let buffChoices = [];
+      const rew = (node.monster && node.monster[0] && node.monster[0].reward_list) || [{ id: 1, num: 40000 }, { id: 17, num: 400 }];
       if (sim.win) {
-        const rew = (node && node.monster && node.monster[0] && node.monster[0].reward_list) || [{ id: 1, num: 40000 }, { id: 17, num: 400 }];
         BAG.giveItems(rew, send);
-        buffChoices = pickMazeRunes(3, node && node.node_type === 2);
-        maze.pendingBuffs = buffChoices;
-        if (node && node.node_type === 2) {
+        const isBoss = node.node_type === 2;
+        if (isBoss) {
+          // Boss cuối tầng: không hiện bảng chọn bùa để client kết thúc ngay và mở cổng sang tầng kế (10079)
+          maze.pendingBuffs = [];
           mazeMarkFinished(node.id, send);
+        } else {
+          buffChoices = pickMazeRunes(3, false);
+          maze.pendingBuffs = buffChoices;
         }
       }
-      send(10077, { result: 0, id: node ? node.id : id, battle_result: script.battle_result_1, buff_list: buffChoices });
+      // Đăng ký thưởng trận vào 15010 với dun_type=17 để MazePanel._onNotifyDunEndReward mở MazeRuneDrawPanel / hoàn tất ô!
+      if (ctx.registerBattleReward) {
+        ctx.registerBattleReward(battleId, {
+          dun_type: 17,
+          dun_id: node.id,
+          items: sim.win ? rew : [],
+          spe_list: [],
+          win: sim.win,
+          skipGive: true,
+        });
+      }
+      send(10077, { result: 0, id: node.id, battle_result: script.battle_result_1, buff_list: buffChoices });
     },
     10078: (r, send) => {
       ensureMazeInit();
@@ -855,7 +898,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
       const myUnits = uw.heroes.length
         ? uw.heroes.slice(0, 6).map((h, i) => {
             const at = {}; (h.attr || []).forEach(a => { at[a.key] = a.value; });
-            return { card: h.card_id, pos: i + 1, attr: at };
+            return { card: h.card_id, pos: i + 1, lev: h.lev || 240, attr: at };
           })
         : ctx.myTeam();
       const sim = B.simulate(myUnits, enemyUnits);
@@ -883,7 +926,14 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
     dump: () => ({ v: 1, maze, ug, uw }),
     load: d => {
       if (!d) return;
-      if (d.maze) Object.assign(maze, d.maze);
+      if (d.maze) {
+        Object.assign(maze, d.maze);
+        // Di chuyển save Rừng Sương Mù cũ: sửa chapterStatus ngược (1->0 khi còn ô chưa đi) & node_type bị hoán đổi 4/6/7
+        const hasBossLeft = (maze.nodes || []).some(n => n.node_type === 2);
+        if (maze.chapterStatus === 1 && hasBossLeft) maze.chapterStatus = 0;
+        const badNodes = (maze.nodes || []).some(n => (n.node_type === 4 && (!n.hero || !n.hero.length)) || (n.node_type === 6 && (!n.shop || !n.shop.length)));
+        if (badNodes) generateMazeChapter(maze.chapterId || 1);
+      }
       if (d.ug) Object.assign(ug, d.ug);
       if (d.uw) Object.assign(uw, d.uw);
     },

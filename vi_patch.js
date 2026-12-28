@@ -60,6 +60,7 @@ const EXACT_KEY_VI = {
   '礼包兑换': 'Đổi Mã Quà',
   '请输入兑换码': 'Nhập mã quà tặng...',
   '切磋': 'So tài',
+  '下阶': 'Bậc sau',
 };
 
 // Danh sách thay thế cụm từ (từ dài -> ngắn để tránh cắt nhầm cụm dài)

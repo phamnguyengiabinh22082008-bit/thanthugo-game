@@ -79,21 +79,37 @@ function make(ctx) { // ctx: { BAG, role, heroes, POOL, okHero, G, chestScore, c
     return { ok: true, used: 'free' };
   }
 
+  const getScoreNew = () => {
+    if (chestScore._new !== undefined) return Math.max(0, +chestScore._new || 0);
+    return CHESTS.reduce((s, t) => s + (+chestScore[t] || 0), 0);
+  };
   const chestList = () => ({
-    chest_type_list: CHESTS.map(t => ({
-      chest_type: t, next_free_time: -1, free_remain_num: 0, remain_num: 0,
-      score: chestScore[t] || 0, reward_score: chestReward[t] || 0, start_time: 0, end_time: 0, career: 0
-    })),
+    chest_type_list: CHESTS.map(t => {
+      const scKeys = Object.keys(scores()[t] || {}).map(Number).filter(n => n > 0);
+      // Rương lặp lại 1 mốc (Gacha 1/2/5): reward_score luôn là 0 để client luôn cho bấm nhận khi score >= mốc!
+      const rwScore = scKeys.length <= 1 ? 0 : (chestReward[t] || 0);
+      return {
+        chest_type: t, next_free_time: -1, free_remain_num: 0, remain_num: 0,
+        score: chestScore[t] || 0, reward_score: rwScore, start_time: 0, end_time: 0, career: 0,
+      };
+    }),
     wish_list: CHESTS.map(t => ({ chest_type: t, need_num: 0, cur_num: 0, race: chestWish[t] || 0 })),
-    score_new: Object.values(chestScore).reduce((s, v) => s + (v || 0), 0),
+    score_new: getScoreNew(),
     score_box: { cost_score: 500, item_id: 10143, desc: '' }
   });
 
   const H = {
     4330: (r, send) => {
-      const it = (GC.vipGift || []).map(x => ({ id: +x.id, num: +x.num }));
-      send(4330, { result: 0, score_new: 0, item_list: it });
+      const cost = 500;
+      const cur = getScoreNew();
+      if (cur < cost) return send(4330, { result: 1, score_new: cur, item_list: [] });
+      chestScore._new = cur - cost;
+      const it = (GC.vipGift && GC.vipGift.length)
+        ? GC.vipGift.map(x => ({ id: +x.id, num: +x.num }))
+        : [{ id: 10143, num: 1 }];
       BAG.giveItems(it, send);
+      send(4330, { result: 0, score_new: chestScore._new, item_list: it });
+      send(4331, chestList());
     },
     4331: (r, send) => send(4331, chestList()),
     4332: (r, send) => {
@@ -113,22 +129,36 @@ function make(ctx) { // ctx: { BAG, role, heroes, POOL, okHero, G, chestScore, c
       }
       const addScore = n * ((basic()[t] || {}).score || cfgOf(t).score || 1);
       chestScore[t] = (chestScore[t] || 0) + addScore;
+      chestScore._new = getScoreNew() + addScore;
       send(4332, { result: 0, chest_type: t, num_type: r.num_type, item_list: got.map(h => ({ type: 2, id: h.card_id, num: 1 })) });
       send(4001, { hero_list: got });
       send(4331, chestList());
     },
     4333: (r, send) => {
-      const t = +r.chest_type || 1, rs = +r.reward_score || 0;
-      if ((chestScore[t] || 0) < rs || (chestReward[t] || 0) >= rs) {
-        return send(4333, { result: 1, chest_type: t, reward_score: rs, item_list: [], score_new_reward: 0 });
+      const t = +r.chest_type || 1;
+      const scMap = scores()[t] || {};
+      const keys = Object.keys(scMap).map(Number).filter(n => n > 0).sort((a, b) => a - b);
+      const rs = +r.reward_score || keys[0] || 20;
+      const isRepeatable = keys.length <= 1;
+      if (isRepeatable) {
+        if ((chestScore[t] || 0) < rs) {
+          return send(4333, { result: 1, chest_type: t, reward_score: 0, item_list: [], score_new_reward: 0 });
+        }
+        chestScore[t] = Math.max(0, (chestScore[t] || 0) - rs);
+        chestReward[t] = 0;
+      } else {
+        if ((chestScore[t] || 0) < rs || (chestReward[t] || 0) >= rs) {
+          return send(4333, { result: 1, chest_type: t, reward_score: rs, item_list: [], score_new_reward: 0 });
+        }
+        chestReward[t] = rs;
       }
-      chestReward[t] = rs;
-      const scRow = (scores()[t] || {})[rs];
+      const scRow = scMap[rs] || (keys[0] ? scMap[keys[0]] : null);
       const it = (scRow && Array.isArray(scRow.reward))
         ? scRow.reward.map(([id, num]) => ({ id: +id, num: +num }))
         : (GC.scoreReward || []).map(x => ({ id: +x.id, num: +x.num }));
-      send(4333, { result: 0, chest_type: t, reward_score: rs, item_list: it, score_new_reward: 0 });
       BAG.giveItems(it, send);
+      send(4333, { result: 0, chest_type: t, reward_score: chestReward[t] || 0, item_list: it, score_new_reward: 0 });
+      send(4331, chestList());
     },
     4334: (r, send) => {
       chestWish[r.chest_type] = r.race;
