@@ -7,6 +7,9 @@ const MAX_BYTES = 64 * 1024 * 1024; // trần RAM cho phần đã nén
 const MEM = new Map(); // đường dẫn file -> { sig, gz, tag, wait }
 const TAGS = new Map(); // ảnh, âm thanh, .dbbin: đường dẫn -> { sig, tag }
 let used = 0;
+// Cho /health: đã gửi bao nhiêu byte mỗi loại file, để biết 5 GB/tháng của Render đi đâu
+const sent = { code: 0, data: 0, image: 0, sound: 0 };
+const kind = file => /\.js$/i.test(file) ? 'code' : /\.mp3$/i.test(file) ? 'sound' : /\.(png|jpe?g|webp|ico)$/i.test(file) ? 'image' : 'data';
 
 const isText = file => /\.(js|json|fnt)$/i.test(file);
 const unchanged = (q, tag) => String(q.headers['if-none-match'] || '').split(',').some(x => x.trim().replace(/^W\//, '') === tag);
@@ -47,9 +50,18 @@ function pack(file, st, patch, cb) {
   });
 }
 
+// Gửi một nội dung đã nén sẵn: c = { gz, tag }
+function packed(q, r, hdr, c, type) {
+  const h = Object.assign({}, hdr, { etag: c.tag, vary: 'accept-encoding' });
+  const reply = (code, extra, body) => { if (body) sent[type] += body.length; r.writeHead(code, Object.assign(h, extra)); r.end(body); };
+  if (unchanged(q, c.tag)) return reply(304);
+  if (/\bgzip\b/i.test(q.headers['accept-encoding'] || '')) return reply(200, { 'content-encoding': 'gzip', 'content-length': c.gz.length }, c.gz);
+  zlib.gunzip(c.gz, (e, d) => reply(200, { 'content-length': d.length }, d));
+}
+
 // patch(raw): hàm vá nội dung file chữ; missing(): gọi khi không có file
 function send(q, r, file, hdr, patch, missing) {
-  const reply = (code, extra, body) => { r.writeHead(code, Object.assign({}, hdr, extra)); r.end(body); };
+  const reply = (code, extra, body) => { if (body) sent[kind(file)] += body.length; r.writeHead(code, Object.assign({}, hdr, extra)); r.end(body); };
   fs.stat(file, (e, st) => {
     if (e || !st.isFile()) return missing();
     if (!isText(file)) {
@@ -66,10 +78,7 @@ function send(q, r, file, hdr, patch, missing) {
     }
     pack(file, st, patch, (e2, c) => {
       if (e2) { console.log('Lỗi nén/vá', file, e2.message); r.writeHead(500); return r.end(); }
-      const h = { etag: c.tag, vary: 'accept-encoding' };
-      if (unchanged(q, c.tag)) return reply(304, h);
-      if (/\bgzip\b/i.test(q.headers['accept-encoding'] || '')) return reply(200, Object.assign(h, { 'content-encoding': 'gzip', 'content-length': c.gz.length }), c.gz);
-      zlib.gunzip(c.gz, (e3, d) => reply(200, Object.assign(h, { 'content-length': d.length }), d));
+      packed(q, r, hdr, c, kind(file));
     });
   });
 }
@@ -84,4 +93,6 @@ function warm(list, done) {
   next(0);
 }
 
-module.exports = { send, warm, stats: () => ({ files: MEM.size, bytes: used }) };
+const sentMB = () => Object.fromEntries(Object.entries(sent).map(([k, n]) => [k, Math.round(n / 104857.6) / 10]));
+
+module.exports = { send, packed, warm, sentMB, stats: () => ({ files: MEM.size, bytes: used }) };

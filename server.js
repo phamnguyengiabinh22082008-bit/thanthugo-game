@@ -1,6 +1,6 @@
 // Thần Thú GO – server offline (không cần cài thêm gói nào). Chạy: node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene'),STATIC=require('./static_cache'),LABEL=require('./asset_label'),WSZ=require('./ws_deflate'),HANDOVER=require('./handover');
+const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene'),STATIC=require('./static_cache'),LABEL=require('./asset_label'),PARTS=require('./code_parts'),ZIP=require('./packet_zip'),HANDOVER=require('./handover');
 const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unhandled.log');
 const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
 const logged=new Set(),logOnce=(f,op,msg)=>{if(logged.has(f+op))return;logged.add(f+op);logLine(f,msg);}; // mỗi mã gói ghi một lần, khỏi đầy ổ đĩa
@@ -41,7 +41,7 @@ function dec(defs,c){
 function packet(op,obj){
   const body=Buffer.concat(enc(P[op].s,obj,[])),h=Buffer.alloc(7);h.writeUInt32BE(7+body.length);h.writeUInt16BE(op,4);return Buffer.concat([h,body]);
 }
-function frame(d,b0=0x82){const n=d.length;let h;if(n<126)h=Buffer.from([b0,n]);else if(n<65536){h=Buffer.from([b0,126,n>>8,n&255]);}else{h=Buffer.alloc(10);h[0]=b0;h[1]=127;h.writeBigUInt64BE(BigInt(n),2);}return Buffer.concat([h,d]);}
+function frame(d){const n=d.length;let h;if(n<126)h=Buffer.from([0x82,n]);else if(n<65536){h=Buffer.from([0x82,126,n>>8,n&255]);}else{h=Buffer.alloc(10);h[0]=0x82;h[1]=127;h.writeBigUInt64BE(BigInt(n),2);}return Buffer.concat([h,d]);}
 const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg','.mp4':'video/mp4'};
 // Tìm ảnh theo tên gốc (bỏ mã băm) trong web/, nếu thiếu thì lấy từ 4.718 file gốc nhà phát hành trong studio_assets/
 const bare=p=>path.basename(p).replace(/_[0-9a-f]{6,10}(?=\.\w+$)/,'');
@@ -73,9 +73,11 @@ function special(f){
 try{console.log('Icon pet thiếu (đã có icon thay):',IF.report(WEB,path.join(__dirname,'thieu_hinh.txt')));}catch{}
 // Vá nội dung file chữ của client. static_cache.js giữ kết quả trong RAM nên mỗi file chỉ vá một lần
 // PATCHED: các file được vá, trình duyệt luôn phải hỏi lại server. Muốn vá thêm loại file nào trong patchText thì thêm vào đây
-const PATCHED=/^\/js\/|\/i18n\/language_vi_/i;
+const PATCHED=/^\/(js\/|manifest\.)|\/i18n\/language_vi_/i;
 function patchText(f,d){
   if(!PATCHED.test(f))return d;
+  if(/^\/manifest\./.test(f))return PARTS.manifest(d,x=>{const o=fs.readFileSync(path.join(WEB,x));return [String(o),String(patchText('/'+x,o))];}); // main.min gửi thành nhiều phần, xem code_parts.js
+  if(/\/js\/main\.min/.test(f)&&PARTS.ready())return PARTS.whole();
   if(/\/js\/main\.min/.test(f))d=String(d) // bỏ màn đăng nhập và chọn máy chủ
     .replace('else if(e.GameCfg.getSdkName()&&"DummySDK"!==','else if(false&&"DummySDK"!==')
     .replace(/isSystemOpened=function\(([\w,]*)\)\{/g,'$&return !0;') // mở khóa mọi tính năng
@@ -85,6 +87,7 @@ function patchText(f,d){
   if(/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const r=CP(d);d=r.d;if(!srv.logged){srv.logged=1;console.log('Vá client (bỏ hiệu ứng thiếu file):',r.n+'/'+r.total);}}
   if(/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const b=BF.patch(d,WEB);d=b.d;if(!srv.bf){srv.bf=1;console.log('Vá hình pet thiếu (bonesfix):',b.n+'/1',b.info);}}
   if(/\/js\/assetsmanager\.min/.test(f)&&!process.env.TTG_NOPATCH)d=String(d).replace(/(\.call\(o,null,[ir]\)),Promise\.reject\(null\)/g,'$1,Promise.resolve(null)');
+  if(/\/js\/socket\.min/.test(f)&&!process.env.TTG_NOPATCH)d=ZIP.patchClient(d);
   if(/\/i18n\/language_vi_.*\.json$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchLangVi(d);
   if(/\/js\/default\.thm_.*\.js$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchThemeJs(d);
   if(/\/js\/loading\.min_.*\.js$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchLoadingJs(d);
@@ -140,9 +143,12 @@ const srv=http.createServer((q,r)=>{
   f=path.posix.normalize(f.replace(/\\/g,'/'));if(f==='/')f='/index.html';
   if(f==='/health'||f==='/ping'){
     r.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});
-    return r.end(JSON.stringify({ok:true,status:'alive',uptime:Math.floor(process.uptime()),clients:CLIENTS.size,onlinePlayers:SESS.hub.onlineCount(),registeredUsers:AUTH.listUsers().length,memMB:Math.round(process.memoryUsage().rss/1048576),cpuS:cpuS(),outMB:outMB(),...WSZ.info(),cloudSave:STORE.isGistEnabled()?'gist':SAVE.isCloudEnabled(),...STORE.cloudInfo()}));
+    return r.end(JSON.stringify({ok:true,status:'alive',uptime:Math.floor(process.uptime()),clients:CLIENTS.size,onlinePlayers:SESS.hub.onlineCount(),registeredUsers:AUTH.listUsers().length,memMB:Math.round(process.memoryUsage().rss/1048576),cpuS:cpuS(),outMB:outMB(),outBy:STATIC.sentMB(),...ZIP.info(),cloudSave:STORE.isGistEnabled()?'gist':SAVE.isCloudEnabled(),...STORE.cloudInfo()}));
   }
   if(f==='/log'){r.writeHead(204);return r.end();}
+  const ph=PARTS.find(f);
+  if(ph)return STATIC.packed(q,r,{'content-type':'application/javascript; charset=utf-8','cache-control':'public, max-age=31536000, immutable'},ph,'code');
+  if(ph===null){r.writeHead(404,{'cache-control':'no-store'});return r.end();}
   const sp=special(f);if(sp)return thay(q,r,sp);
   let full=path.join(WEB,f);
   // Ưu tiên 27 file âm thanh gốc MP3 trong studio_assets/ (tránh file stub 106 byte "No Content" btn_108f086b.mp3 trong web/)
@@ -157,6 +163,7 @@ const srv=http.createServer((q,r)=>{
       .replace(/window\.(logURL|errorURL) = '[^']*'/g,"window.$1 = '/log'");
     d=VI.patchIndexText(d);
     d=ORIGIN_CUT.injectIntoIndexHtml(d);
+    d=PARTS.injectIntoIndexHtml(d);
     if(process.env.TTG_NOAUTH!=='1')d=AUTH_UI.injectIntoIndexHtml(d);
     r.writeHead(200,{'content-type':MIME['.html'],'cache-control':'no-store'});r.end(d);
   });
@@ -173,16 +180,16 @@ srv.on('upgrade',(q,s)=>{
   const acc=AUTH.verifyToken(tok);
   if(khachLa(q,acc)){s.on('error',()=>{});return s.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');}
   const key=crypto.createHash('sha1').update(q.headers['sec-websocket-key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
-  const nen=WSZ.open(q,acc&&acc.role_id,MAX_PKT);
-  s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+key+'\r\n'+(nen?WSZ.HEADER:'')+'\r\n');
+  const goi=ZIP.open(q.url); // trang xin nén thì nén gói trước khi gửi
+  s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+key+'\r\n\r\n');
   let buf=Buffer.alloc(0),data=Buffer.alloc(0);s.on('error',()=>{});
   const sessH=acc?SESS.getSession(acc):H;
-  const send=(op,obj)=>{try{const d=packet(op,obj||{}),z=nen&&nen.deflate(d);s.write(z?frame(z,0xc2):frame(d));}catch(e){console.log('encode',op,e.message);}};
+  const send=(op,obj)=>{try{s.write(frame(goi(packet(op,obj||{}))));}catch(e){console.log('encode',op,e.message);}};
   // Giữ kết nối WebSocket ổn định qua proxy Cloud (Render / Hugging Face / Cloudflare) bằng RFC-6455 Ping mỗi 25s
   const pingTimer=setInterval(()=>{try{if(!s.destroyed)s.write(Buffer.from([0x89,0x00]));}catch{}},25000);
   if(pingTimer.unref)pingTimer.unref();
   if(acc)SESS.hub.setOnline(acc.role_id,send,acc.username);
-  const cleanup=()=>{clearInterval(pingTimer);if(nen)nen.closed();CLIENTS.delete(send);if(acc){SESS.hub.setOffline(acc.role_id,send);SESS.leave(acc.role_id);}};
+  const cleanup=()=>{clearInterval(pingTimer);CLIENTS.delete(send);if(acc){SESS.hub.setOffline(acc.role_id,send);SESS.leave(acc.role_id);}};
   send.offline=!acc;CLIENTS.add(send);s.on('close',cleanup);s.on('end',cleanup);
   s.on('data',d=>{
     buf=Buffer.concat([buf,d]);
@@ -191,12 +198,11 @@ srv.on('upgrade',(q,s)=>{
       if(n===126){if(buf.length<4)return;n=buf.readUInt16BE(2);i=4;}else if(n===127){if(buf.length<10)return;n=Number(buf.readBigUInt64BE(2));i=10;}
       if(n>MAX_PKT)return s.destroy();
       if(buf.length<i+4+n)return;
-      const b0=buf[0],op0=b0&15,m=buf.subarray(i,i+4);let pl=Buffer.from(buf.subarray(i+4,i+4+n));buf=buf.subarray(i+4+n);
+      const op0=buf[0]&15,m=buf.subarray(i,i+4);const pl=Buffer.from(buf.subarray(i+4,i+4+n));buf=buf.subarray(i+4+n);
       pl.forEach((_,k)=>pl[k]^=m[k&3]);
       if(op0===8)return s.end();
       if(op0===9){try{s.write(Buffer.from([0x8a,0x00]));}catch{}continue;}
       if(op0>8)continue;
-      if(nen){try{pl=nen.read(b0,pl);}catch{return s.destroy();}if(!pl)continue;}
       data=Buffer.concat([data,pl]);
       while(data.length>=7&&data.length>=data.readUInt32BE(0)){
         const len=data.readUInt32BE(0);if(len<7)return s.destroy(); // độ dài 0 từng làm vòng lặp này chạy mãi, đứng cả server
@@ -211,6 +217,7 @@ srv.on('upgrade',(q,s)=>{
   });
 });
 const moCua=()=>srv.listen(PORT,HOST,()=>{console.log('Mở trình duyệt: http://localhost:'+PORT+' (bind '+HOST+':'+PORT+')');AUTH.prepareAdmin();});
-// CPU của Render free rất yếu: vá và nén sẵn các file nặng rồi mới nhận khách, lúc đó bản cũ vẫn đang phục vụ
-const fileNang=()=>['js','resource/i18n','resource/config'].flatMap(d=>fs.readdirSync(path.join(WEB,d)).filter(f=>d==='js'?/\.js$/.test(f):/^(language_vi_|cq_\d+_).*\.json$/.test(f)).map(f=>'/'+d+'/'+f));
-if(process.env.RENDER)STATIC.warm(fileNang().map(f=>[path.join(WEB,f),d=>patchText(f,d)]),moCua);else moCua();
+// CPU của Render free rất yếu: vá và nén sẵn các file nặng rồi mới nhận khách, lúc đó bản cũ vẫn đang phục vụ. Có các phần của main.min rồi thì khỏi nén cả file
+const fileNang=()=>fs.readdirSync(WEB).filter(f=>/^manifest\..*\.json$/.test(f)).map(f=>'/'+f).concat(['js','resource/i18n','resource/config'].flatMap(d=>fs.readdirSync(path.join(WEB,d)).filter(f=>d==='js'?/\.js$/.test(f):/^(language_vi_|cq_\d+_).*\.json$/.test(f)).map(f=>'/'+d+'/'+f)));
+const nenSan=(ds,xong)=>STATIC.warm(ds.map(f=>[path.join(WEB,f),d=>patchText(f,d)]),xong),laMain=f=>PARTS.MAIN.test(f.slice(1));
+if(process.env.RENDER){const ds=fileNang();nenSan(ds.filter(f=>!laMain(f)),()=>PARTS.ready()?moCua():nenSan(ds.filter(laMain),moCua));}else moCua();
