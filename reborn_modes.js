@@ -261,14 +261,15 @@ function make(ctx) { // ctx: { role, heroOf, lineup, myTeam, heroes, BASE_N, POO
       const shared = hub && hub.getShrineSeats()[pos];
       const seat = shared || st.shrineSeats[pos] || { role_id: 0, adv_times: 1 };
       const realOcc = hub && seat.role_id && seat.role_id !== (role.role_id || 1) && hub.getProfile(seat.role_id);
-      const bot = PVP.bots().find(b => b.role_id === seat.role_id) || PVP.bots()[(pos - 1) % PVP.bots().length];
+      const bots = PVP.bots();
+      const bot = bots.find(b => b.role_id === seat.role_id) || bots[(pos - 1) % Math.max(1, bots.length)] || null;
       const oppUnits = (realOcc && realOcc.teamSnapshot && realOcc.teamSnapshot.battleUnits && realOcc.teamSnapshot.battleUnits.length)
         ? realOcc.teamSnapshot.battleUnits
-        : PVP.buildBotTeam(bot).battleUnits;
-      const oppName = realOcc ? realOcc.name : bot.name;
-      const oppId = realOcc ? realOcc.role_id : bot.role_id;
-      const oppPower = realOcc ? (realOcc.power || 200000) : PVP.botSimpleRole(bot).power;
-      const oppFace = realOcc ? (realOcc.face_id || 1) : (bot.face_id || 1);
+        : (bot ? PVP.buildBotTeam(bot).battleUnits : ctx.myTeam());
+      const oppName = realOcc ? realOcc.name : (bot ? bot.name : 'Hộ Vệ Điện Tinh Linh');
+      const oppId = realOcc ? realOcc.role_id : (bot ? bot.role_id : 0);
+      const oppPower = realOcc ? (realOcc.power || 200000) : (bot ? PVP.botSimpleRole(bot).power : PVP.teamPower());
+      const oppFace = realOcc ? (realOcc.face_id || 1) : ((bot && bot.face_id) || 1);
       const sim = B.simulate(ctx.myTeam(), oppUnits);
       const logMeta = {
         report_type: 3, dun_type: 31,
@@ -481,30 +482,36 @@ function make(ctx) { // ctx: { role, heroOf, lineup, myTeam, heroes, BASE_N, POO
     },
     14110: (r, send) => {
       const bots = PVP.bots();
-      const role_list = [PVP.mySimpleRole(), ...bots.map(b => PVP.botSimpleRole(b))].map((sr, i) => ({
+      const peers = hub ? hub.allProfiles().filter(p => p.role_id !== (role.role_id || 1)).map(p => hub.profileToSimpleRole(p)) : [];
+      const role_list = [PVP.mySimpleRole(), ...peers, ...bots.map(b => PVP.botSimpleRole(b))].map((sr, i) => ({
         rank: i + 1, rank_value: 2500 - i * 150, simple_role: sr, is_rise: i < 4 ? 1 : 0,
       }));
       send(14110, { result: 0, role_list });
     },
     14120: (r, send) => {
-      const ids = [role.role_id || 1, ...PVP.bots().slice(0, 3).map(b => b.role_id)];
+      const peers = hub ? hub.allProfiles().filter(p => p.role_id !== (role.role_id || 1)).slice(0, 3).map(p => p.role_id) : [];
+      const ids = [role.role_id || 1, ...peers, ...PVP.bots().slice(0, 3).map(b => b.role_id)].slice(0, 4);
       send(14120, { result: 0, group_num: 1, role_group: 1, win_role_list: ids });
     },
     14125: (r, send) => {
       const bots = PVP.bots();
-      const finalists = [PVP.mySimpleRole(), ...bots.slice(0, 3).map(b => PVP.botSimpleRole(b))];
+      const peerProfs = hub ? hub.allProfiles().filter(p => p.role_id !== (role.role_id || 1)) : [];
+      const finalists = [PVP.mySimpleRole(), ...peerProfs.slice(0, 3).map(p => hub.profileToSimpleRole(p)), ...bots.slice(0, 3).map(b => PVP.botSimpleRole(b))].slice(0, 4);
       const role_list = finalists.map((sr, i) => ({
         index: i + 1, role_id: sr.role_id, role_name: sr.name, srv_id: sr.srv_id || 1,
         icon: sr.role_icon, win_list: i < 2 ? [1] : [],
       }));
       const atkHero = (ctx.lineup ? ctx.lineup() : []).map(l => heroOf(l.uid)).filter(Boolean).map(h => ({ card_id: h.card_id, lev: h.lev }));
-      const b0 = bots[0], defHero = b0 ? PVP.buildBotTeam(b0).heroInfos.map(h => ({ card_id: h.card_id, lev: h.lev })) : [];
+      const b0 = bots[0], p0 = peerProfs[0];
+      const defHero = p0 && p0.teamSnapshot && p0.teamSnapshot.heroInfos
+        ? p0.teamSnapshot.heroInfos.map(h => ({ card_id: h.card_id, lev: h.lev }))
+        : (b0 ? PVP.buildBotTeam(b0).heroInfos.map(h => ({ card_id: h.card_id, lev: h.lev })) : atkHero);
       send(14125, {
         result: 0, cur_round: 1, role_list,
         round_time_list: [1, 2, 3].map(rd => ({ round: rd, battle_time: now() + rd * 3600 })),
         king: finalists[0], support_cost: [{ id: 1, num: 50000 }],
         support_list: {
-          atk_role_id: role.role_id || 1, def_role_id: b0 ? b0.role_id : 90001,
+          atk_role_id: role.role_id || 1, def_role_id: (p0 && p0.role_id) || (b0 && b0.role_id) || (role.role_id || 1),
           support_role_id: st.crossSupportRole,
           atk_hero_list: [{ group: 1, hero_list: atkHero }],
           def_hero_list: [{ group: 1, hero_list: defHero }],

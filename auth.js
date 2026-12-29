@@ -6,9 +6,11 @@ const crypto = require('crypto');
 const STORE = require('./world_store');
 
 const FILE = 'accounts.json';
-const ADMIN_USERNAME = 'admin_Binh22082008.';
-const ADMIN_KEY = ADMIN_USERNAME.toLowerCase();
-const ADMIN_ROLE_ID = 9999;
+const ADMIN_ACCOUNTS = {
+  'admin_binh22082008.': { role_id: 9999, username: 'admin_Binh22082008.', displayName: 'Admin Binh' },
+  'admin_binh2.':        { role_id: 9998, username: 'admin_Binh2.',        displayName: 'Admin Binh 2' },
+};
+const isAdminKey = k => !!ADMIN_ACCOUNTS[k];
 const ADMIN_PASS_FILE = path.join(STORE.DATA_DIR, 'admin_pass.txt');
 let db = null;
 let adminPass = '';
@@ -38,9 +40,11 @@ function load() {
     ? Object.assign({ nextRoleId: 10001, users: {}, tokens: {} }, raw)
     : { nextRoleId: 10001, users: {}, tokens: {} };
   // Phiên admin cấp từ hồi chưa cần mật khẩu, hoặc theo mật khẩu cũ: bỏ hết, phải đăng nhập lại
-  const adm = db.users[ADMIN_KEY];
-  if (adm && !verifyPass(adminPassword(), adm.salt, adm.hash)) {
-    for (const [tk, info] of Object.entries(db.tokens)) if (info && info.key === ADMIN_KEY) delete db.tokens[tk];
+  for (const aKey of Object.keys(ADMIN_ACCOUNTS)) {
+    const adm = db.users[aKey];
+    if (adm && !verifyPass(adminPassword(), adm.salt, adm.hash)) {
+      for (const [tk, info] of Object.entries(db.tokens)) if (info && info.key === aKey) delete db.tokens[tk];
+    }
   }
   return db;
 }
@@ -77,10 +81,13 @@ function issueToken(acc) {
   return token;
 }
 
-function ensureAdminAccount() {
+function ensureAdminAccount(aKey) {
+  const cfg = ADMIN_ACCOUNTS[aKey];
+  if (!cfg) return null;
   const data = load();
-  const acc = data.users[ADMIN_KEY] || (data.users[ADMIN_KEY] = { role_id: ADMIN_ROLE_ID, username: ADMIN_USERNAME, createdAt: Date.now() });
+  const acc = data.users[aKey] || (data.users[aKey] = { role_id: cfg.role_id, username: cfg.username, displayName: cfg.displayName, createdAt: Date.now() });
   acc.isAdmin = true;
+  acc.displayName = cfg.displayName;
   if (!verifyPass(adminPassword(), acc.salt, acc.hash)) {
     acc.salt = crypto.randomBytes(16).toString('hex');
     acc.hash = hashPass(adminPassword(), acc.salt);
@@ -92,7 +99,7 @@ function register(usernameRaw, password, confirmPassword) {
   const data = load();
   const username = normUser(usernameRaw);
   const key = userKey(username);
-  if (key === ADMIN_KEY) return { ok: false, msg: 'Tên tài khoản này đã có người đăng ký.' };
+  if (isAdminKey(key)) return { ok: false, msg: 'Tên tài khoản này đã có người đăng ký.' };
   if (!username || username.length < 3 || username.length > 20) {
     return { ok: false, msg: 'Tên tài khoản cần từ 3 đến 20 ký tự.' };
   }
@@ -129,13 +136,13 @@ function register(usernameRaw, password, confirmPassword) {
 function login(usernameRaw, password) {
   const data = load();
   const key = userKey(usernameRaw);
-  if (key === ADMIN_KEY) {
+  if (isAdminKey(key)) {
     if (!isAdminPassword(password || '')) return { ok: false, msg: 'Sai tên tài khoản hoặc mật khẩu.' };
-    const acc = ensureAdminAccount();
+    const acc = ensureAdminAccount(key);
     acc.lastLogin = Date.now();
     const token = issueToken(acc);
     persist();
-    return { ok: true, token, role_id: acc.role_id, username: acc.username, isAdmin: true };
+    return { ok: true, token, role_id: acc.role_id, username: acc.username, displayName: acc.displayName, isAdmin: true };
   }
   const acc = data.users[key];
   if (!acc || !verifyPass(password, acc.salt, acc.hash)) {
@@ -144,7 +151,7 @@ function login(usernameRaw, password) {
   acc.lastLogin = Date.now();
   const token = issueToken(acc);
   persist();
-  return { ok: true, token, role_id: acc.role_id, username: acc.username, isAdmin: !!acc.isAdmin };
+  return { ok: true, token, role_id: acc.role_id, username: acc.username, displayName: acc.displayName, isAdmin: !!acc.isAdmin };
 }
 
 function verifyToken(token) {
@@ -154,7 +161,8 @@ function verifyToken(token) {
   if (!info) return null;
   const acc = data.users[info.key];
   if (!acc) return null;
-  return { role_id: acc.role_id, username: acc.username, isAdmin: !!acc.isAdmin };
+  const cfg = ADMIN_ACCOUNTS[info.key];
+  return { role_id: acc.role_id, username: acc.username, displayName: (cfg && cfg.displayName) || acc.displayName, isAdmin: !!acc.isAdmin };
 }
 
 function logout(token) {
@@ -176,15 +184,20 @@ function listUsers() {
   }));
 }
 
+function validRoleIds() {
+  const data = load();
+  return new Set(Object.values(data.users).map(u => +u.role_id).filter(Boolean));
+}
+
 // Nhận thêm tài khoản và phiên đăng nhập mà bản cũ vừa lưu (handover.js), không ghi đè thứ bản này đang có. Phiên admin thì không nhận: bản cũ có thể cấp không cần mật khẩu
 function mergeAccounts(raw) {
   const other = JSON.parse(raw), data = load(), used = new Set(Object.values(data.users).map(u => u.role_id));
   let added = 0;
   for (const [k, u] of Object.entries(other.users || {})) {
-    if (k !== ADMIN_KEY && !data.users[k] && !used.has(u.role_id)) { data.users[k] = u; added++; }
+    if (!isAdminKey(k) && !data.users[k] && !used.has(u.role_id)) { data.users[k] = u; added++; }
   }
   for (const [tk, info] of Object.entries(other.tokens || {})) {
-    if (info && info.key !== ADMIN_KEY && data.users[info.key] && !data.tokens[tk]) { data.tokens[tk] = info; added++; }
+    if (info && !isAdminKey(info.key) && data.users[info.key] && !data.tokens[tk]) { data.tokens[tk] = info; added++; }
   }
   data.nextRoleId = Math.max(data.nextRoleId, +other.nextRoleId || 0);
   if (added) persist();
@@ -257,4 +270,4 @@ function handleHttp(q, r) {
   return true;
 }
 
-module.exports = { register, login, verifyToken, logout, listUsers, reloadFromDisk, mergeAccounts, reserveIds, handleHttp, readJsonBody, isStranger, isAdminPassword, prepareAdmin: adminPassword };
+module.exports = { register, login, verifyToken, logout, listUsers, validRoleIds, reloadFromDisk, mergeAccounts, reserveIds, handleHttp, readJsonBody, isStranger, isAdminPassword, prepareAdmin: adminPassword, ADMIN_ACCOUNTS };

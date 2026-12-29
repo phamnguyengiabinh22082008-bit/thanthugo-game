@@ -1,8 +1,8 @@
 {
   "_ghi_chu": "B8a/B8b/B8c: Cộng hưởng (share 5161-5162), Origin (5221-5229), ấn ký mẫu (B8b -> battleData cho D2d). Mọi hệ số CHƯA XÁC MINH.",
-  "strengthPctPerLev": 3,
-  "breakPctPerLev": 8,
-  "devPctPerLev": 5,
+  "strengthPctPerLev": 1.5,
+  "breakPctPerLev": 4,
+  "devPctPerLev": 3,
   "skillPctPerLev": 4,
   "marks": {
     "117": { "type": "imprint", "name": "rayquaza_mark", "end_round_atk_pct": 90, "back_row_bonus_pct": 25, "lifesteal_pct": 10 },

@@ -10,7 +10,7 @@ async function pull() {
   const c = await STORE.readCloud();
   if (!c.ok) return;
   if (c.files['accounts.json']) AUTH.mergeAccounts(c.files['accounts.json']);
-  if (c.files['world.json'] && !SESS.opened.size) SESS.hub.reloadWorld(c.files['world.json']);
+  if (c.files['world.json'] && !SESS.opened.size) { SESS.hub.reloadWorld(c.files['world.json']); SESS.hub.pruneNonPlayerData(AUTH.validRoleIds()); }
   for (const [name, raw] of Object.entries(c.files)) {
     const m = /^u_(\d+)\.json$/.exec(name);
     if (m && !SESS.opened.has(+m[1])) STORE.writeLocal(name, raw); // người đã vào bản này thì dữ liệu trong RAM mới hơn Gist

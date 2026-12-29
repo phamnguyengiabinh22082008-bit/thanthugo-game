@@ -1,14 +1,46 @@
 // Thần Thú GO – Bot PvP Offline: BXH (7002–7005), Đấu Trường (12001–12020), Võ Đài LSV (14050–14063), Giải Đấu LSV (14101–14161) + Heartbeat (3999).
 // Cấu hình danh sách bot (1-5+ con): pvp_bots.json
-const C = require('./cfg'), TB = require('./battle_tables.json');
+const C = require('./cfg'), TB = require('./battle_tables.json'), EVO = require('./evo');
 const CFG = { bots: [] };
 try { Object.assign(CFG, require('./pvp_bots.json')); } catch (e) { console.log('pvp_bots.json lỗi:', e.message); }
+
+// 5 Siêu Bot chuyên dành riêng cho tài khoản Admin (LC 920M -> 1.28B, đội hình Full Origin / Full Ánh Sáng / Full Bóng Tối / Full Thần Thoại Flash / Full Chí Tôn).
+// Người chơi thường trên server Render KHÔNG thấy bot giả nào (chỉ chơi cùng các tài khoản người chơi thật tạo!).
+const ADMIN_SUPER_BOTS = [
+  {
+    role_id: 900001, name: 'Đế Vương Origin', lev: 200, vip_lev: 20, face_id: 1, frame_id: 0, srv_id: 1,
+    guild_name: 'Đỉnh Cao Origin', fixedPower: 1280000000, powerScale: 1.32, towerDun: 101010, score: 3200,
+    cards: [3010315, 3020315, 3030315, 3040315, 3050315, 3060315],
+  },
+  {
+    role_id: 900002, name: 'Thánh Điện Ánh Sáng', lev: 200, vip_lev: 20, face_id: 2, frame_id: 0, srv_id: 1,
+    guild_name: 'Quang Minh Điện', fixedPower: 1150000000, powerScale: 1.20, towerDun: 101009, score: 2950,
+    cards: [3040315, 3050315, 3060315, 1830315, 1740315, 1510315],
+  },
+  {
+    role_id: 900003, name: 'Vực Thẳm Bóng Tối', lev: 200, vip_lev: 20, face_id: 3, frame_id: 0, srv_id: 1,
+    guild_name: 'Hắc Ám Hội', fixedPower: 1080000000, powerScale: 1.12, towerDun: 101008, score: 2750,
+    cards: [3010315, 3020315, 3030315, 1820315, 1730315, 1520315],
+  },
+  {
+    role_id: 900004, name: 'Đỉnh Cao Thần Thoại', lev: 200, vip_lev: 20, face_id: 4, frame_id: 0, srv_id: 1,
+    guild_name: 'Thần Thoại Giới', fixedPower: 990000000, powerScale: 1.05, towerDun: 101007, score: 2550,
+    cards: [1900315, 1890315, 1850315, 1840315, 1810315, 1690315],
+  },
+  {
+    role_id: 900005, name: 'Hội Đồng Chí Tôn', lev: 200, vip_lev: 20, face_id: 5, frame_id: 0, srv_id: 1,
+    guild_name: 'Chí Tôn Đường', fixedPower: 920000000, powerScale: 0.98, towerDun: 101006, score: 2400,
+    cards: [1860315, 1870315, 1880315, 1460315, 1450315, 1500315],
+  },
+];
 
 const now = () => Math.floor(Date.now() / 1000);
 const HB = () => { try { return C.get('hero_basic_json'); } catch { return {}; } };
 
-function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BAG, G, getCurDun, getGuildName, hub }
-  const { role, B, BAG, G, hub } = ctx;
+function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BAG, G, isAdmin, getCurDun, getGuildName, hub }
+  const { role, B, BAG, G, hub, isAdmin } = ctx;
+  // Trên server Online (hub != null): người chơi thường CHỈ thấy người chơi thật (0 bot giả); Admin có 5 Siêu Bot 920M-1.28B LC; Offline giữ nguyên CFG.bots
+  const activeBots = () => !hub ? (CFG.bots || []) : (isAdmin ? ADMIN_SUPER_BOTS : []);
   const st = {
     arenaRank: 6,
     highestRank: 6,
@@ -42,7 +74,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
   };
 
   function initBotState() {
-    (CFG.bots || []).forEach((b, i) => {
+    activeBots().forEach((b, i) => {
       if (!st.botRanks[b.role_id]) st.botRanks[b.role_id] = i + 1;
       if (!st.crossBotRanks[b.role_id]) st.crossBotRanks[b.role_id] = i + 1;
       if (!st.botScores[b.role_id]) st.botScores[b.role_id] = b.score || (2500 - i * 200);
@@ -82,7 +114,9 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
   }
 
   function botSimpleRole(b) {
-    const pw = Math.max(100000, Math.round(teamPower() * (b.powerScale || 1)));
+    const pw = b.fixedPower
+      ? Math.max(b.fixedPower, Math.round(teamPower() * (b.powerScale || 1)))
+      : Math.max(100000, Math.round(teamPower() * (b.powerScale || 1)));
     return {
       role_id: b.role_id,
       role_icon: { face_id: b.face_id || 1, frame_id: b.frame_id || 0 },
@@ -102,7 +136,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
     };
   }
 
-  // Tạo đội 6 pet chuẩn cho 1 bot (dùng để xem đội hình & đánh trận thật qua B.simulate)
+  // Tạo đội 6 pet chuẩn cho 1 bot (hỗ trợ cả 6 Origin 301-306 với đủ 4 chiêu Lv.3 & Siêu Bot 900M+ LC)
   function buildBotTeam(b) {
     const my = ctx.myTeam();
     const avg = (k, def) => {
@@ -110,21 +144,38 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
       return vals.length ? vals.reduce((a, c) => a + c, 0) / vals.length : def;
     };
     const f = b.powerScale || 1.0;
-    const baseHp = Math.max(150000, avg(1, 250000) * f * 1.70);
-    const baseAtk = Math.max(15000, avg(2, 35000) * f * 0.88);
-    const baseDef = Math.max(8000, avg(3, 15000) * f * 1.15);
-    const baseSpAtk = Math.max(15000, avg(35, 35000) * f * 0.88);
-    const baseSpDef = Math.max(8000, avg(36, 15000) * f * 1.15);
-    const baseSpd = Math.max(85, avg(24, 110));
-    const secKeys = [4, 5, 6, 7, 8, 9, 10, 14, 29, 38, 39, 40, 41];
-    const secDefaults = { 4: 2000, 5: 1500, 6: 3500, 7: 1500, 10: 1500, 14: 1800 };
+    const isSuper = !!b.fixedPower;
+    const superFactor = isSuper ? (b.fixedPower / 980000000) : 1;
+    const baseHp = isSuper
+      ? Math.max(Math.round(18500000 * superFactor), Math.round(avg(1, 16000000) * f * 1.15))
+      : Math.max(150000, avg(1, 250000) * f * 1.70);
+    const baseAtk = isSuper
+      ? Math.max(Math.round(2350000 * superFactor), Math.round(avg(2, 2200000) * f * 0.96))
+      : Math.max(15000, avg(2, 35000) * f * 0.88);
+    const baseDef = isSuper
+      ? Math.max(Math.round(540000 * superFactor), Math.round(avg(3, 500000) * f * 1.05))
+      : Math.max(8000, avg(3, 15000) * f * 1.15);
+    const baseSpAtk = isSuper
+      ? Math.max(Math.round(2400000 * superFactor), Math.round(avg(35, 2250000) * f * 0.96))
+      : Math.max(15000, avg(35, 35000) * f * 0.88);
+    const baseSpDef = isSuper
+      ? Math.max(Math.round(550000 * superFactor), Math.round(avg(36, 510000) * f * 1.05))
+      : Math.max(8000, avg(36, 15000) * f * 1.15);
+    const baseSpd = Math.max(95, avg(24, 110));
+    const secKeys = [4, 5, 6, 7, 8, 9, 10, 14, 18, 19, 23, 29, 38, 39, 40, 41];
+    const secDefaults = isSuper
+      ? { 4: 8000, 5: 4200, 6: 4500, 7: 3000, 9: 2600, 10: 7200, 14: 6800, 18: 2000, 19: 6500, 23: 2400 }
+      : { 4: 2000, 5: 1500, 6: 3500, 7: 1500, 10: 1500, 14: 1800 };
     const cards = (b.cards && b.cards.length ? b.cards : [1460315, 1410315, 1690315, 1510315, 1520315, 1480315]).slice(0, 6);
     const battleUnits = [];
     const heroInfos = [];
     const campList = [];
     cards.forEach((rawCard, i) => {
-      const card = TB.cards[rawCard] ? rawCard : +TB.okcards[i % TB.okcards.length];
-      const hid = TB.cards[card][0];
+      const isValidEvo = !!(TB.cards[rawCard] || (EVO.TB && EVO.TB[rawCard]));
+      const card = isValidEvo ? rawCard : +TB.okcards[i % TB.okcards.length];
+      const hid = TB.cards[card] ? TB.cards[card][0] : Math.floor(card / 10000);
+      const isOrg = hid >= 301 && hid <= 306;
+      const petLev = isOrg ? 340 : Math.min(500, isSuper ? 500 : (b.lev || 150));
       const pos = i + 1;
       const uid = b.role_id * 10 + pos;
       const mult = 0.94 + (i % 3) * 0.06;
@@ -134,29 +185,35 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
         3: Math.round(baseDef * mult),
         35: Math.round(baseSpAtk * mult),
         36: Math.round(baseSpDef * mult),
-        24: Math.round(baseSpd * (0.92 + i * 0.03)),
+        24: Math.round(baseSpd * (0.94 + i * 0.025)),
       };
       secKeys.forEach(k => {
-        const v = Math.round(Math.max(secDefaults[k] || 0, avg(k, 0) * Math.min(0.88, 0.65 * f)));
+        const v = Math.round(Math.max(secDefaults[k] || 0, avg(k, 0) * Math.min(0.95, 0.72 * f)));
         if (v > 0) attrMap[k] = v;
       });
-      const pw = G ? G.powerOf(attrMap) : Math.round(teamPower() * f / 6);
+      const pw = isSuper
+        ? Math.max(Math.round(b.fixedPower / 6 * mult), G ? G.powerOf(attrMap) : 0)
+        : (G ? G.powerOf(attrMap) : Math.round(teamPower() * f / 6));
       const attrArr = Object.keys(attrMap).map(k => ({ key: +k, value: attrMap[k] }));
       attrArr.push({ key: 34, value: pw });
-      battleUnits.push({ card, pos, hero_id: hid, lev: Math.min(500, b.lev || 150), attr: attrMap });
+      const ol = isOrg ? { 1: 3, 2: 3, 3: 3, 7: 3 } : undefined;
+      battleUnits.push({ card, pos, hero_id: hid, lev: petLev, attr: attrMap, ol });
       heroInfos.push({
-        uid, hero_id: hid, lev: Math.min(500, b.lev || 150), card_id: card, exp: 0,
-        stone: { stage: 0 }, attr: attrArr, berry_eqm: 0, hero_god_item: [],
-        weapon_lev: 1, lock: 0, hero_orb_list: [], hero_orb_suit_list: [], hero_adv_god_list: [],
-        share_type: 0, real_lev: Math.min(500, b.lev || 150), share_pos: 0,
-        heart_soul_list: [], talent_list: [], origin_info: { hero_uid: uid, level: 0, strengthen_lev: 0, break_lev: 0, skill_list: [], talent_list: [] }
+        uid, hero_id: hid, lev: petLev, card_id: card, exp: 0,
+        stone: { is_active: isSuper ? 1 : 0, stone_stage: isSuper ? 18 : 0 }, attr: attrArr, berry_eqm: 0, hero_god_item: [],
+        weapon_lev: isSuper ? 40 : 1, lock: 0, hero_orb_list: [], hero_orb_suit_list: [], hero_adv_god_list: [],
+        share_type: 0, real_lev: petLev, share_pos: 0,
+        heart_soul_list: [], talent_list: [],
+        origin_info: isOrg
+          ? { state: 1, dev_lev: 5, dev_chips: 999, strengthen_lev: 200, break_lev: 30, origin_lev: 5, skill_list: [1, 2, 3, 7].map(tp => ({ type: tp, skill_lev: 3, skill_id: [] })), talent_list: [], origin_item_info: [], coop_herouid_list: [] }
+          : { hero_uid: uid, level: 0, strengthen_lev: 0, break_lev: 0, skill_list: [], talent_list: [] },
       });
       campList.push({ uid, pos });
     });
     return { battleUnits, heroInfos, campGroup: [{ group: 1, hero_list: campList, trainer_treasure: {}, suit_camp: {} }] };
   }
 
-  const findBot = rid => (CFG.bots || []).find(b => b.role_id === rid) || (CFG.bots || [])[0];
+  const findBot = rid => activeBots().find(b => b.role_id === +rid) || activeBots()[0] || null;
   const realPeers = () => hub ? hub.allProfiles().filter(p => p.role_id !== (role.role_id || 1)) : [];
   const sparBattles = new Set();
   function resolveOpponent(rid) {
@@ -201,7 +258,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
 
   function allArenaRoles() {
     initBotState();
-    const list = (CFG.bots || []).map(b => ({
+    const list = activeBots().map(b => ({
       rank: st.botRanks[b.role_id] || 1,
       total_support: 10 + (b.role_id % 7),
       simple_role: botSimpleRole(b),
@@ -222,17 +279,28 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
       simple_role: mySimpleRole(),
       is_support: 0,
     });
-    return list.sort((a, b) => a.rank - b.rank);
+    list.sort((a, b) => a.rank - b.rank || (b.simple_role.power - a.simple_role.power));
+    if (hub && !isAdmin) list.forEach((x, i) => { x.rank = i + 1; });
+    return list;
   }
 
   function allCrossArenaRoles() {
     initBotState();
-    const list = (CFG.bots || []).map(b => ({
+    const list = activeBots().map(b => ({
       rank: st.crossBotRanks[b.role_id] || 1,
       role_info: botSimpleRole(b),
       hero_simple_list: (b.cards || []).slice(0, 6).map(c => ({ card_id: c, card_lev: b.lev || 150 })),
       win_num: 12 - (b.role_id % 5),
     }));
+    realPeers().forEach((p, idx) => {
+      const heroList = ((p.teamSnapshot && p.teamSnapshot.battleUnits) || []).slice(0, 6).map(u => ({ card_id: u.card, card_lev: u.lev || 1 }));
+      list.push({
+        rank: p.crossArenaRank || (list.length + idx + 1),
+        role_info: hub.profileToSimpleRole(p),
+        hero_simple_list: heroList,
+        win_num: 3,
+      });
+    });
     const myCards = (ctx.lineup ? ctx.lineup() : []).map(l => {
       const h = ctx.heroOf(l.uid);
       return h ? { card_id: h.card_id, card_lev: h.lev } : null;
@@ -243,12 +311,14 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
       hero_simple_list: myCards,
       win_num: st.crossArenaWin,
     });
-    return list.sort((a, b) => a.rank - b.rank);
+    list.sort((a, b) => a.rank - b.rank || (b.role_info.power - a.role_info.power));
+    if (hub && !isAdmin) list.forEach((x, i) => { x.rank = i + 1; });
+    return list;
   }
 
   function allCrossAtkRoles() {
     initBotState();
-    const list = (CFG.bots || []).map(b => ({
+    const list = activeBots().map(b => ({
       rank: 0,
       score: st.botScores[b.role_id] || b.score || 2000,
       role_id: b.role_id,
@@ -258,6 +328,18 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
       lev: b.lev || 180,
       is_advanced: 1,
     }));
+    realPeers().forEach(p => {
+      list.push({
+        rank: 0,
+        score: p.crossAtkScore || 1500,
+        role_id: p.role_id,
+        icon: { face_id: p.face_id || 1, frame_id: p.frame_id || 0 },
+        name: p.name,
+        power: p.power || 100000,
+        lev: p.lev || 1,
+        is_advanced: 1,
+      });
+    });
     list.push({
       rank: 0,
       score: st.crossAtkScore,
@@ -291,7 +373,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
       const entries = [
         { role_id: role.role_id || 1, lev: role.lev || 1, name: role.name || 'Binh', role_icon: role.role_icon || { face_id: 1, frame_id: 0 }, sr: mySimpleRole() },
         ...realPeers().map(p => ({ role_id: p.role_id, lev: p.lev || 1, name: p.name, role_icon: { face_id: p.face_id || 1, frame_id: p.frame_id || 0 }, sr: hub.profileToSimpleRole(p) })),
-        ...(CFG.bots || []).map(b => ({ role_id: b.role_id, lev: b.lev, name: b.name, role_icon: { face_id: b.face_id || 1, frame_id: b.frame_id || 0 }, sr: botSimpleRole(b) })),
+        ...activeBots().map(b => ({ role_id: b.role_id, lev: b.lev, name: b.name, role_icon: { face_id: b.face_id || 1, frame_id: b.frame_id || 0 }, sr: botSimpleRole(b) })),
       ].sort((a, b) => b.lev - a.lev || (b.sr.power - a.sr.power));
       const rank_list = entries.map((x, i) => ({ role_id: x.role_id, lev: x.lev, rank: i + 1, name: x.name, title_list: [], role_icon: x.role_icon }));
       const myRank = rank_list.findIndex(x => x.role_id === (role.role_id || 1)) + 1;
@@ -315,14 +397,14 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
           power: p.topPetPower || Math.round((p.power || 100000) / 6), pet_lev: p.topPetLev || 1,
           role_icon: { face_id: p.face_id || 1, frame_id: p.frame_id || 0 }, sr: hub.profileToSimpleRole(p),
         })),
-        ...(CFG.bots || []).map(b => {
+        ...activeBots().map(b => {
           const cid = (b.cards && b.cards[0]) || 1460315;
           const hid = Math.floor(cid / 10000);
           return {
             role_id: b.role_id, name: b.name,
             pet_name: (hb[hid] || {}).hero_name || ('Pet #' + hid),
-            power: Math.round(Math.max(myTopPw, 50000) * (b.powerScale || 1)),
-            pet_lev: b.lev || 150,
+            power: b.fixedPower ? Math.round(b.fixedPower / 6) : Math.round(Math.max(myTopPw, 50000) * (b.powerScale || 1)),
+            pet_lev: hid >= 301 && hid <= 306 ? 340 : (b.lev || 150),
             role_icon: { face_id: b.face_id || 1, frame_id: b.frame_id || 0 },
             sr: botSimpleRole(b),
           };
@@ -337,7 +419,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
       const entries = [
         { role_id: role.role_id || 1, name: role.name || 'Binh', lev: role.lev || 1, dun_id: curDun, role_icon: role.role_icon || { face_id: 1, frame_id: 0 }, sr: mySimpleRole() },
         ...realPeers().map(p => ({ role_id: p.role_id, name: p.name, lev: p.lev || 1, dun_id: p.curDun || 100101, role_icon: { face_id: p.face_id || 1, frame_id: p.frame_id || 0 }, sr: hub.profileToSimpleRole(p) })),
-        ...(CFG.bots || []).map(b => ({ role_id: b.role_id, name: b.name, lev: b.lev, dun_id: b.towerDun || 100110, role_icon: { face_id: b.face_id || 1, frame_id: b.frame_id || 0 }, sr: botSimpleRole(b) })),
+        ...activeBots().map(b => ({ role_id: b.role_id, name: b.name, lev: b.lev, dun_id: b.towerDun || 100110, role_icon: { face_id: b.face_id || 1, frame_id: b.frame_id || 0 }, sr: botSimpleRole(b) })),
       ].sort((a, b) => b.dun_id - a.dun_id);
       const rank_list = entries.map((x, i) => ({ role_id: x.role_id, name: x.name, lev: x.lev, rank: i + 1, dun_id: x.dun_id, role_icon: x.role_icon }));
       const myRank = rank_list.findIndex(x => x.role_id === (role.role_id || 1)) + 1;
@@ -368,7 +450,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
       send(12008, { result: 0, roleID: r.roleID });
     },
     12015: (r, send) => {
-      (CFG.bots || []).slice(0, 3).forEach(b => { if (!st.supported.includes(b.role_id)) st.supported.push(b.role_id); });
+      allArenaRoles().filter(x => x.simple_role.role_id !== (role.role_id || 1)).slice(0, 3).forEach(x => { if (!st.supported.includes(x.simple_role.role_id)) st.supported.push(x.simple_role.role_id); });
       st.supportNum = 0; BAG.giveItems([[1, 60000]], send);
       send(12015, { result: 0 });
     },
@@ -384,6 +466,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
     12020: (r, send) => {
       const rawId = +r.roleID, isSpar = rawId < 0, rid = Math.abs(rawId);
       const opp = resolveOpponent(rid);
+      if (!opp) return send(12020, { result: 1, battle_result: { battle_id: 0, max_big_round_num: 15, battles: [], stat: [], result: 2, bg_map: 'bg_102', atk_icon: { face_id: 1, frame_id: 0 }, def_icon: { face_id: 1, frame_id: 0 }, guide_group_list: [], show_flag: 0 } });
       const sim = B.simulate(ctx.myTeam(), opp.team.battleUnits);
       const script = B.buildScript(sim, 'bg_102');
       script.battle_result_1.atk_icon = role.role_icon || { face_id: 1, frame_id: 0 };
@@ -434,25 +517,25 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
     14055: (r, send) => { if (!st.crossArenaChests.includes(r.num)) { st.crossArenaChests.push(r.num); BAG.giveItems([[2, 300], [1, 100000]], send); } send(14055, { result: 0, num: r.num }); },
     14056: (r, send) => send(14056, { log_list: st.crossArenaLogs.slice(-20).reverse() }),
     14058: (r, send) => {
-      const b = findBot(r.roleID);
-      const bt = buildBotTeam(b);
-      const sim = B.simulate(ctx.myTeam(), bt.battleUnits);
+      const opp = resolveOpponent(r.roleID);
+      if (!opp) return send(14058, { result: 1, old_rank: st.crossArenaRank, new_rank: st.crossArenaRank, reward_list: [], battle_result: { battle_id: 0, max_big_round_num: 15, battles: [], stat: [], result: 2, bg_map: 'bg_102', atk_icon: { face_id: 1, frame_id: 0 }, def_icon: { face_id: 1, frame_id: 0 }, guide_group_list: [], show_flag: 0 } });
+      const sim = B.simulate(ctx.myTeam(), opp.team.battleUnits);
       const script = B.buildScript(sim, 'bg_102');
-      script.battle_result_1.def_icon = { face_id: b.face_id || 1, frame_id: b.frame_id || 0 };
+      script.battle_result_1.def_icon = { face_id: opp.face_id || 1, frame_id: opp.frame_id || 0 };
       if (st.crossArenaPkNum > 0) st.crossArenaPkNum--;
-      const oldRank = st.crossArenaRank, bRank = st.crossBotRanks[b.role_id] || 1;
+      const oldRank = st.crossArenaRank, bRank = st.crossBotRanks[opp.role_id] || 1;
       if (sim.win) {
         st.crossArenaWin++;
-        if (bRank < st.crossArenaRank) { st.crossBotRanks[b.role_id] = st.crossArenaRank; st.crossArenaRank = bRank; st.crossArenaMaxRank = Math.min(st.crossArenaMaxRank, bRank); }
+        if (bRank < st.crossArenaRank) { st.crossBotRanks[opp.role_id] = st.crossArenaRank; st.crossArenaRank = bRank; st.crossArenaMaxRank = Math.min(st.crossArenaMaxRank, bRank); }
       }
       const rew = sim.win ? [{ uid: 2, id: 2, num: 200 }, { uid: 1, id: 1, num: 100000 }] : [{ uid: 1, id: 1, num: 40000 }];
       BAG.giveItems(rew, send);
       st.crossArenaLogs.push({
-        battle_result: sim.win ? 1 : 2, target_plat_id: 306, target_role_id: b.role_id, target_role_name: b.name,
-        target_srv_id: b.srv_id || 1, target_lev: b.lev, target_role_icon: { face_id: b.face_id || 1, frame_id: b.frame_id || 0 },
-        target_power: botSimpleRole(b).power, start_rank: oldRank, end_rank: st.crossArenaRank, battle_time: now(),
+        battle_result: sim.win ? 1 : 2, target_plat_id: 306, target_role_id: opp.role_id, target_role_name: opp.name,
+        target_srv_id: opp.srv_id || 1, target_lev: opp.lev, target_role_icon: { face_id: opp.face_id || 1, frame_id: opp.frame_id || 0 },
+        target_power: opp.power, start_rank: oldRank, end_rank: st.crossArenaRank, battle_time: now(),
       });
-      console.log('  Võ đài LSV vs', b.name, sim.win ? 'THẮNG' : 'THUA', 'hạng', oldRank, '->', st.crossArenaRank);
+      console.log('  Võ đài LSV vs', opp.name, sim.win ? 'THẮNG' : 'THUA', 'hạng', oldRank, '->', st.crossArenaRank);
       send(14058, { result: 0, old_rank: oldRank, new_rank: st.crossArenaRank, reward_list: rew, battle_result: script.battle_result_1 });
     },
     14059: (r, send) => { const n = Math.max(1, r.num || 1); st.crossArenaBuyNum += n; st.crossArenaPkNum += n; send(14059, { result: 0, pk_remain_num: st.crossArenaPkNum, buy_num: st.crossArenaBuyNum }); },
@@ -464,7 +547,8 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
     // ===== GIẢI ĐẤU LSV / CROSS ATK (14101–14104, 14151–14161) =====
     14101: (r, send) => send(14101, { step: 1, status_end_time: now() + 86400, reward_list: [], red: 0 }),
     14102: (r, send) => {
-      const rank_list = (CFG.bots || []).map((b, i) => ({ rank: i + 1, simple_role: botSimpleRole(b) }));
+      const peers = [mySimpleRole(), ...realPeers().map(p => hub.profileToSimpleRole(p)), ...activeBots().map(b => botSimpleRole(b))].sort((a, b) => b.power - a.power);
+      const rank_list = peers.map((sr, i) => ({ rank: i + 1, simple_role: sr }));
       send(14102, { rank_list, support_role_id: st.crossAtkSupport });
     },
     14103: (r, send) => {
@@ -472,8 +556,9 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
       send(14103, { result: 0, support_role_id: st.crossAtkSupport });
     },
     14104: (r, send) => {
-      const b = findBot(r.role_id), bt = buildBotTeam(b);
-      send(14104, { result: 0, role_id: b.role_id, hero_list: bt.heroInfos, camp_list: bt.campGroup, claw_lev: 1, role_icon: { face_id: b.face_id || 1, frame_id: b.frame_id || 0 }, name: b.name, srv_id: b.srv_id || 1 });
+      const opp = resolveOpponent(r.role_id);
+      if (!opp) return send(14104, { result: 1, role_id: +r.role_id || 0, hero_list: [], camp_list: [], claw_lev: 1, role_icon: { face_id: 1, frame_id: 0 }, name: '', srv_id: 1 });
+      send(14104, { result: 0, role_id: opp.role_id, hero_list: opp.team.heroInfos, camp_list: opp.team.campGroup, claw_lev: 1, role_icon: { face_id: opp.face_id || 1, frame_id: opp.frame_id || 0 }, name: opp.name, srv_id: opp.srv_id || 1 });
     },
     14151: (r, send) => send(14151, {
       status: 1, status_end_time: now() + 86400, rest_battle_num: st.crossAtkNum, is_new: 0,
@@ -482,20 +567,22 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
     }),
     14152: (r, send) => {
       const rank_list = allCrossAtkRoles();
-      const king_rank_list = (CFG.bots || []).slice(0, 3).map((b, i) => ({ simple_role: botSimpleRole(b), rank: i + 1, rank_num: 3 - i }));
+      const kings = [mySimpleRole(), ...realPeers().map(p => hub.profileToSimpleRole(p)), ...activeBots().map(b => botSimpleRole(b))].sort((a, b) => b.power - a.power).slice(0, 3);
+      const king_rank_list = kings.map((sr, i) => ({ simple_role: sr, rank: i + 1, rank_num: 3 - i }));
       const my_rank_role = rank_list.find(x => x.role_id === (role.role_id || 1)) || rank_list[rank_list.length - 1];
       send(14152, { rank_list, king_rank_list, my_rank_role });
     },
     14153: (r, send) => {
-      const b = findBot(r.targe_role_id), bt = buildBotTeam(b);
-      const sim = B.simulate(ctx.myTeam(), bt.battleUnits);
+      const opp = resolveOpponent(r.targe_role_id);
+      if (!opp) return send(14153, { result: 1, battle_result: { battle_id: 0, max_big_round_num: 15, battles: [], stat: [], result: 2, bg_map: 'bg_102', atk_icon: { face_id: 1, frame_id: 0 }, def_icon: { face_id: 1, frame_id: 0 }, guide_group_list: [], show_flag: 0 } });
+      const sim = B.simulate(ctx.myTeam(), opp.team.battleUnits);
       const script = B.buildScript(sim, 'bg_102');
-      script.battle_result_1.def_icon = { face_id: b.face_id || 1, frame_id: b.frame_id || 0 };
+      script.battle_result_1.def_icon = { face_id: opp.face_id || 1, frame_id: opp.frame_id || 0 };
       if (st.crossAtkNum > 0) st.crossAtkNum--;
       if (sim.win) { st.crossAtkWin++; st.crossAtkScore += 120; st.crossAtkCoin += 500; }
       else st.crossAtkScore = Math.max(1000, st.crossAtkScore - 30);
       BAG.giveItems(sim.win ? [[2, 200], [1, 100000]] : [[1, 30000]], send);
-      console.log('  Giải đấu LSV vs', b.name, sim.win ? 'THẮNG' : 'THUA', 'điểm', st.crossAtkScore);
+      console.log('  Giải đấu LSV vs', opp.name, sim.win ? 'THẮNG' : 'THUA', 'điểm', st.crossAtkScore);
       send(14153, { result: 0, battle_result: script.battle_result_1 });
     },
     14154: (r, send) => { const n = Math.max(1, r.buy_num || 1); st.crossAtkBuy += n; st.crossAtkNum += n; send(14154, { result: 0, buy_num_today: st.crossAtkBuy }); },
@@ -507,12 +594,13 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
     14156: (r, send) => {
       st.crossAtkFresh++;
       const list = allCrossAtkRoles().filter(x => x.role_id !== (role.role_id || 1));
-      const pick = list[st.crossAtkFresh % list.length] || list[0];
+      const pick = list[st.crossAtkFresh % Math.max(1, list.length)] || allCrossAtkRoles()[0];
       send(14156, { result: 0, match_role: pick });
     },
     14157: (r, send) => {
-      const b = findBot(r.targe_role_id), bt = buildBotTeam(b);
-      send(14157, { result: 0, claw_lev: 1, hero_list: bt.heroInfos, targe_role_id: b.role_id, camp_group_list: bt.campGroup });
+      const opp = resolveOpponent(r.targe_role_id);
+      if (!opp) return send(14157, { result: 1, claw_lev: 1, hero_list: [], targe_role_id: +r.targe_role_id || 0, camp_group_list: [] });
+      send(14157, { result: 0, claw_lev: 1, hero_list: opp.team.heroInfos, targe_role_id: opp.role_id, camp_group_list: opp.team.campGroup });
     },
     14158: (r, send) => {
       const m = st.crossAtkMissions.find(x => x.id === r.index);
@@ -527,7 +615,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
 
   return {
     handlers,
-    bots: () => CFG.bots || [],
+    bots: activeBots,
     buildBotTeam,
     botSimpleRole,
     mySimpleRole,
@@ -539,4 +627,4 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
   };
 }
 
-module.exports = { make, CFG };
+module.exports = { make, CFG, ADMIN_SUPER_BOTS };

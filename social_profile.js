@@ -82,8 +82,16 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
   };
 
   function initDefaults() {
-    if (!st.friends.length) {
-      const bots = PVP.bots();
+    const bots = PVP.bots();
+    if (hub) {
+      // Online: lọc sạch bot giả cũ (100001..100005); Admin tự có đủ 5 Siêu Bot (900001..900005) trong Bạn bè để PK So Tài 1 chạm!
+      const allowBotIds = new Set(bots.map(b => b.role_id));
+      st.friends = (st.friends || []).filter(id => allowBotIds.has(id));
+      st.applyList = (st.applyList || []).filter(id => allowBotIds.has(id));
+      if (ctx.isAdmin) {
+        bots.forEach(b => { if (!st.friends.includes(b.role_id)) st.friends.push(b.role_id); });
+      }
+    } else if (!st.friends.length) {
       st.friends = bots.slice(0, 3).map(b => b.role_id);
       st.applyList = bots.slice(3, 4).map(b => b.role_id);
     }

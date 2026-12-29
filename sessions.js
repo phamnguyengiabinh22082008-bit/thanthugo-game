@@ -1,11 +1,13 @@
 // Thần Thú GO – Quản lý Phiên Nhiều Người Chơi (SessionManager)
 // Mỗi tài khoản đăng ký có 1 phiên riêng (handlers.createSession) + tự giải phóng phiên rỗi để tiết kiệm RAM trên Render Free 512MB!
 const H = require('./handlers');
+const AUTH = require('./auth');
 const STORE = require('./world_store');
 const { createWorldHub } = require('./world_hub');
 
 const MAX_CACHED = 25;
 const hub = createWorldHub();
+hub.pruneNonPlayerData(AUTH.validRoleIds());
 const sessions = new Map(); // role_id -> { M, lastUsed, role_id, username }
 const opened = new Set(); // ai đã vào từ lúc bật server (handover.js không ghi đè dữ liệu của họ)
 
@@ -34,6 +36,7 @@ function getSession(acc) {
     isAdmin: !!acc.isAdmin,
     roleId: rid,
     username: acc.username,
+    displayName: acc.displayName,
     hub,
     saveAdapter: STORE.makePlayerSaveAdapter(rid),
   });

@@ -72,14 +72,6 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP, hub }
           });
         });
       }
-      if (g && g.isDemo) {
-        (PVP ? PVP.bots() : []).forEach((b, i) => {
-          list.push({
-            role_id: b.role_id, name: b.name, role_icon: { face_id: b.face_id || 1, frame_id: b.frame_id || 0 },
-            job: i === 0 ? 2 : 3, lev: b.lev || 180, donate: 1200 - i * 150, vip: b.vip_lev || 15, last_visit_time: now() - (i + 1) * 600, is_old: 1,
-          });
-        });
-      }
       return list;
     }
     const bots = (PVP ? PVP.bots() : []).filter(b => !st.kickedBots.includes(b.role_id));
@@ -177,7 +169,7 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP, hub }
         guild_id: g.guild_id, icon: g.icon || 1, name: g.name, leader_name: g.leader_name,
         lev: g.lev || 5, exp: g.exp || 2500, need_lev: g.need_lev || 1,
         has_apply: 0,
-        mem_num: hub ? (Object.keys(g.members || {}).length + (g.isDemo ? bots.length : 0)) : Math.max(5, bots.length),
+        mem_num: hub ? Object.keys(g.members || {}).length : Math.max(5, bots.length),
         apply_cond: g.apply_cond || 0,
       }));
       send(8002, { index: r.index || 1, guild_list });

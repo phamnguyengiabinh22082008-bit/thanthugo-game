@@ -15,11 +15,10 @@ function createWorldHub() {
   let dirtyTimer = null;
 
   const saved = STORE.readJson(WORLD_FILE, null) || {};
+  const isFakeBotId = id => { id = +id; return (id >= 100001 && id <= 100099) || (id >= 200001 && id <= 200099) || (id >= 900001 && id <= 900099); };
   const state = {
     profiles: saved.profiles || {},         // role_id -> { role_id, name, lev, vip_lev, power, stage, curDun, towerFloor, guild_id, guild_name, face_id, frame_id, arenaRank, crossArenaRank, crossAtkScore, worldBossDmg, eggScore, teamSnapshot, lastSeen }
-    worldChat: Array.isArray(saved.worldChat) ? saved.worldChat.slice(-50) : [
-      { role_id: 100001, srv_id: 1, role_icon: { face_id: 1, frame_id: 0 }, titile_id: 1, name: 'Red Kanto', time: now() - 600, content: 'Chào mừng đến máy chủ Online Thần Thú GO! Lập đội, lập Clan và đua TOP nhé!', vip_lev: 15, msg_type: 0, cross_island: [], medal_list: [], bubble: 0 },
-    ],
+    worldChat: Array.isArray(saved.worldChat) ? saved.worldChat.filter(m => m && !isFakeBotId(m.role_id)).slice(-50) : [],
     guildChats: saved.guildChats || {},     // guild_id -> [msg]
     privChats: saved.privChats || {},       // "minId_maxId" -> [{ from, to, send_time, content }]
     guilds: saved.guilds || {},             // guild_id -> { guild_id, icon, name, leader_id, leader_name, lev, exp, need_lev, apply_cond, notice, members: { role_id: { role_id, job, donate, joinedAt } }, redBags: [], logs: [], bossHarm: { role_id: dmg } }
@@ -30,31 +29,55 @@ function createWorldHub() {
     shrineSeats: saved.shrineSeats || {},   // pos(1..6) -> { role_id, name, face_id, frame_id, lev, power, guild_name }
   };
 
-  // Nạp sẵn Demo Guild (1001 Thần Thú Hội) nếu chưa có trong world
-  (GUILD_CFG.demoGuilds || []).forEach(dg => {
-    if (!state.guilds[dg.guild_id]) {
-      state.guilds[dg.guild_id] = {
-        guild_id: dg.guild_id,
-        icon: dg.icon || 1,
-        name: dg.name,
-        leader_id: 100001,
-        leader_name: dg.leader_name || 'Red Kanto',
-        lev: dg.lev || 5,
-        exp: dg.exp || 2500,
-        need_lev: dg.need_lev || 1,
-        apply_cond: dg.apply_cond || 0,
-        notice: dg.notice || 'Chào mừng tới Thần Thú Hội!',
-        members: {},
-        redBags: [
-          { id: 1, red_index: 1, source_role_id: 100002, source_role_name: 'Cynthia Sinnoh', face_id: 2, gold: 500, claimedBy: [] },
-          { id: 2, red_index: 2, source_role_id: 100003, source_role_name: 'Steven Hoenn', face_id: 3, gold: 800, claimedBy: [] },
-        ],
-        logs: [],
-        bossHarm: {},
-        isDemo: true,
-      };
+  // Dọn sạch mọi hồ sơ / bang demo / ghế / chat / bạn bè không thuộc tài khoản người chơi thật tạo trong accounts.json
+  function pruneNonPlayerData(validIds) {
+    let dirty = false;
+    const valid = validIds instanceof Set ? validIds : new Set((validIds || []).map(Number));
+    const isAllowed = id => {
+      id = +id;
+      if (!id || isFakeBotId(id)) return false;
+      return valid.has(id);
+    };
+    for (const rid of Object.keys(state.profiles)) {
+      if (!isAllowed(rid)) { delete state.profiles[rid]; dirty = true; }
     }
-  });
+    const cleanChat = state.worldChat.filter(m => m && isAllowed(m.role_id));
+    if (cleanChat.length !== state.worldChat.length) { state.worldChat = cleanChat; dirty = true; }
+    for (const gid of Object.keys(state.guilds)) {
+      const g = state.guilds[gid];
+      if (!g) { delete state.guilds[gid]; dirty = true; continue; }
+      if (g.members) {
+        for (const mid of Object.keys(g.members)) {
+          if (!isAllowed(mid)) { delete g.members[mid]; dirty = true; }
+        }
+      }
+      const realCount = Object.keys(g.members || {}).length;
+      if ((g.isDemo || isFakeBotId(g.leader_id)) && realCount === 0) {
+        delete state.guilds[gid];
+        dirty = true;
+      } else if (g.isDemo) {
+        g.isDemo = false;
+        g.redBags = (g.redBags || []).filter(rb => rb && !isFakeBotId(rb.source_role_id));
+        dirty = true;
+      }
+    }
+    for (const pos of Object.keys(state.shrineSeats)) {
+      const seat = state.shrineSeats[pos];
+      if (!seat || !isAllowed(seat.role_id)) { delete state.shrineSeats[pos]; dirty = true; }
+    }
+    for (const uid of Object.keys(state.friendsMap)) {
+      if (!isAllowed(uid)) { delete state.friendsMap[uid]; dirty = true; continue; }
+      const fl = (state.friendsMap[uid] || []).filter(isAllowed);
+      if (fl.length !== (state.friendsMap[uid] || []).length) { state.friendsMap[uid] = fl; dirty = true; }
+    }
+    for (const uid of Object.keys(state.friendReqs)) {
+      if (!isAllowed(uid)) { delete state.friendReqs[uid]; dirty = true; continue; }
+      const rl = (state.friendReqs[uid] || []).filter(isAllowed);
+      if (rl.length !== (state.friendReqs[uid] || []).length) { state.friendReqs[uid] = rl; dirty = true; }
+    }
+    if (dirty) touchWorld();
+    return dirty;
+  }
 
   function touchWorld() {
     if (STORE.LAZY_MS && dirtyTimer) return;
@@ -367,7 +390,7 @@ function createWorldHub() {
   }
 
   return {
-    state, touchWorld, flushWorld, reloadWorld,
+    state, touchWorld, flushWorld, reloadWorld, pruneNonPlayerData,
     setOnline, setOffline, onlineCount, onlineIds, sendTo, broadcast,
     updateProfile, getProfile, allProfiles, profileToSimpleRole,
     swapArenaRanks, setArenaRank, recordWorldBossDmg,

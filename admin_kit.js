@@ -27,7 +27,7 @@ function clone(o) {
 const starOfCard = c => (ST.cards[c] && ST.cards[c][0]) || (c % 100);
 
 // Tạo dữ liệu save mẫu FULL MAX cho toàn bộ 96 loài (đủ 3 dạng: E3/Max + 4★ Đỏ + 5★ Vàng)
-function buildAdminFullSave(heroes, G) {
+function buildAdminFullSave(heroes, G, roleName) {
   const tpl = loadTemplateSave();
   const baseN = heroes.length;
   const heroTuples = [];
@@ -210,7 +210,7 @@ function buildAdminFullSave(heroes, G) {
   return {
     v: 1,
     adminKitV: ADMIN_KIT_VERSION,
-    roleName: 'Admin Binh',
+    roleName: roleName || 'Admin Binh',
     role: [[1, 9999999999], [2, 9999999999], [4, 200], [5, 0], [6, 9999999]],
     heroes: heroTuples,
     extra: extraIds,

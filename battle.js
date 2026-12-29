@@ -9,7 +9,7 @@
 const TB = require('./battle_tables.json'), SX = require('./skillfx'), FXM = require('./battle_fx'), TGM = require('./battle_target'), CFG_TBL = require('./cfg');
 const CFG = Object.assign({ maxRound: 15, angerMax: 100, defK: 0.6, variance: 0.08, baseCrit: 1000, critMulBase: 1.5, critMulMax: 5, critChanceMax: 10000,
   blockChanceMax: 7500, blockBaseReduce: 0.5, blockMaxReduce: 0.9, guardBreakMode: 'cancelBlockChance', boostMode: 'additive', reduceFloor: 0.1,
-  lifestealMaxPct: 10000, speedDefault: 100, speedJitter: 0, flags: { crit: 2, block: 4, dodge: 64, back: 1 },
+  lifestealMaxPct: 10000, speedDefault: 100, speedJitter: 0, originDmgMul: 0.72, originTrueMul: 0.65, flags: { crit: 2, block: 4, dodge: 64, back: 1 },
   enemy: { baseStage1: 0.55, perStage: 0.04, maxFactor: 4, secondaryRatio: 0.5, secondaryKeys: [4, 5, 6, 7, 8, 9, 10, 14, 29, 38, 39, 40, 41] } }, (() => { try { return require('./battle.json'); } catch (e) { console.log('battle.json lỗi, dùng mặc định:', e.message); return {}; } })());
 CFG.fx = Object.assign({ healRecvMin: -10000, ctlChanceMax: 1, shieldAbsorbDot: false, bossImmuneDot: true, bossImmuneCtl: false, statFloor: 0.3, angerPointScale: 0.1, initAnger: 50, perAction: 50, onHitAnger: 15, onKill: 0, ultCooldown: 0 }, CFG.fx);
 CFG.flags = Object.assign({ crit: 2, block: 4, dodge: 64, back: 1 }, CFG.flags); CFG.enemy = Object.assign({ baseStage1: 0.55, perStage: 0.04, maxFactor: 4, secondaryRatio: 0.5, secondaryKeys: [4, 5, 6, 7, 8, 9, 10, 14, 29, 38, 39, 40, 41] }, CFG.enemy);
@@ -78,7 +78,7 @@ function mkUnit(t, camp, idx) {
   const hid = Math.floor((t.card || 0) / 10000);
   let career = 1;
   try { career = (CFG_TBL.get('hero_basic_json')[hid] || {}).career || 1; } catch {}
-  const u = { index: idx, camp, pos: t.pos, card: t.card, career, stoneStage: t.stoneStage !== undefined ? t.stoneStage : ((t.card % 100) >= 15 ? 6 : 0),
+  const u = { index: idx, camp, pos: t.pos, card: t.card, hid, career, stoneStage: t.stoneStage !== undefined ? t.stoneStage : ((t.card % 100) >= 15 ? 6 : 0),
     hp: g(1), hpMax: g(1), atk: g(2), def: g(3), spatk: g(35) || g(2), spdef: g(36) || g(3), anger: clamp(CFG.fx.initAnger || 0, 0, ANGER_MAX),
     sk: t.sk || skillsOfCard(t.card), lv: Math.max(1, +(t.lev || t.lv || 1)), spd: g(24) || CFG.speedDefault,
     crit: g(4), critRes: g(5), critInt: g(6), block: g(7), blockInt: g(8), gb: g(9), boost: g(10), red: g(14), bossBoost: g(20), bossRed: g(21), ctlBoost: g(22), ctlRes: g(23),
@@ -109,6 +109,7 @@ function strike(u, t, s, ult, vu, vt, ctx) {
   if (ult && u.nightmare > 0) ignDefPct += u.nightmare * 12;
   const A = phys ? vu.atk : vu.spatk, D = (phys ? vt.def : vt.spdef) * Math.max(0, 1 - Math.min(100, ignDefPct) / 100);
   let dmg = A * s.mult * (A / (A + D * CFG.defK)) * (1 - CFG.variance + RNG() * 2 * CFG.variance);
+  if (u.hid >= 301 && u.hid <= 306 && CFG.originDmgMul && CFG.originDmgMul !== 1) dmg *= CFG.originDmgMul;
   let flag = 0;
   const pcrit = clamp(CFG.baseCrit + vu.crit - vt.critRes, 0, CFG.critChanceMax) / 10000, crit = RNG() < pcrit;
   if (crit) { dmg *= clamp(CFG.critMulBase + vu.critInt / 10000, 1, CFG.critMulMax); flag |= CFG.flags.crit; }
@@ -374,13 +375,14 @@ function simulate(mine, enemy) {
           pool.forEach(t => {
             if (t.hp <= 0) return;
             if (e.career && t.career !== e.career) return;
-            const d = (e.flat || 0)
+            let d = (e.flat || 0)
               + (e.lostSelfPct ? (u.hpMax - u.hp) * e.lostSelfPct / 100 : 0)
               + (e.cumLostSelfPct ? (u.cumLostHp || 0) * e.cumLostSelfPct / 100 : 0)
               + (e.prevRoundHurtPct ? (u.prevRoundHurt || 0) * e.prevRoundHurtPct / 100 : 0)
               + (e.lostTargetPct ? (t.hpMax - t.hp) * e.lostTargetPct / 100 : 0)
               + (e.curTargetPct ? t.hp * e.curTargetPct / 100 : 0)
               + (e.maxTargetPct ? t.hpMax * e.maxTargetPct / 100 : 0);
+            if (u.hid >= 301 && u.hid <= 306 && CFG.originTrueMul && CFG.originTrueMul !== 1) d *= CFG.originTrueMul;
             if (d > 0) { const etr = FXE.hurt(t, d, eff, 0, { stage: (e.who === 'highhp' || e.who === 'random1') ? 4 : 2 }); u.statDmg += etr; t.statTank += etr; if (u.camp === 1) st.dmgMine += etr; else st.dmgEnemy += etr; }
           });
           break;

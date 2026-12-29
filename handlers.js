@@ -81,7 +81,7 @@ function createSession(opts = {}) {
   } : {
     role_id: isAdmin ? (opts.roleId || 9999) : 1,
     role_icon: { face_id: 1, frame_id: 0 },
-    name: isAdmin ? 'Admin Binh' : 'Binh',
+    name: isAdmin ? (opts.displayName || (opts.roleId === 9998 ? 'Admin Binh 2' : 'Admin Binh')) : 'Binh',
     srv_id: 1,
     power: 99999999,
     vip_lev: 20,
@@ -297,7 +297,7 @@ function createSession(opts = {}) {
   let adminKitUpgraded = false;
   if (isAdmin && adminKitV < ADMIN_KIT.ADMIN_KIT_VERSION) {
     // Nâng cấp acc Admin lên FULL MAX KIT (96 pet Lv.500/Max + full trang bị/ngọc/quả/hồn tâm/thần khí/origin/tiềm lực/tài nguyên)
-    const kit = ADMIN_KIT.buildAdminFullSave(heroes, G);
+    const kit = ADMIN_KIT.buildAdminFullSave(heroes, G, role.name);
     sv = Object.assign({}, sv || {}, kit);
     adminKitV = ADMIN_KIT.ADMIN_KIT_VERSION;
     adminKitUpgraded = true;
@@ -444,7 +444,7 @@ function createSession(opts = {}) {
   if (sv && sv.tasks) TK.load(sv.tasks);
 
   let GLD = null;
-  const PVP = PVPM.make({ role, heroes, live, lineup: () => lineup, heroOf, myTeam, B, BAG, G, getCurDun: () => curDun, getGuildName: () => GLD ? GLD.myGuildName() : '', hub });
+  const PVP = PVPM.make({ role, heroes, live, lineup: () => lineup, heroOf, myTeam, B, BAG, G, isAdmin, getCurDun: () => curDun, getGuildName: () => GLD ? GLD.myGuildName() : '', hub });
   if (sv && sv.pvp) PVP.load(sv.pvp);
   GLD = GLDM.make({ role, B, BAG, myTeam, PVP, hub });
   if (sv && sv.guild) GLD.load(sv.guild);
@@ -452,7 +452,7 @@ function createSession(opts = {}) {
   if (sv && sv.quick) QK.load(sv.quick);
   PVE = PVEM.make({ role, BAG, B, myTeam, lineup: () => lineup, getCampGroups, buildTeamFromHeroList, heroOf, heroes: () => heroes, PVP, getStage: () => stage, getCurDun: () => curDun, getGuildName: () => GLD ? GLD.myGuildName() : '' });
   if (sv && sv.pve) PVE.load(sv.pve);
-  const SP = SPM.make({ role, heroes, live, heroOf, lineup: () => lineup, BAG, G, B, PVP, PVE, TK, isFreshMP, getCurDun: () => curDun, getStage: () => stage, getChestScore: t => chestScore[t] || 0, hub });
+  const SP = SPM.make({ role, heroes, live, heroOf, lineup: () => lineup, BAG, G, B, PVP, PVE, TK, isFreshMP, isAdmin, getCurDun: () => curDun, getStage: () => stage, getChestScore: t => chestScore[t] || 0, hub });
   if (sv && sv.social) SP.load(sv.social);
   const RB = RBM.make({ role, heroOf, lineup: () => lineup, myTeam, heroes, BASE_N, POOL, BAG, G, LV, B, PVP, getGuildName: () => GLD ? GLD.myGuildName() : '', hub, isCoopBound: u => OR && OR.isCoopBound(u), onHeroMutated });
   if (sv && sv.rebornModes) RB.load(sv.rebornModes);
