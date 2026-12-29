@@ -187,6 +187,8 @@ function make(ctx) { // ctx: { role, heroOf, lineup, myTeam, heroes, BASE_N, POO
     5071: (r, send) => {
       const h = heroOf(r.hero_uid);
       if (!h || h.lev <= 1) return send(5071, { result: 1, hero_uid: r.hero_uid || 0 });
+      if (h.hero_id >= 301 && h.hero_id <= 306) return send(5071, { result: 2, hero_uid: h.uid });
+      if (ctx.isCoopBound && ctx.isCoopBound(h.uid)) return send(5071, { result: 3, hero_uid: h.uid });
       const items = calcRebornRefund(h);
       h.lev = h.real_lev = 1;
       G.recalc(h);
@@ -196,6 +198,7 @@ function make(ctx) { // ctx: { role, heroOf, lineup, myTeam, heroes, BASE_N, POO
       if (gi.attrs && gi.attrs.length) push.attr_list = gi.attrs;
       if (gi.items && gi.items.length) push.item_list = gi.items;
       send(4001, push);
+      if (ctx.onHeroMutated) ctx.onHeroMutated(send);
     },
     5018: (r, send) => send(5018, { result: 0, hero_uid: r.hero_uid || [], lineup_type: r.lineup_type || 1, recover_id: r.recover_id || 0 }),
 

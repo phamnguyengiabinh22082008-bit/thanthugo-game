@@ -208,7 +208,7 @@ function createSession(opts = {}) {
   const bag = {};
   let BR, OB, BRA, POT, SH, AG, BX, OR;
   const _delAdd = del.add.bind(del);
-  del.add = u => { _delAdd(u); if (BR) BR.onHeroGone(u); if (OB) OB.onHeroGone(u); if (POT) POT.onHeroGone(u); if (SH) SH.onHeroGone(u); return del; };
+  del.add = u => { _delAdd(u); if (BR) BR.onHeroGone(u); if (OB) OB.onHeroGone(u); if (POT) POT.onHeroGone(u); if (SH) SH.onHeroGone(u); if (OR) OR.onHeroGone(u); return del; };
   const live = () => heroes.filter(h => !del.has(h.uid));
   const heroOf = u => { const h = heroes[u - 1]; return h && !del.has(h.uid) ? h : null; };
 
@@ -366,7 +366,13 @@ function createSession(opts = {}) {
 
   if (!(sv && sv.v === 1 && sv.orb)) { if (!isFreshMP) OB.start(); }
   if (!(sv && sv.v === 1 && sv.berry)) { if (!isFreshMP) BR.start(); }
-  const SR = SRM.make({ bag, role, heroOf, del, heroes, BASE_N, POOL, G, giveItems, lineup: () => lineup, setLineup: l => { lineup = l; }, camp, onOriginSpawn: h => OR && OR.activateOrigin(h) });
+  const SR = SRM.make({
+    bag, role, heroOf, del, heroes, BASE_N, POOL, G, giveItems,
+    lineup: () => lineup, setLineup: l => { lineup = l; }, camp,
+    onOriginSpawn: h => OR && OR.activateOrigin(h),
+    isCoopBound: u => OR && OR.isCoopBound(u),
+    onHeroMutated: send => OR && OR.syncAll(send),
+  });
   if (sv && sv.star) SR.load(sv.star); else if (!isFreshMP) SR.start();
   SR.applyAll();
   POT = POTM.make({ bag, role, heroOf, G, heroes: () => heroes, lineup: () => lineup, starOf: h => SR.starOf(h) });
@@ -385,20 +391,27 @@ function createSession(opts = {}) {
   if (sv && sv.soulHeart) SH.load(sv.soulHeart); else if (!isFreshMP) SH.start();
   A4.add('soul_heart', h => SH.battleData(h));
 
-  const WP = WPM.make({ BAG, heroOf, G, heroes: () => heroes });
+  let STN = null;
+  const onHeroMutated = send => OR && OR.syncAll(send);
+  const WP = WPM.make({ BAG, heroOf, G, heroes: () => heroes, onHeroMutated });
   if (sv && sv.weapon) WP.load(sv.weapon); else if (!isFreshMP) WP.start();
 
-  const GE = GEM.make({ BAG, bag, heroOf, G, heroes: () => heroes });
+  const GE = GEM.make({ BAG, bag, heroOf, G, heroes: () => heroes, onHeroMutated });
   if (sv && sv.godEqm) GE.load(sv.godEqm); else if (!isFreshMP) GE.start();
   A4.add('god_eqm', h => GE.battleData(h));
 
-  AG = AGM.make({ BAG, heroOf, G, heroes: () => heroes, clearGodEqmSlot: (uid, pos) => GE.clearSlot(uid, pos) });
+  AG = AGM.make({ BAG, heroOf, G, heroes: () => heroes, clearGodEqmSlot: (uid, pos) => GE.clearSlot(uid, pos), onHeroMutated });
   heroes.forEach(AG.ready);
   { const _hp4 = heroes.push.bind(heroes); heroes.push = (...a) => { a.forEach(AG.ready); return _hp4(...a); }; }
   if (sv && sv.advGod) AG.load(sv.advGod); else if (!isFreshMP) AG.start();
   A4.add('adv_god', h => AG.battleData(h));
 
-  OR = ORM.make({ heroOf, G, heroes: () => heroes, BAG, spawnOrigin: hid => SR.spawnPet(hid) });
+  OR = ORM.make({
+    heroOf, G, heroes: () => heroes, BAG,
+    spawnOrigin: hid => SR.spawnPet(hid),
+    getAdvItems: () => AG && AG.items,
+    setStone: (uid, act, stg) => STN && STN.setSynced(uid, act, stg),
+  });
   heroes.forEach(OR.ready);
   { const _hp5 = heroes.push.bind(heroes); heroes.push = (...a) => { a.forEach(OR.ready); return _hp5(...a); }; }
   OR.load(sv && sv.origin);
@@ -415,9 +428,10 @@ function createSession(opts = {}) {
   if (sv && sv.shopAuction) SHPA.load(sv.shopAuction);
   const EV = EVM.make({ BAG });
   if (sv && sv.events) EV.load(sv.events);
-  const STN = STM.make({ heroOf, G, heroes: () => heroes });
+  STN = STM.make({ heroOf, G, heroes: () => heroes, onHeroMutated });
   heroes.forEach(STN.ready);
   if (sv && sv.stone) STN.load(sv.stone);
+  OR.syncAll();
   BRA = BRAM.make({ bag, role, heroOf, G, heroes: () => heroes });
   if (sv && sv.bracelet) BRA.load(sv.bracelet); else if (!isFreshMP) BRA.start();
   if (sv && sv.bagMeta) BAG.load(sv.bagMeta); else if (!isFreshMP) BAG.start();
@@ -440,7 +454,7 @@ function createSession(opts = {}) {
   if (sv && sv.pve) PVE.load(sv.pve);
   const SP = SPM.make({ role, heroes, live, heroOf, lineup: () => lineup, BAG, G, B, PVP, PVE, TK, isFreshMP, getCurDun: () => curDun, getStage: () => stage, getChestScore: t => chestScore[t] || 0, hub });
   if (sv && sv.social) SP.load(sv.social);
-  const RB = RBM.make({ role, heroOf, lineup: () => lineup, myTeam, heroes, BASE_N, POOL, BAG, G, LV, B, PVP, getGuildName: () => GLD ? GLD.myGuildName() : '', hub });
+  const RB = RBM.make({ role, heroOf, lineup: () => lineup, myTeam, heroes, BASE_N, POOL, BAG, G, LV, B, PVP, getGuildName: () => GLD ? GLD.myGuildName() : '', hub, isCoopBound: u => OR && OR.isCoopBound(u), onHeroMutated });
   if (sv && sv.rebornModes) RB.load(sv.rebornModes);
   const SU = SUM.make({ role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PVP, isFreshNewbie: isFreshMP && !sv, getCurDun: () => curDun, myTeam, lineup: () => lineup, hub, getGuildId: () => GLD ? GLD.myGuildId() : 0 });
   if (sv && sv.socialUtil) SU.load(sv.socialUtil);
@@ -470,7 +484,7 @@ function createSession(opts = {}) {
       stone: h.stone || { stage: 0 }, attr: h.attr || [], berry_eqm: h.berry_eqm || 0,
       hero_god_item: h.hero_god_item || [], weapon_lev: h.weapon_lev || 0, lock: h.lock || 0,
       hero_orb_list: h.hero_orb_list || [], hero_orb_suit_list: h.hero_orb_suit_list || [],
-      hero_adv_god_list: h.hero_adv_god_list || [], share_type: 0, real_lev: h.real_lev || h.lev, share_pos: 0,
+      hero_adv_god_list: h.hero_adv_god_list || [], share_type: h.share_type || 0, real_lev: h.real_lev || h.lev, share_pos: h.share_pos || 0,
       heart_soul_list: h.heart_soul_list || [], talent_list: h.talent_list || [],
       origin_info: h.origin_info || { hero_uid: h.uid, level: 0, strengthen_lev: 0, break_lev: 0, skill_list: [], talent_list: [] },
     }));
@@ -500,6 +514,7 @@ function createSession(opts = {}) {
   const M = {
     5003: (r, send) => {
       const x = heroOf(r.hero_uid); if (!x) return send(5003, { result: 3, hero_uid: r.hero_uid });
+      if ((x.hero_id >= 301 && x.hero_id <= 306) || x.share_type === 2) return send(5003, { result: 1, hero_uid: r.hero_uid });
       const g = LV.levelUpOne(x, BAG, G);
       send(5003, { result: g.code, hero_uid: r.hero_uid });
       if (g.ok) {
@@ -507,6 +522,7 @@ function createSession(opts = {}) {
         if (g.items && g.items.length) p.item_list = g.items;
         if (g.dels && g.dels.length) p.del_item_list = g.dels;
         send(4001, p);
+        OR.syncAll(send);
       }
     },
     5005: (r, send) => {
@@ -524,7 +540,16 @@ function createSession(opts = {}) {
       }
     },
     5007: (r, send) => { const x = heroes[r.hero_uid - 1]; if (x) x.lock = r.lock; send(5007, { result: 0, hero_uid: r.hero_uid, lock: r.lock }); },
-    5072: (r, send) => { const ul = r.hero_uid_list || []; ul.forEach(u => del.add(u)); pruneDeletedFromLineups(ul); send(5072, { result: 0, hero_uid_list: ul }); send(4001, { del_hero_list: ul }); },
+    5072: (r, send) => {
+      const ul = (r.hero_uid_list || []).filter(u => {
+        const h = heroOf(u);
+        return h && !(h.hero_id >= 301 && h.hero_id <= 306) && !OR.isCoopBound(u);
+      });
+      ul.forEach(u => del.add(u));
+      pruneDeletedFromLineups(ul);
+      send(5072, { result: 0, hero_uid_list: ul });
+      if (ul.length) { send(4001, { del_hero_list: ul }); OR.syncAll(send); }
+    },
     5074: (r, send) => send(5074, { result: 0, hero_uid_list: r.hero_uid_list || [], item_list: [] }),
     4330: (r, send) => { const it = (GC.vipGift || []).map(x => ({ id: x.id, num: x.num })); send(4330, { result: 0, score_new: 0, item_list: it }); giveItems(it, send); },
     4331: (r, send) => send(4331, chestList()),
@@ -707,13 +732,13 @@ function createSession(opts = {}) {
   });
 
   // Bọc mọi handler: kích hoạt đúng A4 session (tránh trộn hiệu ứng trận giữa 2 người chơi), lưu save & cập nhật WorldHub!
-  const PROFILE_OPS = new Set(['3004', '4002', '4003', '4004', '4028', '5003', '5005', '5006', '5011', '5016', '5071', '5151', '5152', '5221', '8003', '8004', '8014', '8020', '9310', '10002', '12020']);
+  const PROFILE_OPS = new Set(['3004', '4002', '4003', '4004', '4028', '5003', '5005', '5006', '5011', '5016', '5071', '5151', '5152', '5161', '5162', '5221', '5223', '8003', '8004', '8014', '8020', '9310', '10002', '12020']);
   const FLUSH_OPS = new Set([
     '4028', '4252', '4330', '4332', '4333', '4342', '4352', '4354',
     '5005', '5006', '5016', '5082', '5085', '5086',
     '5131', '5132', '5133', '5134', '5135', '5136', '5137',
-    '5151', '5152', '5179',
-    '5221', '5222', '5225', '5226', '5227', '5228', '5229',
+    '5151', '5152', '5161', '5162', '5179',
+    '5221', '5222', '5223', '5225', '5226', '5227', '5228', '5229',
     '9310', '10002', '10077', '10078', '10079', '14287',
   ]);
   Object.keys(M).forEach(k => {
@@ -750,10 +775,10 @@ function createSession(opts = {}) {
     },
     quickLevelUp: (uid, push) => {
       const x = heroOf(+uid); if (!x) return { ok: false, code: 3, msg: 'Không tìm thấy pet' };
+      if ((x.hero_id >= 301 && x.hero_id <= 306) || x.share_type === 2) return { ok: false, code: 1, msg: 'Pet Cộng Hưởng / Origin không tăng cấp trực tiếp' };
       const g = LV.quickLevelUp(x, BAG, G);
       if (g.ok) {
         SAVE.touch(state);
-        if (hub) publishProfile();
         if (push) {
           const p = { hero_list: [x] };
           if (g.attrs && g.attrs.length) p.attr_list = g.attrs;
@@ -762,6 +787,8 @@ function createSession(opts = {}) {
           push(4001, p);
           push(5003, { result: 0, hero_uid: x.uid });
         }
+        OR.syncAll(push);
+        if (hub) publishProfile();
       }
       return Object.assign(g, { hero_uid: x.uid, power: (x.attr.find(a => a.key === 34) || {}).value || 0 });
     },

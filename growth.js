@@ -1,14 +1,21 @@
 // Thần Thú GO – lên cấp, tiến hóa pet (GĐ3) + hàm trung tâm chỉ số/lực chiến calcHero (A2). Không có bảng gốc của game nên dùng công thức tự dựng.
 // Gốc (chuẩn 1.0): chỉ số trong heroes.json = Lv.100 + thẻ cao nhất trong chuỗi tiến hóa của pet.
 const TB = require('./battle_tables.json');
+const ETB = require('./evo_tables.json').cards;
 const MAX_LEV = +process.env.TTG_MAXLEV || 200;   // cấp tối đa của pet
 const REF_LEV = 100;                              // cấp mà heroes.json đang ghi chỉ số
 const DEMOTE = Math.max(0, +process.env.TTG_DEMOTE || 0);   // hạ pet xuống N bậc tiến hóa lúc vào game (để thử tiến hóa)
 const SCALE = [1, 2, 3, 35, 36];                  // HP, công, thủ, đặc công, đặc thủ: có co giãn theo cấp/phẩm
 
-// chuỗi thẻ tiến hóa của từng pet: hero_id -> [card_id tăng dần]
+// chuỗi thẻ tiến hóa của từng pet: hero_id -> [card_id tăng dần] (bổ sung 6 Origin 301-306 từ evo_tables.json)
 const CHAIN = {};
 Object.keys(TB.cards).forEach(c => { if (+c >= 1000000) (CHAIN[TB.cards[c][0]] = CHAIN[TB.cards[c][0]] || []).push(+c); });
+Object.keys(ETB).forEach(c => {
+  const id = +c, hid = Math.floor(id / 10000);
+  if (id >= 1000000 && (!CHAIN[hid] || hid >= 301)) {
+    (CHAIN[hid] = CHAIN[hid] || []).includes(id) || CHAIN[hid].push(id);
+  }
+});
 Object.values(CHAIN).forEach(a => a.sort((x, y) => x - y));
 
 const chainOf = h => CHAIN[h.hero_id] || [];

@@ -18,6 +18,7 @@ function make(ctx) { // ctx: { BAG, bag, heroOf, G, heroes }
   };
   const realSlots = h => wornMap[h.uid] || [0, 0, 0, 0];
   function statsOf(h) {
+    if (h && h.hero_id >= 301 && h.hero_id <= 306) return null; // Origin kế thừa trang bị qua origin.js (tránh cộng trùng)
     const sl = wornMap[h.uid];
     if (!sl) return null;
     const tb = basic(), st = suits(), m = {}, byStage = {};
@@ -55,7 +56,7 @@ function make(ctx) { // ctx: { BAG, bag, heroOf, G, heroes }
   const H = {
     5101: (r, send) => {
       const h = heroOf(r.hero_uid), id = +r.item_uid, info = basic()[id];
-      if (!h || !info) return send(5101, { result: 3, hero_uid: r.hero_uid });
+      if (!h || !info || (h.hero_id >= 301 && h.hero_id <= 306)) return send(5101, { result: 3, hero_uid: r.hero_uid });
       const sl = slotList(h), rs = wornMap[h.uid] || (wornMap[h.uid] = [0, 0, 0, 0]);
       const pos = Math.min(4, Math.max(1, info.pos)) - 1;
       const prev = rs[pos];
@@ -66,29 +67,32 @@ function make(ctx) { // ctx: { BAG, bag, heroOf, G, heroes }
       }
       sl[pos] = id; rs[pos] = id; G.recalc(h);
       send(4001, { hero_list: [h] });
+      if (ctx.onHeroMutated) ctx.onHeroMutated(send);
       send(5101, { result: 0, hero_uid: h.uid });
     },
     5105: (r, send) => {
       const h = heroOf(r.hero_uid), pos = (+r.pos || 1) - 1;
-      if (!h || pos < 0 || pos > 3) return send(5105, { result: 3, hero_uid: r.hero_uid });
+      if (!h || pos < 0 || pos > 3 || (h.hero_id >= 301 && h.hero_id <= 306)) return send(5105, { result: 3, hero_uid: r.hero_uid });
       const rs = wornMap[h.uid];
-      if (rs && rs[pos]) { BAG.giveItems([[rs[pos], 1]], send); rs[pos] = 0; G.recalc(h); }
+      if (rs && rs[pos]) { BAG.giveItems([[rs[pos], 1]], send); rs[pos] = 0; slotList(h)[pos] = 0; G.recalc(h); }
       send(4001, { hero_list: [h] });
+      if (ctx.onHeroMutated) ctx.onHeroMutated(send);
       send(5105, { result: 0, hero_uid: h.uid });
     },
     5102: (r, send) => {
       const h = heroOf(r.hero_uid);
-      if (!h) return send(5102, { result: 3, hero_uid: r.hero_uid });
-      const rs = wornMap[h.uid], back = [];
-      if (rs) for (let i = 0; i < 4; i++) { if (rs[i]) { back.push([rs[i], 1]); rs[i] = 0; } }
+      if (!h || (h.hero_id >= 301 && h.hero_id <= 306)) return send(5102, { result: 3, hero_uid: r.hero_uid });
+      const rs = wornMap[h.uid], sl = slotList(h), back = [];
+      if (rs) for (let i = 0; i < 4; i++) { if (rs[i]) { back.push([rs[i], 1]); rs[i] = 0; sl[i] = 0; } }
       if (back.length) BAG.giveItems(back, send);
       G.recalc(h);
       send(4001, { hero_list: [h] });
+      if (ctx.onHeroMutated) ctx.onHeroMutated(send);
       send(5102, { result: 0, hero_uid: h.uid });
     },
     5103: (r, send) => {
       const h = heroOf(r.hero_uid);
-      if (!h) return send(5103, { result: 3, hero_uid: r.hero_uid });
+      if (!h || (h.hero_id >= 301 && h.hero_id <= 306)) return send(5103, { result: 3, hero_uid: r.hero_uid });
       const sl = slotList(h), rs = wornMap[h.uid] || (wornMap[h.uid] = [0, 0, 0, 0]), tb = basic();
       for (let p = 1; p <= 4; p++) {
         const best = Object.keys(bag).map(Number).filter(id => bag[id] > 0 && tb[id] && tb[id].pos === p).sort((a, b) => (tb[b].stage || 0) - (tb[a].stage || 0) || b - a)[0];
@@ -99,6 +103,7 @@ function make(ctx) { // ctx: { BAG, bag, heroOf, G, heroes }
       }
       G.recalc(h);
       send(4001, { hero_list: [h] });
+      if (ctx.onHeroMutated) ctx.onHeroMutated(send);
       send(5103, { result: 0, hero_uid: h.uid });
     },
     5104: (r, send) => {

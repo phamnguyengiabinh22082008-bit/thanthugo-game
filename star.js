@@ -19,7 +19,13 @@ function make(ctx) {   // ctx: {bag, role, heroOf, del, heroes, BASE_N, POOL, li
   // kiểm nguyên liệu: gán mỗi uid trong costUids cho 1 dòng evolution_item; trả mảng uid dùng hoặc null nếu thiếu
   function pickMats(x, row, costUids) {
     const items = row[5].slice().sort((a, b) => (a[0] === 0) - (b[0] === 0));   // dòng chỉ định pet cụ thể trước, dòng "bất kỳ" sau (giống client)
-    const pool = [...new Set(costUids || [])].filter(u => u !== x.uid && heroOf(u) && !heroOf(u).lock);
+    const pool = [...new Set(costUids || [])].filter(u => {
+      const h = heroOf(u);
+      if (!h || u === x.uid || h.lock) return false;
+      if (h.hero_id >= 301 && h.hero_id <= 306) return false;
+      if (ctx.isCoopBound && ctx.isCoopBound(u)) return false;
+      return true;
+    });
     const used = [];
     for (const [hid, star, race, num] of items) {
       let n = 0;
@@ -37,6 +43,7 @@ function make(ctx) {   // ctx: {bag, role, heroOf, del, heroes, BASE_N, POOL, li
   }
   // nâng 1 sao cho pet x; trả {ok, code, mats}
   function upStar(x, costUids) {
+    if (x.hero_id >= 301 && x.hero_id <= 306) return { ok: false, code: 1 };   // Origin tăng sao qua Tiến Hóa Cộng Hưởng (5223), không tiến hóa thường
     const row = T.cards[x.card_id];
     if (!row || !row[4]) return { ok: false, code: 1 };
     if (CFG.strict) {
@@ -85,6 +92,7 @@ function make(ctx) {   // ctx: {bag, role, heroOf, del, heroes, BASE_N, POOL, li
       if (!g.ok) return send(5005, { result: g.code, hero_uid: r.hero_uid });
       consume(g.mats, send);
       send(4001, { hero_list: [x], del_hero_list: g.mats });
+      if (ctx.onHeroMutated) ctx.onHeroMutated(send);
       send(5005, { result: 0, hero_uid: r.hero_uid });
     },
     // Nâng sao hàng loạt (nút "Tiến hóa thông minh"/ghép nhanh)
@@ -96,7 +104,10 @@ function make(ctx) {   // ctx: {bag, role, heroOf, del, heroes, BASE_N, POOL, li
         consume(g.mats, send); done.push(x.uid); got.push(x); g.mats.forEach(u => gone.push(u));
       });
       console.log('  nâng sao hàng loạt:', done.length, 'pet');
-      if (done.length) send(4001, { hero_list: got, del_hero_list: gone });
+      if (done.length) {
+        send(4001, { hero_list: got, del_hero_list: gone });
+        if (ctx.onHeroMutated) ctx.onHeroMutated(send);
+      }
       send(5006, { result: done.length ? 0 : 2, hero_uid: done });
     },
     // Ghép mảnh: mảnh riêng (chipitemid của pet) hoặc mảnh 5 sao theo hệ (10143–10147...)

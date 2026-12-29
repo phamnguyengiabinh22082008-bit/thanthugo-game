@@ -17,22 +17,29 @@ function make(ctx) { // ctx: { heroOf, G, heroes }
     return m;
   });
 
+  const setSynced = (uid, isActive, stage) => {
+    if (isActive && stage > 0) stones[uid] = { is_active: 1, stone_stage: stage };
+    else delete stones[uid];
+  };
+
   const H = {
     5040: (r, send) => {
       const h = heroOf(r.hero_uid);
-      if (!h) return send(5040, { result: 3, hero_uid: r.hero_uid });
+      if (!h || (h.hero_id >= 301 && h.hero_id <= 306)) return send(5040, { result: 3, hero_uid: r.hero_uid });
       stones[h.uid] = { is_active: 1, stone_stage: Math.max(1, (stones[h.uid] || {}).stone_stage || 1) };
       h.stone = stones[h.uid]; G.recalc(h);
       send(4001, { hero_list: [h] });
+      if (ctx.onHeroMutated) ctx.onHeroMutated(send);
       send(5040, { result: 0, hero_uid: h.uid });
     },
     5041: (r, send) => {
       const h = heroOf(r.hero_uid);
-      if (!h) return send(5041, { result: 3, hero_uid: r.hero_uid });
+      if (!h || (h.hero_id >= 301 && h.hero_id <= 306)) return send(5041, { result: 3, hero_uid: r.hero_uid });
       const s = stones[h.uid] || (stones[h.uid] = { is_active: 1, stone_stage: 0 });
       s.is_active = 1; s.stone_stage++;
       h.stone = s; G.recalc(h);
       send(4001, { hero_list: [h] });
+      if (ctx.onHeroMutated) ctx.onHeroMutated(send);
       send(5041, { result: 0, hero_uid: h.uid });
     },
   };
@@ -42,6 +49,6 @@ function make(ctx) { // ctx: { heroOf, G, heroes }
     Object.assign(stones, d.stones || {});
     ctx.heroes().forEach(h => { ready(h); if (h.ref && stones[h.uid]) G.recalc(h); });
   };
-  return { handlers: H, ready, dump, load, stones };
+  return { handlers: H, ready, setSynced, dump, load, stones };
 }
 module.exports = { make, STAT_PER_STAGE };

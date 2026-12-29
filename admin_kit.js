@@ -8,7 +8,7 @@ const path = require('path');
 const C = require('./cfg');
 const ST = require('./star_tables.json');
 
-const ADMIN_KIT_VERSION = 4;
+const ADMIN_KIT_VERSION = 5;
 
 let _tplSave = null;
 function loadTemplateSave() {
@@ -81,13 +81,15 @@ function buildAdminFullSave(heroes, G) {
     if (h) lineup.push({ uid: h.uid, pos: idx + 1 });
   });
 
-  // 1. Trang bị Thần Đỏ 5★ (4 ô) cho TOÀN BỘ Pokémon Admin
+  const originUids = new Set(heroes.filter(h => h.hero_id >= 301 && h.hero_id <= 306).map(h => h.uid));
+
+  // 1. Trang bị Thần Đỏ 5★ (4 ô) cho toàn bộ Pokémon thường Admin (Origin kế thừa tự động từ 3 Pet Cộng Hưởng)
   const godWorn = {};
-  for (let u = 1; u <= totalN; u++) godWorn[u] = [71161, 71162, 71163, 71164];
+  for (let u = 1; u <= totalN; u++) { if (!originUids.has(u)) godWorn[u] = [71161, 71162, 71163, 71164]; }
   const godEqm = { v: 1, gift: 1, worn: godWorn };
 
-  // 2. Trang Bị Riêng / Vũ Khí Lv.40 MAX cho TOÀN BỘ Pokémon Admin
-  const weapon = { v: 1, gift: 1, list: Array.from({ length: totalN }, (_, i) => [i + 1, 40]) };
+  // 2. Trang Bị Riêng / Vũ Khí Lv.40 MAX cho toàn bộ Pokémon thường Admin (Origin kế thừa trung bình từ 3 Pet Cộng Hưởng)
+  const weapon = { v: 1, gift: 1, list: Array.from({ length: totalN }, (_, i) => [i + 1, 40]).filter(([u]) => !originUids.has(u)) };
 
   // 3. Ngọc Đỏ Lv.10 MAX (8 ô cho 9★+/E3/Origin, 4 ô cho 5★)
   const orbPage1 = [75015, 75025, 75075, 75035];
@@ -138,27 +140,30 @@ function buildAdminFullSave(heroes, G) {
   }
   const soulHeart = { v: 1, next: soulUid, gift: 1, list: soulList };
 
-  // 6. Thần Khí Cổ Lv.20 MAX (4 ô mỗi pet) cho TOÀN BỘ Pokémon Admin
+  // 6. Thần Khí Cổ Lv.20 MAX (4 ô mỗi pet thường; Origin tự kế thừa đúng nghề nghiệp Lv.20 từ 3 Pet Cộng Hưởng)
   const advIds = [72211, 72221, 72231, 72241];
   const advList = [];
   let advUid = 4000001;
   for (let u = 1; u <= totalN; u++) {
+    if (originUids.has(u)) continue;
     advIds.forEach(id => {
       advList.push({ uid: advUid++, id, lev: 20, exp: 0, hero_uid: u });
     });
   }
   const advGod = { v: 1, next: advUid, gift: 1, list: advList };
 
-  // 7. Đá Tiến Hóa Stage 18 MAX cho TOÀN BỘ Pokémon Admin
+  // 7. Đá Tiến Hóa Stage 18 MAX cho toàn bộ Pokémon thường Admin (Origin kế thừa trung bình từ 3 Pet Cộng Hưởng)
   const stones = {};
-  for (let u = 1; u <= totalN; u++) stones[u] = { is_active: 1, stone_stage: 18 };
+  for (let u = 1; u <= totalN; u++) { if (!originUids.has(u)) stones[u] = { is_active: 1, stone_stage: 18 }; }
   const stone = { v: 1, stones };
 
-  // 8. Tiềm Lực, Origin (đủ 4 chiêu type 1/2/3/7 Lv.3 chuẩn hero_origin_skill_up_json!), Vòng Tay, Thời Trang, Châu Báu Trainer MAX
+  // 8. Tiềm Lực, Origin (đủ 4 chiêu type 1/2/3/7 Lv.3 + 3 Pet Thần Thoại E3 Lv.500 cộng hưởng mỗi con!), Vòng Tay, Thời Trang, Châu Báu Trainer MAX
   const potential = clone(tpl.potential) || { v: 1, gift: true, list: [] };
-  let skillUpTbl = {};
-  try { skillUpTbl = C.get('hero_origin_skill_up_json') || {}; } catch {}
+  let skillUpTbl = {}, heroBasicTbl = {};
+  try { skillUpTbl = C.get('hero_origin_skill_up_json') || {}; heroBasicTbl = C.get('hero_basic_json') || {}; } catch {}
+  const mythicPool = heroes.filter(h => !(h.hero_id >= 301 && h.hero_id <= 306) && (heroBasicTbl[h.hero_id] || {}).potential === 17).map(h => h.uid);
   const originMap = {};
+  let mythicCursor = 0;
   heroes.forEach(h => {
     if (h.hero_id >= 301 && h.hero_id <= 306) {
       const up = skillUpTbl[h.hero_id] || {};
@@ -170,14 +175,16 @@ function buildAdminFullSave(heroes, G) {
           skill_id: (lv3 && Array.isArray(lv3.skill_id)) ? lv3.skill_id.slice() : [type * 100000 + 3000 + h.hero_id],
         };
       });
+      const coop3 = mythicPool.slice(mythicCursor, mythicCursor + 3);
+      mythicCursor += 3;
       originMap[h.uid] = {
         state: 1, dev_lev: 5, dev_chips: 999, strengthen_lev: 200, break_lev: 30, origin_lev: 5,
         skill_list,
-        talent_list: [], origin_item_info: [], coop_herouid_list: [],
+        talent_list: [], origin_item_info: [], coop_herouid_list: coop3,
       };
     }
   });
-  const origin = { v: 1, origin: originMap, share: [] };
+  const origin = { v: 2, origin: originMap, shareSlots: {} };
   const bracelet = clone(tpl.bracelet) || { v: 1, lev: 200, cr: { 1: 40, 2: 40, 3: 40, 4: 40, 5: 40 }, gift: true };
   const fashion = clone(tpl.fashion) || { v: 1, state: {} };
   const trainerTreasure = clone(tpl.trainerTreasure) || {

@@ -110,7 +110,9 @@ const R=[
  // #15: Thông báo rõ khi Tăng sao Hồn Tâm thiếu nguyên liệu
  [/i\.prototype\._resHeroHeartSoulStarUp=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.HERO_HEART_SOUL_STAR_UP,i\)\}/,
   'i.prototype._resHeroHeartSoulStarUp=function(t){var i=t.data;if(0===i.result)e.Notify.dispatch(e.NotifyType.HERO_HEART_SOUL_STAR_UP,i);else{var _m={1:"Hồn Tâm đã đạt sao tối đa!",2:"Không đủ nguyên liệu tăng sao Hồn Tâm!",3:"Không tìm thấy Hồn Tâm!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
- // #11 & #12: Thông báo rõ khi nâng kỹ năng / cường hóa / đột phá Pet Origin thiếu tài nguyên
+ // #11 & #12: Thông báo rõ khi nâng kỹ năng / cộng hưởng / cường hóa / đột phá Pet Origin thiếu tài nguyên hoặc sai điều kiện
+ [/i\.prototype\._resOriginChooseCoop=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.ORIGIN_CHOOSE_COOP,i\)\}/,
+  'i.prototype._resOriginChooseCoop=function(t){var i=t.data;if(0===i.result)e.Notify.dispatch(e.NotifyType.ORIGIN_CHOOSE_COOP,i);else{var _m={2:"Cần chọn đúng 3 Pet Chí Tôn hoặc Thần Thoại!",3:"Không tìm thấy Pet Origin!",4:"Pet đã được chọn cộng hưởng cho Pet Origin khác!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
  [/i\.prototype\._resOriginUplevelSkill=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.ORIGIN_UPLEVEL_SKILL,i\)\}/,
   'i.prototype._resOriginUplevelSkill=function(t){var i=t.data;if(0===i.result)e.Notify.dispatch(e.NotifyType.ORIGIN_UPLEVEL_SKILL,i);else{var _m={1:"Kỹ năng đã đạt cấp tối đa!",2:"Không đủ mảnh/nguyên liệu nâng kỹ năng!",3:"Không tìm thấy Pet Origin!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
  [/i\.prototype\._resOriginStrengthUplevel=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.ORIGIN_STRENGTH_UPLEVEL,i\)\}/,

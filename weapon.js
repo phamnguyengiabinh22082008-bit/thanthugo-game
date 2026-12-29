@@ -23,7 +23,7 @@ function make(ctx) { // ctx: { BAG, heroOf, G, heroes }
   const H = {
     5120: (r, send) => {
       const h = heroOf(r.uid);
-      if (!h) return send(5120, { result: 3, uid: r.uid });
+      if (!h || (h.hero_id >= 301 && h.hero_id <= 306)) return send(5120, { result: 3, uid: r.uid });
       const cur = h.weapon_lev || 0;
       const tbl = costTbl()[h.hero_id];
       if (!tbl || !tbl[cur + 1]) return send(5120, { result: 1, uid: h.uid });
@@ -33,6 +33,7 @@ function make(ctx) { // ctx: { BAG, heroOf, G, heroes }
       h.weapon_lev = cur + 1;
       G.recalc(h);
       send(4001, { hero_list: [h] });
+      if (ctx.onHeroMutated) ctx.onHeroMutated(send);
       send(5120, { result: 0, uid: h.uid });
     },
   };

@@ -25,6 +25,7 @@ function make(ctx) { // ctx: { BAG, heroOf, G, heroes, clearGodEqmSlot }
   }
   const ready = h => { if (h && !h.hero_adv_god_list) h.hero_adv_god_list = []; };
   function statsOf(h) {
+    if (h && h.hero_id >= 301 && h.hero_id <= 306) return null; // Origin kế thừa Thần Khí Cổ qua origin.js
     const ls = h.hero_adv_god_list || [];
     if (!ls.length) return null;
     const tb = tbl(), m = {};
@@ -63,7 +64,7 @@ function make(ctx) { // ctx: { BAG, heroOf, G, heroes, clearGodEqmSlot }
     // 5151: Tiến hóa Trang bị Đỏ 6★ -> Thần Khí Cổ (trừ đúng Đá Tiến Hóa cost + tiêu hao trang bị gốc trên người hoặc trong túi)
     5151: (r, send) => {
       const id = +r.adv_god_item_id, row = tbl()[id], h = heroOf(r.hero_uid);
-      if (!row) return send(5151, { result: 1, adv_god_item_id: id });
+      if (!row || (h && h.hero_id >= 301 && h.hero_id <= 306)) return send(5151, { result: 1, adv_god_item_id: id });
       const cost = Array.isArray(row.cost) ? row.cost.map(([cid, cn]) => [+cid, +cn]) : [];
       const wearingBase = !!(h && Array.isArray(h.hero_god_item) && h.hero_god_item[(row.pos || 1) - 1] === row.god_id);
       if (!wearingBase && row.god_id) cost.push([row.god_id, 1]);
@@ -88,6 +89,7 @@ function make(ctx) { // ctx: { BAG, heroOf, G, heroes, clearGodEqmSlot }
       pushItems.push(info(a));
       if (h) G.recalc(h);
       send(4001, { item_list: pushItems, hero_list: h ? [h] : [] });
+      if (ctx.onHeroMutated) ctx.onHeroMutated(send);
       send(5151, { result: 0, adv_god_item_id: id });
     },
     // 5152: Cường hóa Thần Khí Cổ (tính đúng EXP 72011=100K, 72012=1M, provide_exp trang bị; trừ nguyên liệu + Xu; lên nhiều cấp tới Lv.20)
@@ -121,6 +123,7 @@ function make(ctx) { // ctx: { BAG, heroOf, G, heroes, clearGodEqmSlot }
       const h = a.hero_uid && heroOf(a.hero_uid);
       if (h) G.recalc(h);
       send(4001, { item_list: [info(a)], hero_list: h ? [h] : [] });
+      if (ctx.onHeroMutated) ctx.onHeroMutated(send);
       send(5152, { result: 0, item_uid: a.uid });
     },
   };
