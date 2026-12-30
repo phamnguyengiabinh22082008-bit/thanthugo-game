@@ -1,5 +1,0 @@
-{
-  "_ghi_chu": "C5: Thử thách đội đổi mỗi tuần (weekly.json). Có thể chỉnh weekOffset để đổi tuần thủ công.",
-  "weekOffset": 0,
-  "reward": [[2, 1000], [10006, 5], [13001, 2]]
-}

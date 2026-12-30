@@ -1,3 +1,0 @@
-web\js\main.min_d0e2e22f.js
-web\resource\config\cq_9_61362bc2.json
-web\resource\config_test_ddd970fb.json
