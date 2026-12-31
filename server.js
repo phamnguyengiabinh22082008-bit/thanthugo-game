@@ -78,7 +78,7 @@ try{console.log('Icon pet thiếu (đã có icon thay):',IF.report(WEB,path.join
 // Vá nội dung file chữ của client. static_cache.js giữ kết quả trong RAM nên mỗi file chỉ vá một lần
 // PATCHED: các file được vá, trình duyệt luôn phải hỏi lại server. Muốn vá thêm loại file nào trong patchText thì thêm vào đây
 // Mã hệ thống (sys_open_basic_json) chưa có phần server: 84 giải liên server, 85/100 thách đấu quán quân, 94 công viên thần thú, 97 chiến trường di tích, 101 tiểu đội, 104 bang chiến boss, 105 công viên bắt pet
-const CHUA_LAM=[84,85,87,94,97,100,101,104,105]; // 87: bảng xem trước tính năng, mọi thứ đã mở sẵn nên không cần
+const CHUA_LAM=[84,85,87,94,97]; // 85: Thách Đấu Quán Quân bản cũ, đã thay bằng 100 · 87: bảng xem trước tính năng, mọi thứ đã mở sẵn nên không cần
 const PATCHED=/^\/(js\/|manifest\.)|\/i18n\/language_vi_/i;
 function patchText(f,d){
   if(!PATCHED.test(f))return d;

@@ -298,6 +298,11 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     return { ach_value: achVal, draw_ach_value_list: st.achValDrawn, ach_list: achList };
   }
 
+  function addMail(title, content, list) { // thư thưởng của các chế độ mới
+    const id = Math.max(5000, ...st.mails.map(m => m.mail_id || 0)) + 1;
+    st.mails.unshift({ mail_id: id, title, content, time: now(), has_read: 0, has_get: 0, item_list: list || [] });
+    if (st.mails.length > 60) st.mails.length = 60;
+  }
   const mailHeader = m => ({
     mail_id: m.mail_id, title: m.title, time: m.time, has_read: m.has_read,
     item_list: (m.item_list || []).map(x => ({ id: x.id, num: x.num })), has_get: m.has_get,
@@ -634,6 +639,7 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     pushBlessInit,
     recalcAll,
     unlockTitle,
+    addMail,
     calcBlessBonus,
     buildBlessNoticeList,
     dump: () => ({ v: 1, st }),

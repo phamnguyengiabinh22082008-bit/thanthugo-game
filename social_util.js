@@ -355,6 +355,7 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PV
         vip_lev: role.vip_lev || 15, msg_type: 0, cross_island: [], medal_list: [], bubble: 0,
       };
       send(4201, { result: 0 });
+      if (ctx.chatHook && ctx.chatHook(chan, msg, send)) return; // kênh riêng của các chế độ 2024 (Đội Liên Hợp...)
       if (hub) {
         if (chan === 2) {
           const gid = ctx.getGuildId ? ctx.getGuildId() : 0;

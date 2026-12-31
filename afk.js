@@ -168,6 +168,11 @@ function make(ctx) { // ctx: { BAG, B, getStage, getCurDun, setCurDun, getLastBa
     (d.drawnChests || []).forEach(x => drawnChests.add(+x));
     (d.tutClear || []).forEach(x => tutClear.add(+x));
   };
-  return { handlers: H, afkInfo, stageReward, afkPerMin, dump, load, remainSweep };
+  function preview() { // như 10006 nhưng chỉ xem, không nhận
+    const vp = vipPriv()[ctx.getVipLev ? ctx.getVipLev() : 15] || {}, cap = (vp.afk_max_hour || CFG.afkDefaultHourCap || 16) * 3600;
+    const el = Math.min(cap, Math.max(0, now() - lastClaim)), mins = Math.floor(el / 60), per = afkPerMin(ctx.getCurDun());
+    return { total_time: el, dun_id: ctx.getCurDun(), per_item_list: per, item_list_1: mins ? per.map(x => ({ id: x.id, num: x.num * mins })) : [], item_list_2: [], item_list_3: [], item_drop_list: [] };
+  }
+  return { handlers: H, preview, afkInfo, stageReward, afkPerMin, dump, load, remainSweep };
 }
 module.exports = { make, CFG };

@@ -178,6 +178,7 @@ function make(ctx) { // ctx: { BAG, B, myTeam, lineup, heroOf }
         const cfg = levels[lvKey];
         if (Math.floor(tid / 100) === st.season && total >= (cfg.balm_lv || 6)) lv = lvKey;
       }
+      lv = Math.max(lv, (st.tokUp || {})[tid] || 0); // nâng thêm bằng nguyên liệu (10239)
       return { token_id: tid, lv };
     });
     return { result: 0, token_list };
@@ -301,6 +302,8 @@ function make(ctx) { // ctx: { BAG, B, myTeam, lineup, heroOf }
 
   return {
     handlers: H,
+    tokenLev: id => ((tokenInfoPayload().token_list || []).find(t => t.token_id === id) || {}).lv || 0,
+    tokenUp: id => { const lv = ((tokenInfoPayload().token_list || []).find(t => t.token_id === id) || {}).lv || 0; (st.tokUp = st.tokUp || {})[id] = lv + 1; },
     dump: () => ({ v: 1, st }),
     load: d => { if (d && d.st) Object.assign(st, d.st); },
   };

@@ -26,6 +26,7 @@ function createWorldHub() {
     nextRedBagId: saved.nextRedBagId || 100,
     friendReqs: saved.friendReqs || {},     // target_role_id -> [from_role_id]
     friendsMap: saved.friendsMap || {},     // role_id -> [friend_role_id]
+    modes: saved.modes || {},               // dữ liệu chung của các chế độ 2024: đội liên hợp, boss liên bang, công viên, di tích...
     shrineSeats: saved.shrineSeats || {},   // pos(1..6) -> { role_id, name, face_id, frame_id, lev, power, guild_name }
   };
 
@@ -349,6 +350,7 @@ function createWorldHub() {
     touchWorld();
     return { already: false, bag };
   }
+  const modeState = () => state.modes || (state.modes = {}); // kho chung của các chế độ 2024, nhớ gọi touchWorld() sau khi sửa
   function recordGuildBossDmg(gid, roleId, dmg) {
     const g = state.guilds[gid];
     if (!g) return;
@@ -395,7 +397,7 @@ function createWorldHub() {
     updateProfile, getProfile, allProfiles, profileToSimpleRole,
     swapArenaRanks, setArenaRank, recordWorldBossDmg,
     postWorldChat, getWorldChat, postGuildChat, getGuildChat, postPrivateChat, getPrivateChat,
-    listGuilds, getGuild, createGuild, joinGuild, leaveGuild, donateGuild, addGuildRedBag, claimGuildRedBag, recordGuildBossDmg,
+    listGuilds, getGuild, createGuild, joinGuild, leaveGuild, donateGuild, addGuildRedBag, claimGuildRedBag, recordGuildBossDmg, modeState,
     getFriends, getFriendReqs, sendFriendReq, acceptFriend, removeFriend,
     getShrineSeats, setShrineSeat,
   };

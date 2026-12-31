@@ -976,7 +976,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
     if (d.celestica) celestica.load(d.celestica);
   };
 
-  return { handlers: H, dump, load, st, handleDunBattle, handleBattleReward, registerBattleReward, pushInit };
+  return { handlers: H, celestica, dump, load, st, handleDunBattle, handleBattleReward, registerBattleReward, pushInit };
 }
 
 module.exports = { make, CFG };

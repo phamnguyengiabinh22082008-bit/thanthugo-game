@@ -128,6 +128,7 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP, hub }
       donate_times: st.donateTimes,
       icon: g.icon || 1,
       can_impeach: 0,
+      fund: ctx.fundOf ? ctx.fundOf(g) : 0,
     };
   }
 
@@ -256,8 +257,9 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP, hub }
       if (hub && g) hub.donateGuild(g.guild_id, role.role_id || 1, role.name || 'HLV', addExp, addDon);
       else if (g) ensureCustom(g).exp = (g.exp || 2500) + addExp;
       BAG.giveItems([[16, rewCoin], [1, 30000]], send);
+      if (g && ctx.fundAdd) ctx.fundAdd(getGuild(g.guild_id) || g, isGold ? 20000 : 10000); // Quỹ Bang
       st.logs.unshift({ log_time: now(), role_id: role.role_id || 1, name: role.name || 'Binh', log_type: 2 });
-      send(8016, { result: 0 });
+      send(8016, { result: 0, add_fund: isGold ? 20000 : 10000 });
       if (g) send(8001, { result: 0, guild_info: guildInfoObj(getGuild(g.guild_id)) });
     },
     8017: (r, send) => {
@@ -433,6 +435,8 @@ function make(ctx) { // ctx: { role, B, BAG, myTeam, PVP, hub }
   return {
     handlers,
     myGuildId: () => st.myGuildId || 0,
+    myJob: () => st.myJob || 4,
+    link: o => Object.assign(ctx, o),   // nối Quỹ Bang và Thần Thú Bang (misc25.js)
     myGuildName: () => (myGuild() || {}).name || '',
     pushGuildId,
     dump: () => ({ v: 1, st }),

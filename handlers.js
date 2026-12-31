@@ -2,7 +2,7 @@
 const now = () => Math.floor(Date.now() / 1000);
 const HEROES_RAW = require('./heroes.json');
 const UP24 = require('./up2024');
-const E24M = require('./era24'), M24M = require('./misc24'), NP = require('./new_pets');
+const E24M = require('./era24'), M24M = require('./misc24'), NP = require('./new_pets'), M25M = require('./modes24');
 const SHOP = require('./shop_tables.json');
 const B = require('./battle');
 const GM = require('./growth');
@@ -223,7 +223,7 @@ function createSession(opts = {}) {
   const BASE_N = heroes.length;
   const del = new Set();
   const bag = {};
-  let BR, OB, BRA, POT, SH, AG, BX, OR, FS, TT, E24, M24;
+  let BR, OB, BRA, POT, SH, AG, BX, OR, FS, TT, E24, M24, M25;
   const _delAdd = del.add.bind(del);
   del.add = u => { _delAdd(u); if (BR) BR.onHeroGone(u); if (OB) OB.onHeroGone(u); if (POT) POT.onHeroGone(u); if (SH) SH.onHeroGone(u); if (OR) OR.onHeroGone(u); if (E24) E24.onHeroGone(u); return del; };
   const live = () => heroes.filter(h => !del.has(h.uid));
@@ -488,7 +488,7 @@ function createSession(opts = {}) {
   if (sv && sv.activities) ACT.load(sv.activities);
   const RB = RBM.make({ role, heroOf, lineup: () => lineup, myTeam, heroes, BASE_N, POOL, BAG, G, LV, B, PVP, getGuildName: () => GLD ? GLD.myGuildName() : '', hub, isCoopBound: u => OR && OR.isCoopBound(u), onHeroMutated });
   if (sv && sv.rebornModes) RB.load(sv.rebornModes);
-  const SU = SUM.make({ role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PVP, isFreshNewbie: isFreshMP && !sv, getCurDun: () => curDun, myTeam, lineup: () => lineup, hub, getGuildId: () => GLD ? GLD.myGuildId() : 0 });
+  const SU = SUM.make({ chatHook: (c, m, s) => M25 && M25.chat(c, m, s), role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PVP, isFreshNewbie: isFreshMP && !sv, getCurDun: () => curDun, myTeam, lineup: () => lineup, hub, getGuildId: () => GLD ? GLD.myGuildId() : 0 });
   if (sv && sv.socialUtil) SU.load(sv.socialUtil);
   const PM = PMM.make({ role, BAG, B, myTeam, lineup: () => lineup, heroOf, PVP });
   if (sv && sv.parkMeet) PM.load(sv.parkMeet);
@@ -504,6 +504,16 @@ function createSession(opts = {}) {
     return list && list[uid] ? m.info(list[uid]) : null;
   };
   // Đồng bộ hồ sơ & đội hình thực tế lên WorldHub (BXH, Đấu Trường, Xem Đội Hình, Bang Hội)
+  // Thông tin đầy đủ của 1 pet để người chơi khác xem được (đã tra sẵn ngọc, trang bị theo uid của mình)
+  const heroFull = h => UP24.hero({ ...E24.heroExtra(h),
+      uid: h.uid, hero_id: h.hero_id, lev: h.lev, card_id: h.card_id, exp: 0,
+      stone: h.stone || { stage: 0 }, attr: h.attr || [], berry_eqm: h.berry_eqm || 0,
+      hero_god_item: h.hero_god_item || [], weapon_lev: h.weapon_lev || 0, lock: h.lock || 0,
+      hero_orb_list: h.hero_orb_list || [], hero_orb_suit_list: h.hero_orb_suit_list || [],
+      hero_adv_god_list: h.hero_adv_god_list || [], share_type: h.share_type || 0, real_lev: h.real_lev || h.lev, share_pos: h.share_pos || 0,
+      heart_soul_list: h.heart_soul_list || [], talent_list: h.talent_list || [],
+      origin_info: h.origin_info || { hero_uid: h.uid, level: 0, strengthen_lev: 0, break_lev: 0, skill_list: [], talent_list: [] },
+    }, itemByUid);
   function publishProfile() {
     if (!hub) return;
     const teamH = lineup.map(l => {
@@ -735,6 +745,14 @@ function createSession(opts = {}) {
   if (sv && sv.misc24) M24.load(sv.misc24);
   Object.assign(M, M24.handlers);
   Object.assign(M, GCX.handlers, AFK.handlers, QK.handlers, TK.handlers, PVP.handlers, GLD.handlers, SP.handlers, RB.handlers, SU.handlers, PM.handlers, CI.handlers, CE.handlers, { 4341: BX.handlers[4341], 4342: BX.handlers[4342], 4027: BX.handlers[4027] });
+  // Các chế độ đời 2024 (Thách Đấu Quán Quân, Bắt Pet, Thần Thú Bang...)
+  M25 = M25M.make({ role, B, BAG, G, M, hub, live, heroOf, myTeam, lineup: () => lineup, getCampGroups, buildTeamFromHeroList, PVP, PVE, GLD, SP, AFK, E24, isFreshMP, heroFull,
+    starOf: c => SR.starOf({ card_id: c }), battleTag: h => E24.battleTag(h, campMeta.strategy), crystalLev: () => OR.crystalLev(), fusionCount: () => Object.keys((E24.state || {}).fusion || {}).length, fashionCount: () => (FS.count ? FS.count() : 0),
+    tokenLev: id => PVE.celestica.tokenLev(id), tokenUp: id => PVE.celestica.tokenUp(id),
+    givePet: (card, send) => { const hid = Math.floor(card / 10000), tpl = heroes.slice(0, BASE_N).find(h => h.hero_id === hid && h.ref) || NP.tpl(heroes, G, hid); if (!tpl) return null; const h = G.spawn(tpl, heroes.length + 1, 1, B.TB.cards[card] ? card : tpl.card_id); heroes.push(h); if (send) send(4001, { hero_list: [h] }); return h; } });
+  if (sv && sv.modes24) M25.load(sv.modes24);
+  Object.assign(M, M25.handlers);
+  GLD.link({ fundOf: M25.on.misc.fundOf, fundAdd: M25.on.misc.fundAdd });
 
   const _15010 = M[15010];
   M[15010] = (r, send, host) => { if (PVP && PVP.handleSparReward && PVP.handleSparReward(r.battle_id, send)) return; if (PVE && PVE.handleBattleReward(r.battle_id, send)) return; return _15010(r, send, host); };
@@ -750,13 +768,13 @@ function createSession(opts = {}) {
     _3004(r, send, host);
     send(4021, bagAll()); BX.handlers[4341]({}, send); send(10003, AFK.afkInfo());
     GLD.pushGuildId(send); PVP.pushArenaBase(send); SP.pushInit(send); RB.pushInit(send);
-    const queue = [() => { E24.pushInit(send); M24.pushInit(send); }, () => SHPA.pushInit(send), () => PVE.pushInit(send), () => SU.pushInit(send), () => PM.pushInit(send), () => CI.pushInit(send), () => CE.pushInit(send)];
+    const queue = [() => { E24.pushInit(send); M24.pushInit(send); }, () => M25.pushInit(send), () => SHPA.pushInit(send), () => PVE.pushInit(send), () => SU.pushInit(send), () => PM.pushInit(send), () => CI.pushInit(send), () => CE.pushInit(send)];
     let qi = 0;
     const step = () => { if (qi < queue.length) { try { queue[qi++](); } catch (e) { console.log('pushInit lỗi:', e.message); } if (qi < queue.length) setTimeout(step, 35); } };
     setTimeout(step, 60);
   };
   const _10002 = M[10002];
-  M[10002] = (r, send, host) => { _10002(r, send, host); TK.addTaskProgress('dun_num', 1); };
+  M[10002] = (r, send, host) => { if (!M25.battle(r.dun_id, r.battle_type, send)) _10002(r, send, host); TK.addTaskProgress('dun_num', 1); };
 
   const state = () => ({
     v: 1, adminKitV: isAdmin ? adminKitV : undefined, roleName: role.name, demote: G.DEMOTE,
@@ -772,7 +790,7 @@ function createSession(opts = {}) {
     godEqm: GE.dump(), advGod: AG.dump(), origin: OR.dump(), fashion: FS.dump(),
     trainerTreasure: TT.dump(), pve: PVE.dump(), shopAuction: SHPA.dump(),
     events: EV.dump(), activities: ACT.dump(), stone: STN.dump(), berry: BR.dump(), orb: OB.dump(),
-    star: SR.dump(), potential: POT.dump(), bracelet: BRA.dump(), era24: E24.dump(), misc24: M24.dump(),
+    star: SR.dump(), potential: POT.dump(), bracelet: BRA.dump(), era24: E24.dump(), misc24: M24.dump(), modes24: M25.dump(),
   });
 
   // Bọc mọi handler: kích hoạt đúng A4 session (tránh trộn hiệu ứng trận giữa 2 người chơi), lưu save & cập nhật WorldHub!
@@ -798,6 +816,7 @@ function createSession(opts = {}) {
     M[k] = function () {
       A4M.setActive(A4);
       if (EV24[k] && E24) E24.bump(EV24[k]); // đếm cho thuộc tính bị động của Đồng Hành
+      if (M25M.WATCH[k]) arguments[1] = M25.spy(k, arguments[0], arguments[1]);
       const x = f.apply(this, arguments);
       if (FLUSH_OPS.has(k) && !SAVE.lazy) SAVE.flush(state);
       else SAVE.touch(state);

@@ -99,6 +99,7 @@ function mkUnit(t, camp, idx) {
   A25.init(u, t);  // Thần Khí Cổ Đại
   A24.init(u, t);  // Chiến Giáp: đổi chiêu theo sao
   O4.init(u, t);   // 303-306: mã chiêu theo cấp (t.ol), thiên phú theo thẻ
+  if (t.hpPct !== undefined) u.hp = Math.max(1, Math.min(u.hpMax, Math.round(u.hpMax * t.hpPct)));   // nối tiếp máu từ trận trước (boss bang, công viên, di tích)
   return u;
 }
 
