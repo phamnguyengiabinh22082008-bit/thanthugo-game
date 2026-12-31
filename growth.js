@@ -21,8 +21,10 @@ Object.values(CHAIN).forEach(a => a.sort((x, y) => x - y));
 const chainOf = h => CHAIN[h.hero_id] || [];
 const posOf = h => chainOf(h).indexOf(h.card_id);                 // -1 nếu thẻ không có trong bảng
 const maxPos = h => chainOf(h).length - 1;
+// Bản 2024 thêm bậc sao 16–21: mốc 1.0 vẫn đặt ở 15 sao như trước, bậc mới mạnh hơn mốc, không ai bị tụt lực chiến
+const topPos = h => chainOf(h).filter(c => c % 100 <= 15).length - 1;
 const fLev = l => (l + 25) / (REF_LEV + 25);                       // Lv.100 = 1.0, Lv.200 = 1.8
-const mQua = (h, p) => maxPos(h) > 0 && p >= 0 ? 0.55 + 0.45 * p / maxPos(h) : 1;   // thẻ cao nhất = 1.0
+const mQua = (h, p) => topPos(h) > 0 && p >= 0 ? 0.55 + 0.45 * p / topPos(h) : 1;   // thẻ cao nhất = 1.0
 const get = (h, k) => (h.attr.find(a => a.key === k) || {}).value || 0;
 
 // ===== A2: HÀM TRUNG TÂM calcHero(hero) =====

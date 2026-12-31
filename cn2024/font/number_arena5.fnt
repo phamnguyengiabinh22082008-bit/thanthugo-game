@@ -1,0 +1,11 @@
+{"file":"number_arena5.png","frames":{
+"8":{"x":0,"y":87,"w":29,"h":40,"offX":4,"offY":6,"sourceW":38,"sourceH":52},
+"9":{"x":71,"y":0,"w":29,"h":40,"offX":5,"offY":6,"sourceW":38,"sourceH":52},
+"0":{"x":36,"y":0,"w":31,"h":40,"offX":4,"offY":6,"sourceW":38,"sourceH":52},
+"1":{"x":98,"y":87,"w":19,"h":39,"offX":9,"offY":6,"sourceW":38,"sourceH":52},
+"2":{"x":33,"y":88,"w":28,"h":39,"offX":4,"offY":6,"sourceW":38,"sourceH":52},
+"3":{"x":0,"y":43,"w":29,"h":40,"offX":4,"offY":6,"sourceW":38,"sourceH":52},
+"4":{"x":0,"y":0,"w":32,"h":39,"offX":3,"offY":6,"sourceW":38,"sourceH":52},
+"5":{"x":66,"y":87,"w":28,"h":40,"offX":5,"offY":6,"sourceW":38,"sourceH":52},
+"6":{"x":33,"y":44,"w":29,"h":40,"offX":4,"offY":6,"sourceW":38,"sourceH":52},
+"7":{"x":66,"y":44,"w":29,"h":39,"offX":5,"offY":6,"sourceW":38,"sourceH":52}}}

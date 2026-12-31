@@ -106,6 +106,9 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
   // HELPERS CHO TỪNG CHẾ ĐỘ PVE
   // =========================================================================
 
+  // Gói 10020 đời 2024: tiến độ tách theo độ khó (1 thường, 2 khó)
+  const towerMsg = () => ({ finish_id: st.towerFinish, difficulty_list: [{ difficutly: 1, finish_id: st.towerFinish }, { difficutly: 2, finish_id: st.towerHard || 0 }], is_pass: 0,
+    sweep_num: clamp(st.towerSweep, 0, 255), score: st.towerScore, award_id_list: st.towerAwards });
   // --- 1. Tháp Vô Tận (dun_tower_json) ---
   let TOWER_LIST_CACHE = null;
   function getTowerList() {
@@ -405,8 +408,8 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
       const tier = (dunId % 100) || 1;
       scaleFactor = clamp(0.35 + (tier - 1) * 0.14, 0.35, 0.92);
     } else if (dunType === 6) {
-      const fl = dunId - 600000;
-      scaleFactor = clamp(0.35 + fl * 0.008, 0.35, 1.35);
+      const hard = dunId > 610000, fl = dunId - (hard ? 610000 : 600000);
+      scaleFactor = hard ? clamp(0.9 + fl * 0.004, 0.9, 2.4) : clamp(0.35 + fl * 0.008, 0.35, 1.35);
     } else if (dunType === 7) {
       const gymNum = Math.floor((dunId - 700000) / 100);
       scaleFactor = clamp(0.38 + gymNum * 0.018, 0.38, 1.2);
@@ -467,13 +470,14 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
       }
       // ----- Tháp Vô Tận (6) -----
       else if (dunType === 6) {
-        const isFirst = dunId > st.towerFinish;
-        if (isFirst) st.towerFinish = dunId;
+        const hard = dunId > 610000, isFirst = dunId > (hard ? st.towerHard || 0 : st.towerFinish); // 610001 trở lên là Tháp độ khó cao (bản 2024)
+        if (isFirst) { if (hard) st.towerHard = dunId; else st.towerFinish = dunId; }
+        if (ctx.onTower && isFirst) ctx.onTower();
         const tCfg = getTowerList().find(x => x.dun_id === dunId);
         st.towerScore += (tCfg && tCfg.win_score) || 10;
         const baseRew = (dCfg && (dCfg.base_display || dCfg.first_display)) || [[1, 10000], [27, 5000], [20601, 25]];
         rewItems = DH.normalizeRewards(isFirst ? baseRew.concat([[2, 30]]) : baseRew);
-        send(10020, { finish_id: st.towerFinish, sweep_num: clamp(st.towerSweep, 0, 255), score: st.towerScore, award_id_list: st.towerAwards });
+        send(10020, towerMsg());
         send(10101, simpleTowerPayload());
       }
       // ----- Đạo Quán / Gym (7) -----
@@ -621,12 +625,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
     // ----- Tháp Vô Tận / Endless Tower (10020–10022, 10101) -----
     10020: (r, send) => {
       checkDayReset();
-      send(10020, {
-        finish_id: st.towerFinish,
-        sweep_num: clamp(st.towerSweep, 0, 255),
-        score: st.towerScore,
-        award_id_list: st.towerAwards,
-      });
+      send(10020, towerMsg());
     },
     10021: (r, send) => {
       checkDayReset();

@@ -10,6 +10,7 @@ let CFG = { iconFix: true }; try { Object.assign(CFG, require('./bones.json')); 
 // Ảnh trong suốt 1x1 CHUẨN rgba(0,0,0,0) — trước đây bị lỗi màu tím bán trong suốt gây ô/thanh tím khắp UI!
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQI12NgAAIAAAUAAeImBZsAAAAASUVORK5CYII=', 'base64');
 const CUSTOM_DIR = path.join(__dirname, 'custom_assets');
+const CN24 = path.join(__dirname, 'cn2024');
 const STUDIO_ASSETS = path.join(__dirname, 'studio_assets', 'resource', 'assets');
 // Xây bảng tra chuẩn từ hero_evolution_json: head_id (cột 15) <-> hero_id (cột 14) vì 39 pet có mã ảnh khác mã hero_id (vd 123 Pichu -> head 120xx, 168 Hoopa -> head 166xx)
 let _headMaps = null;
@@ -56,6 +57,7 @@ function load(WEB) {
   if (cache) return cache; const m = {};
   // Ưu tiên 100% ảnh chân dung CHÍNH CHỦ từ APK 1.06 gốc + 4.718 file gốc studio_assets/
   ['assets_vi', 'assets'].forEach(r => { const d = path.join(WEB, 'resource', r, 'icon', 'head', 'pet'); try { fs.readdirSync(d).forEach(f => { const k = (f.match(/^(\d{5})_/) || [])[1]; if (k && !m[k]) m[k] = path.join(d, f); }); } catch {} });
+  try { fs.readdirSync(path.join(CN24, 'icon', 'head', 'pet')).forEach(f => { const k = (f.match(/^(\d{5})(?:_|\.)/) || [])[1]; if (k && !m[k]) m[k] = path.join(CN24, 'icon', 'head', 'pet', f); }); } catch {}
   try { fs.readdirSync(path.join(STUDIO_ASSETS, 'icon', 'head', 'pet')).forEach(f => { const k = (f.match(/^(\d{5})(?:_|\.)/) || [])[1]; if (k && !m[k]) m[k] = path.join(STUDIO_ASSETS, 'icon', 'head', 'pet', f); }); } catch {}
   return cache = m;
 }
@@ -63,6 +65,7 @@ function loadItems(WEB) {
   if (itemCache) return itemCache; const m = {};
   // Ưu tiên 100% ảnh vật phẩm gốc từ APK 1.06 + studio_assets/ (15 Berry, 18 Soul Heart, 106 Trang bị, 62 Trang sức riêng, 60 Ngọc)
   ['assets_vi', 'assets'].forEach(r => { const d = path.join(WEB, 'resource', r, 'icon', 'item'); try { fs.readdirSync(d).forEach(f => { const k = (f.match(/^(\d+)_/) || [])[1]; if (k && !m[k]) m[k] = path.join(d, f); }); } catch {} });
+  try { fs.readdirSync(path.join(CN24, 'icon', 'item')).forEach(f => { const k = (f.match(/^(\d+)(?:_|\.)/) || [])[1]; if (k && !m[k]) m[k] = path.join(CN24, 'icon', 'item', f); }); } catch {}
   try { fs.readdirSync(path.join(STUDIO_ASSETS, 'icon', 'item')).forEach(f => { const k = (f.match(/^(\d+)(?:_|\.)/) || [])[1]; if (k && !m[k]) m[k] = path.join(STUDIO_ASSETS, 'icon', 'item', f); }); } catch {}
   return itemCache = m;
 }
@@ -70,6 +73,7 @@ function clearCache() { cache = null; itemCache = null; skillCache = null; }
 function loadSkills(WEB) {
   if (skillCache) return skillCache; const m = {};
   ['assets_vi', 'assets'].forEach(r => { const d = path.join(WEB, 'resource', r, 'icon', 'skill'); try { fs.readdirSync(d).forEach(f => { const k = (f.match(/^(\d+)_/) || [])[1]; if (k && !m[k]) m[k] = path.join(d, f); }); } catch {} });
+  try { fs.readdirSync(path.join(CN24, 'icon', 'skill')).forEach(f => { const k = (f.match(/^(\d+)(?:_|\.)/) || [])[1]; if (k && !m[k]) m[k] = path.join(CN24, 'icon', 'skill', f); }); } catch {}
   try { fs.readdirSync(path.join(STUDIO_ASSETS, 'icon', 'skill')).forEach(f => { const k = (f.match(/^(\d+)(?:_|\.)/) || [])[1]; if (k && !m[k]) m[k] = path.join(STUDIO_ASSETS, 'icon', 'skill', f); }); } catch {}
   return skillCache = m;
 }
@@ -139,11 +143,13 @@ function pickItem(k, im) {
 }
 function resolveCustomUi(f) {
   const m = f.match(/\/gameui\/(9_hero\/hero_origin\/bg_hero_origin_0(?:14|15|21))(?:_[0-9a-f]+)?\.png$/);
-  if (!m) return null;
-  const sp = path.join(STUDIO_ASSETS, 'gameui', m[1] + '.png');
-  if (fs.existsSync(sp)) return { file: sp };
-  const p = path.join(CUSTOM_DIR, 'gameui', m[1] + '.png');
-  return fs.existsSync(p) ? { file: p } : null;
+  if (m) {
+    const sp = path.join(STUDIO_ASSETS, 'gameui', m[1] + '.png');
+    if (fs.existsSync(sp)) return { file: sp };
+    const p = path.join(CUSTOM_DIR, 'gameui', m[1] + '.png');
+    if (fs.existsSync(p)) return { file: p };
+  }
+  return null;
 }
 // trả {file} hoặc {buf} hoặc null (không xử lý)
 function resolve(f, WEB) {

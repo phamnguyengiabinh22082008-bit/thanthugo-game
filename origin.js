@@ -20,6 +20,7 @@ const isOriginHero = h => !!(h && isOriginId(h.hero_id));
 function make(ctx) { // ctx: { heroOf, G, heroes, BAG, spawnOrigin, getAdvItems, setStone }
   const { heroOf, G, BAG } = ctx;
   const originMap = {};  // uid -> origin_hero_info
+  let lastCrystal = 1;
   const shareSlots = {}; // uid -> share_pos (cho share_type = 2 đặt vào ô Pha Lê Cộng Hưởng)
   const coopCache = {};  // uid -> { mythicBonus, syncedGodIds, syncedAdvList }
 
@@ -172,7 +173,9 @@ function make(ctx) { // ctx: { heroOf, G, heroes, BAG, spawnOrigin, getAdvItems,
     free.sort((a, b) => (b.real_lev - a.real_lev) || (G.power(b) - G.power(a)) || (a.hero_id - b.hero_id) || (a.uid - b.uid));
     const top6 = free.slice(0, 6);
     const top6Set = new Set(top6.map(h => h.uid));
-    const crystalLev = top6.length ? Math.max(1, Math.min(...top6.map(h => h.real_lev || 1))) : 1;
+    const floor = ctx.crystalFloor ? ctx.crystalFloor() : 0;   // Pha Lê đã tiến hóa (era24.js) thì có cấp riêng
+    const crystalLev = Math.max(floor, top6.length ? Math.max(1, Math.min(...top6.map(h => h.real_lev || 1))) : 1);
+    lastCrystal = crystalLev;
 
     liveNonOrigin.forEach(h => {
       const prevType = h.share_type || 0;
@@ -547,6 +550,7 @@ function make(ctx) { // ctx: { heroOf, G, heroes, BAG, spawnOrigin, getAdvItems,
   }
 
   return {
+    crystalLev: () => lastCrystal, usedSlots: () => Object.values(shareSlots),
     handlers: H, ready, ensureOrigin, activateOrigin, isOriginHero, isCoopBound,
     syncAll, onHeroGone, battleData, skillLevels, dump, load, originMap, shareSlots,
   };

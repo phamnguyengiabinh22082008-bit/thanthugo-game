@@ -281,6 +281,7 @@ function make(ctx) { // ctx: { G, heroes, role, BAG }
     if (list[1] && list[1].lev > 0) role.claw_lev = list[1].lev;
     recalcAll();
   };
-  return { handlers: H, dump, load, pushInit, list };
+  const getMsg = type => ttMsg(get(type || 1));
+  return { handlers: H, dump, load, pushInit, list, getMsg };
 }
 module.exports = { make, CFG };

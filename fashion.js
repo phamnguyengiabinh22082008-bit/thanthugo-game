@@ -287,6 +287,10 @@ function make(ctx) { // ctx: { G, heroes, BAG, role, unlockTitle }
     syncRoleFashion();
     recalcAll();
   };
-  return { handlers: H, dump, load, pushInit, state, totalBonus, infoTbl, getUseList };
+  const suitCampMsg = sid => {
+    const s = sid ? suitMsg(sid) : null;
+    return s && s.skill_group_id > 0 ? { suit_id: s.suit_id, skill_group_id: s.skill_group_id } : { suit_id: 0, skill_group_id: 0 };
+  };
+  return { handlers: H, dump, load, pushInit, state, totalBonus, infoTbl, getUseList, suitCampMsg };
 }
 module.exports = { make, CFG };

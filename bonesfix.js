@@ -7,6 +7,7 @@ const CFG = { enabled: true, placeholder: 'race', manual: {} };
 try { Object.assign(CFG, require('./bones.json')); } catch (e) { console.log('bones.json lỗi, dùng mặc định:', e.message); }
 if (process.env.TTG_NOBONESFIX === '1') CFG.enabled = false;
 const STUDIO_HERO_BONES = path.join(__dirname, 'studio_assets', 'resource', 'assets', 'bones', 'hero');
+const CN24_BONES = path.join(__dirname, 'cn2024', 'bones'); // hình xương của bản Trung 2024
 const CUSTOM_HERO_BONES = path.join(__dirname, 'custom_assets', 'bones', 'hero');
 const STUDIO_EFFECT_BONES = path.join(__dirname, 'studio_assets', 'resource', 'assets', 'bones', 'effect');
 const CUSTOM_EFFECT_BONES = path.join(__dirname, 'custom_assets', 'bones', 'effect');
@@ -69,6 +70,7 @@ function scan(WEB) {
   const have = new Set();
   ['assets_vi', 'assets'].forEach(r => { try { fs.readdirSync(path.join(WEB, 'resource', r, 'bones', 'hero')).forEach(f => { const m = /^(h\d+)_ske_/.test(f) && f.match(/^(h\d+)_ske_/); if (m) have.add(m[1]); }); } catch {} });
   try { fs.readdirSync(STUDIO_HERO_BONES).forEach(f => { const m = f.match(/^(h\d+)_ske\./); if (m) have.add(m[1]); }); } catch {}
+  try { fs.readdirSync(path.join(CN24_BONES, 'hero')).forEach(f => { const m = f.match(/^(h\d+)_ske\./); if (m) have.add(m[1]); }); } catch {}
   try { fs.readdirSync(CUSTOM_HERO_BONES).forEach(f => { const m = f.match(/^(h\d+)_ske\./); if (m) have.add(m[1]); }); } catch {}
   return have;
 }
@@ -93,7 +95,8 @@ function scanEffects(WEB) {
     } catch {}
   });
   try {
-    const sFiles = fs.readdirSync(STUDIO_EFFECT_BONES);
+    const ls = d => { try { return fs.readdirSync(d); } catch { return []; } };
+    const sFiles = ls(STUDIO_EFFECT_BONES).concat(ls(path.join(CN24_BONES, 'effect')));
     const sParts = {};
     sFiles.forEach(f => {
       const m = f.match(/^(.+)_(ske|tex)\.(dbbin|json|png)$/);

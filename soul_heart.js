@@ -45,7 +45,7 @@ function make(ctx) { // ctx: { bag, BAG, heroOf, G, heroes }
     const m = attrOfSoul(s);
     return {
       uid: s.uid, id: s.id, num: 1,
-      heart_soul_info: [{ hero_uid: s.hero_uid || 0, star: s.star, exp: s.exp || 0, attr_list: Object.keys(m).map(k => ({ key: +k, value: m[k] })) }],
+      heart_soul_info: [{ is_lock: s.lock || 0, hero_uid: s.hero_uid || 0, star: s.star, exp: s.exp || 0, attr_list: Object.keys(m).map(k => ({ key: +k, value: m[k] })) }],
     };
   };
   function create(id, star = 0) {

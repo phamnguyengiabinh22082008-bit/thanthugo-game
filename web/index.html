@@ -147,7 +147,7 @@
 		window.channelResModule = null; //["common/", "shop/"];
 		window.configFolder = "config"
 		window.useCacheAsBitmap = true;
-		window.version = "2022111630"
+		window.version = "20241106152"
 		window.forceVersion = false;
 		window.isOversea = true;
 		window.sdkTest = false;
@@ -292,7 +292,7 @@
 			if (window.forceVersion) {
 				xhr.open('GET', './manifest.' + window.version + '.json?v=' + window.version, true);
 			} else {
-				xhr.open('GET', './manifest.2022111630.j' + 'son?v=' + window.version, true);
+				xhr.open('GET', './manifest.20241106152.j' + 'son?v=' + window.version, true);
 			}
 			xhr.addEventListener("load", function () {
 				var isLoadGame = false
@@ -303,7 +303,7 @@
 					isLoadGame && onLoadFunc && onLoadFunc()
 				}
 					
-				loadScriptList(manifest.initial.concat(["versionAutoGen.2022111630.js"]), function () {
+				loadScriptList(manifest.initial.concat(["versionAutoGen.20241106152.js"]), function () {
 					/**
 					 * {
 					 * "renderMode":, //Engine rendering mode, "canvas" or "webgl"

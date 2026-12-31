@@ -8,7 +8,7 @@ const path = require('path');
 const C = require('./cfg');
 const ST = require('./star_tables.json');
 
-const ADMIN_KIT_VERSION = 6;
+const ADMIN_KIT_VERSION = 7;
 
 let _tplSave = null;
 function loadTemplateSave() {
@@ -186,16 +186,29 @@ function buildAdminFullSave(heroes, G, roleName) {
   });
   const origin = { v: 2, origin: originMap, shareSlots: {} };
   const bracelet = clone(tpl.bracelet) || { v: 1, lev: 200, cr: { 1: 40, 2: 40, 3: 40, 4: 40, 5: 40 }, gift: true };
-  const fashion = {
-    v: 2,
-    state: {
-      1: { star: 0, exp: 0, use: 3, stages: { 3: 5, 4: 5, 5: 5 } },
-      2: { star: 20, exp: 0, use: 2, stages: { 2: 5, 3: 5, 5: 5 } },
-      3: { star: 20, exp: 0, use: 3, stages: { 3: 5, 4: 5 } },
-      4: { star: 20, exp: 0, use: 5, stages: { 5: 5, 8: 5 } },
-    },
-    activeSuits: { 1: [2, 3, 4], 2: [2, 3, 4] },
+  // Mở full 18 Bộ Thời Trang + trang bị bậc 5 cho Admin để chọn được cả 18 bộ trong Bày Trận!
+  const fsSt = {
+    1: { star: 0, exp: 0, use: 3, stages: {} },
+    2: { star: 20, exp: 0, use: 2, stages: {} },
+    3: { star: 20, exp: 0, use: 3, stages: {} },
+    4: { star: 20, exp: 0, use: 5, stages: {} },
   };
+  const fsSuits = {};
+  try {
+    const sTbl = C.get('fashion_suit_json') || {};
+    Object.keys(sTbl).forEach(sid => {
+      const grp = sTbl[sid] || {};
+      const nums = Object.keys(grp).map(Number).filter(n => n > 0).sort((a, b) => a - b);
+      fsSuits[sid] = nums;
+      const first = grp[nums[0]];
+      if (first && Array.isArray(first.suit_condition)) {
+        first.suit_condition.forEach(([t, idx]) => {
+          if (fsSt[t]) fsSt[t].stages[idx] = 5;
+        });
+      }
+    });
+  } catch {}
+  const fashion = { v: 2, state: fsSt, activeSuits: fsSuits };
   const trainerTreasure = {
     v: 2, claw: 200,
     list: {
@@ -214,6 +227,7 @@ function buildAdminFullSave(heroes, G, roleName) {
     21201: 9999999, 21202: 9999999,
     21300: 9999999, 21301: 99999, 21302: 99999, 21303: 99999, 21304: 99999,
     21501: 999, 21502: 999, 21503: 999, 21504: 999, 21505: 999, 21506: 999,
+    23001: 999999,
   };
   for (let t = 1; t <= 6; t++) for (let p = 1; p <= 4; p++) trainerMats[21400 + t * 10 + p] = 999;
   for (let i = 1; i <= 18; i++) trainerMats[61000 + i] = 50;

@@ -79,6 +79,8 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     // Thành Tựu
     achDrawn: [],          // [index]
     achValDrawn: [],       // [target_achieve_point]
+    // Chúc Phúc / Thần Hữu (Bless 5171–5172): group_id -> cấp đã xem (tắt chấm đỏ)
+    blessSeen: {},
   };
 
   function initDefaults() {
@@ -135,8 +137,98 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     } catch {}
     return out;
   }
+  // ===== Chúc Phúc / Thần Hữu (Bless — hero_bless_basic_json, 47 nhóm / 188 mốc) =====
+  let _blessCache = null;
+  function getBlessGroups() {
+    if (_blessCache) return _blessCache;
+    const groups = {};
+    try {
+      const tbl = C.get('hero_bless_basic_json') || {};
+      const evo = C.get('hero_evolution_json') || {};
+      Object.values(tbl).forEach(row => {
+        if (!row || !row.groupID || !row.work) return;
+        const ev = evo[row.work];
+        const workHero = (Array.isArray(ev) && ev[14]) ? +ev[14] : Math.floor(row.work / 10000);
+        const workStar = (Array.isArray(ev) && ev[11]) ? +ev[11] : (row.work % 100);
+        const g = groups[row.groupID] || (groups[row.groupID] = {
+          groupId: +row.groupID, type: +row.type || 1,
+          targets: Array.isArray(row.group) ? row.group.map(Number) : [],
+          workHero, levels: [],
+        });
+        g.levels.push({ level: +row.level || 1, work: +row.work, workHero, workStar, attr: Array.isArray(row.attr) ? row.attr : [] });
+      });
+      Object.values(groups).forEach(g => g.levels.sort((a, b) => a.level - b.level));
+    } catch {}
+    _blessCache = groups;
+    return groups;
+  }
+  function maxStarByHero() {
+    const evo = C.get('hero_evolution_json') || {};
+    const m = {};
+    ctx.live().forEach(h => {
+      const ev = evo[h.card_id];
+      const stStar = (Array.isArray(ev) && ev[11]) ? +ev[11] : (h.card_id % 100);
+      if (stStar > (m[h.hero_id] || 0)) m[h.hero_id] = stStar;
+    });
+    return m;
+  }
+  function unlockedBlessLev(grp, stars) {
+    let best = 0;
+    for (const lv of grp.levels) {
+      if ((stars[lv.workHero] || 0) >= lv.workStar) best = lv.level;
+    }
+    return best;
+  }
+  function buildBlessNoticeList() {
+    const groups = getBlessGroups();
+    const seen = st.blessSeen || {};
+    const list = [];
+    Object.keys(seen).forEach(k => {
+      const gid = +k, glev = +seen[k] || 0;
+      if (glev > 0 && groups[gid] && groups[gid].levels.some(x => x.level === 1)) {
+        list.push({ group_id: gid, group_lev: glev });
+      }
+    });
+    return list;
+  }
+  function calcBlessBonus(h) {
+    if (!h || !h.ref) return null;
+    const groups = getBlessGroups();
+    const stars = maxStarByHero();
+    const hb = C.get('hero_basic_json') || {};
+    const aj = C.get('attr_json') || {};
+    const race = (hb[h.hero_id] && hb[h.hero_id].race) || 0;
+    const baseMul = G.fLevH(h) * G.fQuaH(h);
+    const out = {};
+    Object.values(groups).forEach(g => {
+      const hit = g.type === 1 ? g.targets.includes(h.hero_id) : (race > 0 && g.targets.includes(race));
+      if (!hit) return;
+      const ulv = unlockedBlessLev(g, stars);
+      if (ulv <= 0) return;
+      // Tầng 1 thường là cộng chỉ số thẳng (+400 công); tầng 2..4 là cộng % (5% -> 10% -> 15% lấy mốc cao nhất đã mở)
+      const lv1 = g.levels.find(x => x.level === 1);
+      const top = g.levels.find(x => x.level === ulv);
+      const applyAttr = arr => (arr || []).forEach(([aid, val]) => {
+        const meta = aj[aid];
+        const t = G.TYPE(aid);
+        if (meta && meta.value_type === 2) {
+          const baseStat = (h.ref[t] || 0) * baseMul;
+          if (baseStat > 0) out[t] = (out[t] || 0) + Math.round(baseStat * val / 10000);
+        } else {
+          out[t] = (out[t] || 0) + val;
+        }
+      });
+      if (ulv === 1) applyAttr(lv1 && lv1.attr);
+      else {
+        if (lv1) applyAttr(lv1.attr.filter(([aid]) => !(aj[aid] && aj[aid].value_type === 2)));
+        applyAttr(top && top.attr);
+      }
+    });
+    return Object.keys(out).length ? out : null;
+  }
   G.registerSource('title', () => calcTitleBonus());
   G.registerSource('pmdex', () => calcPmdexBonus());
+  G.registerSource('bless', h => calcBlessBonus(h));
   function recalcAll(send) {
     const updated = [];
     ctx.live().forEach(h => { if (h.ref) { G.recalc(h); updated.push(h); } });
@@ -484,9 +576,20 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
       send(4420, { result: 0, t_role: PVP.botSimpleRole(b), hero_list: bt.heroInfos });
     },
 
-    // ===== Thông báo thần hữu Bless (5171–5172) =====
-    5171: (r, send) => send(5171, { god_bless_list: [] }),
-    5172: (r, send) => send(5172, { group_id: r.group_id || 0, result: 0 }),
+    // ===== Thông báo thần hữu Bless / Chúc Phúc (5171–5172) =====
+    5171: (r, send) => send(5171, { god_bless_list: buildBlessNoticeList() }),
+    5172: (r, send) => {
+      const gid = +r.group_id || 0;
+      const groups = getBlessGroups();
+      if (gid && groups[gid]) {
+        const stars = maxStarByHero();
+        const ulv = unlockedBlessLev(groups[gid], stars);
+        st.blessSeen = st.blessSeen || {};
+        st.blessSeen[gid] = Math.max(st.blessSeen[gid] || 0, ulv || 1);
+      }
+      send(5172, { group_id: gid, result: 0 });
+      send(5171, { god_bless_list: buildBlessNoticeList() });
+    },
 
     // ===== Nhập Giftcode trực tiếp trong game (9310) =====
     9310: (r, send) => {
@@ -504,7 +607,12 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     },
   };
 
+  function pushBlessInit(send) {
+    send(5171, { god_bless_list: buildBlessNoticeList() });
+  }
+
   function pushInit(send) {
+    pushBlessInit(send);
     send(4101, { mail: st.mails.map(mailHeader) });
     send(4381, { title_list: Object.values(st.titles) });
     send(4351, buildAchData());
@@ -523,8 +631,11 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
   return {
     handlers: H,
     pushInit,
+    pushBlessInit,
     recalcAll,
     unlockTitle,
+    calcBlessBonus,
+    buildBlessNoticeList,
     dump: () => ({ v: 1, st }),
     load: d => {
       if (d && d.st) {

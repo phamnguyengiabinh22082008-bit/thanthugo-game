@@ -32,7 +32,9 @@ function make(ctx) { // ctx: { BAG }
     const d = today();
     if (taskDay !== d) { taskDay = d; taskProg = {}; taskDone.clear(); scoreDone.clear(); }
   }
-  function genMissions() {
+  function genMissions() { // 6 nhiệm vụ như bản 2024, phần thưởng xem misc24.js. Nhiệm vụ đang chạy thì giữ lại
+    const run = missions.filter(m => m.end_time > 0), l = require('./misc24').genMissions(missionNext, Math.max(0, 6 - run.length));
+    missionNext += l.length; missions = run.concat(l); if (missions.length) return;
     missions = [
       { id: missionNext++, star: 3, hero_star: 5, career_list: [], hero_num: 1, cost: [], reward: [[1, 100000], [2, 100]], cost_time: 60, hero_uid_list: [], end_time: 0 },
       { id: missionNext++, star: 4, hero_star: 5, career_list: [], hero_num: 2, cost: [], reward: [[2, 200], [10006, 1]], cost_time: 120, hero_uid_list: [], end_time: 0 },

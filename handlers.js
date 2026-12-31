@@ -1,6 +1,8 @@
 // Thần Thú GO – Tạo phiên chơi độc lập cho từng tài khoản (createSession) + giữ nguyên phiên mặc định Offline/Test!
 const now = () => Math.floor(Date.now() / 1000);
 const HEROES_RAW = require('./heroes.json');
+const UP24 = require('./up2024');
+const E24M = require('./era24'), M24M = require('./misc24'), NP = require('./new_pets');
 const SHOP = require('./shop_tables.json');
 const B = require('./battle');
 const GM = require('./growth');
@@ -135,19 +137,31 @@ function createSession(opts = {}) {
   }
 
   let lineupsByType = {}; // lineup_type -> [{ group, hero_list: [{ uid, pos }] }]
+  let campMeta = { treasureType: 1, suitId: 0, strategy: 1 }; // Bảo Vật Trainer & Bộ Thời Trang đang gắn trên đội hình chính
   const MULTI_LINEUP_SPEC = {
     13: [4, 4], 14: [4, 4], 15: [6, 6],
     1071: [6, 6, 6], 1072: [6, 6, 6], 1081: [6, 6, 6],
     1201: [4, 4], 1202: [5, 5], 1203: [6, 6],
     1204: [4, 4, 4], 1205: [5, 5, 5], 1206: [6, 6, 6],
   };
+  function defaultCampExtras() {
+    return {
+      trainer_treasure: TT ? TT.getMsg(campMeta.treasureType || 1) : {},
+      suit_camp: FS ? FS.suitCampMsg(campMeta.suitId || 0) : { suit_id: 0, skill_group_id: 0 },
+    };
+  }
   function cleanGroupList(groups, allowExtra) {
-    return (groups || []).map((g, gi) => ({
-      group: +g.group || (gi + 1),
-      hero_list: (g.hero_list || []).filter(x => x && x.uid && (heroOf(x.uid) || (allowExtra && allowExtra(x.uid)))).map((x, idx) => ({ uid: +x.uid, pos: +x.pos || (idx + 1) })),
-      trainer_treasure: g.trainer_treasure || {},
-      suit_camp: g.suit_camp || {},
-    }));
+    return (groups || []).map((g, gi) => {
+      const tType = (g.trainer_treasure && g.trainer_treasure.type) ? +g.trainer_treasure.type : (campMeta.treasureType || 1);
+      const sId = (g.suit_camp && g.suit_camp.suit_id) ? +g.suit_camp.suit_id : (campMeta.suitId || 0);
+      return {
+        group: +g.group || (gi + 1),
+        hero_list: (g.hero_list || []).filter(x => x && x.uid && (heroOf(x.uid) || (allowExtra && allowExtra(x.uid)))).map((x, idx) => ({ uid: +x.uid, pos: +x.pos || (idx + 1) })),
+        trainer_treasure: TT ? TT.getMsg(tType) : (g.trainer_treasure || {}),
+        suit_camp: FS ? FS.suitCampMsg(sId) : (g.suit_camp || { suit_id: 0, skill_group_id: 0 }),
+        strategy: E24 ? E24.stratMsg((g.strategy && +g.strategy.type) || campMeta.strategy || 1) : {},
+      };
+    });
   }
   function defaultMultiGroups(lt) {
     const spec = MULTI_LINEUP_SPEC[lt];
@@ -167,8 +181,8 @@ function createSession(opts = {}) {
       groups.push({
         group: gi + 1,
         hero_list: slice.map((h, i) => ({ uid: h.uid, pos: i + 1 })),
-        trainer_treasure: {},
-        suit_camp: {},
+        trainer_treasure: TT ? TT.getMsg((gi % 6) + 1) : {},
+        suit_camp: FS ? FS.suitCampMsg(0) : { suit_id: 0, skill_group_id: 0 },
       });
     }
     return groups;
@@ -181,7 +195,8 @@ function createSession(opts = {}) {
       if (cleaned.some(g => g.hero_list.length > 0)) return cleaned;
     }
     if (MULTI_LINEUP_SPEC[lt]) return defaultMultiGroups(lt);
-    return [{ group: 1, hero_list: lineup.filter(l => heroOf(l.uid)), trainer_treasure: {}, suit_camp: {} }];
+    const ex = defaultCampExtras();
+    return [{ group: 1, hero_list: lineup.filter(l => heroOf(l.uid)), trainer_treasure: ex.trainer_treasure, suit_camp: ex.suit_camp, strategy: E24 ? E24.stratMsg(campMeta.strategy || 1) : {} }];
   }
   const camp = (lt = 0) => ({ lineup_type: +lt || 0, camp_group_list: getCampGroups(lt) });
   function pruneDeletedFromLineups(uids) {
@@ -207,9 +222,9 @@ function createSession(opts = {}) {
   const BASE_N = heroes.length;
   const del = new Set();
   const bag = {};
-  let BR, OB, BRA, POT, SH, AG, BX, OR;
+  let BR, OB, BRA, POT, SH, AG, BX, OR, FS, TT, E24, M24;
   const _delAdd = del.add.bind(del);
-  del.add = u => { _delAdd(u); if (BR) BR.onHeroGone(u); if (OB) OB.onHeroGone(u); if (POT) POT.onHeroGone(u); if (SH) SH.onHeroGone(u); if (OR) OR.onHeroGone(u); return del; };
+  del.add = u => { _delAdd(u); if (BR) BR.onHeroGone(u); if (OB) OB.onHeroGone(u); if (POT) POT.onHeroGone(u); if (SH) SH.onHeroGone(u); if (OR) OR.onHeroGone(u); if (E24) E24.onHeroGone(u); return del; };
   const live = () => heroes.filter(h => !del.has(h.uid));
   const heroOf = u => { const h = heroes[u - 1]; return h && !del.has(h.uid) ? h : null; };
 
@@ -304,7 +319,7 @@ function createSession(opts = {}) {
     adminKitUpgraded = true;
   }
   if (sv && sv.v === 1) {
-    const tplOf = id => heroes.slice(0, BASE_N).find(h => h.hero_id === id && h.ref);
+    const tplOf = id => heroes.slice(0, BASE_N).find(h => h.hero_id === id && h.ref) || NP.tpl(heroes, G, id);
     if (!isMP && (sv.demote || 0) !== G.DEMOTE) {
       console.log('TTG_DEMOTE khác lần trước -> bỏ qua dữ liệu pet đã lưu');
     } else {
@@ -328,6 +343,7 @@ function createSession(opts = {}) {
     if (LIST.includes(sv.curDun)) curDun = sv.curDun;
     const ln = (sv.lineup || []).filter(l => heroOf(l.uid));
     if (ln.length) lineup = ln;
+    if (sv.campMeta && typeof sv.campMeta === 'object') Object.assign(campMeta, sv.campMeta);
     if (sv.lineupsByType && typeof sv.lineupsByType === 'object') {
       Object.keys(sv.lineupsByType).forEach(k => {
         const cleaned = cleanGroupList(sv.lineupsByType[k]);
@@ -412,6 +428,7 @@ function createSession(opts = {}) {
     spawnOrigin: hid => SR.spawnPet(hid),
     getAdvItems: () => AG && AG.items,
     setStone: (uid, act, stg) => STN && STN.setSynced(uid, act, stg),
+    crystalFloor: () => (E24 ? E24.crystalFloor() : 0),
   });
   heroes.forEach(OR.ready);
   { const _hp5 = heroes.push.bind(heroes); heroes.push = (...a) => { a.forEach(OR.ready); return _hp5(...a); }; }
@@ -419,10 +436,10 @@ function createSession(opts = {}) {
   A4.add('origin', h => OR.battleData(h));
 
   let SP = null;
-  const FS = FSM.make({ G, heroes: () => heroes, BAG, role, unlockTitle: (tid, send) => SP && SP.unlockTitle(tid, send) });
+  FS = FSM.make({ G, heroes: () => heroes, BAG, role, unlockTitle: (tid, send) => SP && SP.unlockTitle(tid, send) });
   if (sv && sv.fashion) FS.load(sv.fashion);
 
-  const TT = TTM.make({ G, heroes: () => heroes, role, BAG });
+  TT = TTM.make({ G, heroes: () => heroes, role, BAG });
   if (sv && sv.trainerTreasure) TT.load(sv.trainerTreasure);
 
   let PVE = null;
@@ -437,6 +454,16 @@ function createSession(opts = {}) {
   BRA = BRAM.make({ bag, role, heroOf, G, heroes: () => heroes });
   if (sv && sv.bracelet) BRA.load(sv.bracelet); else if (!isFreshMP) BRA.start();
   if (sv && sv.bagMeta) BAG.load(sv.bagMeta); else if (!isFreshMP) BAG.start();
+  E24 = E24M.make({
+    G, BAG, role, heroes: () => heroes, live, heroOf, isFreshMP,
+    lineupUids: () => lineup.map(l => l.uid), starOf: SR.starOf, stoneOf: h => (h.stone && h.stone.stone_stage) || 0,
+    removeHeroes: (uids, send) => { uids.forEach(u => del.add(u)); send(4001, { del_hero_list: uids }); },
+    syncCrystal: send => OR.syncAll(send), crystalLev: () => OR.crystalLev(), usedSlots: () => OR.usedSlots(), stage: () => LIST.indexOf(curDun), spawnPet: id => SR.spawnPet(id),
+  });
+  if (sv && sv.era24) E24.load(sv.era24);
+  E24.gift();
+  A4.add('era24', h => E24.battleData(h));
+  OR.syncAll(); heroes.forEach(h => { if (h.ref) G.recalc(h); });
   BX = BXM.make({ BAG, role });
   if (sv && sv.vip) BX.load(sv.vip); else if (!isFreshMP) BX.start();
   const GCX = GCM.make({ BAG, role, heroes, POOL, okHero, G, chestScore, chestReward, chestWish, CHESTS, gc: GC });
@@ -452,7 +479,7 @@ function createSession(opts = {}) {
   if (sv && sv.guild) GLD.load(sv.guild);
   const QK = QKM.make({ role, BAG, AFK, PVP, getCurDun: () => curDun });
   if (sv && sv.quick) QK.load(sv.quick);
-  PVE = PVEM.make({ role, BAG, B, myTeam, lineup: () => lineup, getCampGroups, buildTeamFromHeroList, heroOf, heroes: () => heroes, PVP, getStage: () => stage, getCurDun: () => curDun, getGuildName: () => GLD ? GLD.myGuildName() : '' });
+  PVE = PVEM.make({ onTower: () => E24.bump('tower_num'), role, BAG, B, myTeam, lineup: () => lineup, getCampGroups, buildTeamFromHeroList, heroOf, heroes: () => heroes, PVP, getStage: () => stage, getCurDun: () => curDun, getGuildName: () => GLD ? GLD.myGuildName() : '' });
   if (sv && sv.pve) PVE.load(sv.pve);
   SP = SPM.make({ role, heroes, live, heroOf, lineup: () => lineup, BAG, G, B, PVP, PVE, TK, isFreshMP, isAdmin, getCurDun: () => curDun, getStage: () => stage, getChestScore: t => chestScore[t] || 0, hub });
   if (sv && sv.social) SP.load(sv.social);
@@ -470,6 +497,11 @@ function createSession(opts = {}) {
   if (sv && sv.crossEndgame) CE.load(sv.crossEndgame);
   SP.recalcAll();
 
+  // Thông tin món đồ đang trang bị theo uid, up2024.js cần khi gửi pet cho client đời 2024
+  const itemByUid = (kind, uid) => {
+    const [m, list] = { berry: [BR, BR && BR.berries], orb: [OB, OB && OB.orbs], soul: [SH, SH && SH.souls], adv: [AG, AG && AG.items] }[kind] || [];
+    return list && list[uid] ? m.info(list[uid]) : null;
+  };
   // Đồng bộ hồ sơ & đội hình thực tế lên WorldHub (BXH, Đấu Trường, Xem Đội Hình, Bang Hội)
   function publishProfile() {
     if (!hub) return;
@@ -483,7 +515,7 @@ function createSession(opts = {}) {
       if (!a[1]) { a[1] = 30000; a[2] = 4000; a[3] = 1500; a[35] = 4000; a[36] = 1500; }
       return { card: h.card_id, pos, hero_id: h.hero_id, lev: h.lev || 1, attr: a, ol: OR.skillLevels(h) };
     });
-    const heroInfos = teamH.map(({ h }) => ({
+    const heroInfos = teamH.map(({ h }) => UP24.hero({ ...E24.heroExtra(h),
       uid: h.uid, hero_id: h.hero_id, lev: h.lev, card_id: h.card_id, exp: 0,
       stone: h.stone || { stage: 0 }, attr: h.attr || [], berry_eqm: h.berry_eqm || 0,
       hero_god_item: h.hero_god_item || [], weapon_lev: h.weapon_lev || 0, lock: h.lock || 0,
@@ -491,7 +523,7 @@ function createSession(opts = {}) {
       hero_adv_god_list: h.hero_adv_god_list || [], share_type: h.share_type || 0, real_lev: h.real_lev || h.lev, share_pos: h.share_pos || 0,
       heart_soul_list: h.heart_soul_list || [], talent_list: h.talent_list || [],
       origin_info: h.origin_info || { hero_uid: h.uid, level: 0, strengthen_lev: 0, break_lev: 0, skill_list: [], talent_list: [] },
-    }));
+    }, itemByUid));
     const campGroup = [{ group: 1, hero_list: teamH.map(({ h, pos }) => ({ uid: h.uid, pos })), trainer_treasure: {}, suit_camp: {} }];
     const topH = live().slice().sort((a, b) => ((b.attr.find(x => x.key === 34) || {}).value || 0) - ((a.attr.find(x => x.key === 34) || {}).value || 0))[0];
     role.power = PVP.teamPower();
@@ -617,8 +649,12 @@ function createSession(opts = {}) {
         send(5016, { result: 0 });
         send(5015, camp(lt));
       } else {
-        const l = (cleaned[0] && cleaned[0].hero_list) || [];
+        const g0 = cleaned[0] || {};
+        const l = g0.hero_list || [];
         if (l.length) lineup = l.filter(x => heroOf(x.uid));
+        if (g0.trainer_treasure && g0.trainer_treasure.type) campMeta.treasureType = +g0.trainer_treasure.type;
+        if (g0.suit_camp && g0.suit_camp.suit_id !== undefined) campMeta.suitId = +g0.suit_camp.suit_id;
+        if (g0.strategy && g0.strategy.type) campMeta.strategy = +g0.strategy.type;
         send(5016, { result: 0 });
         for (let t = 1; t <= 12; t++) send(5015, camp(t));
         if (lt > 12) send(5015, camp(lt));
@@ -680,6 +716,7 @@ function createSession(opts = {}) {
       FS.pushInit(send);
       TT.pushInit(send);
       send(4691, BRA.info());
+      SP.pushBlessInit(send);
       send(3011);
     },
     5001: (r, send) => send(5001, { hero_list: live() }),
@@ -691,6 +728,10 @@ function createSession(opts = {}) {
   const bagAll = () => { const b = BR.bagList(); b.bag_list = b.bag_list.concat(OB.bagItems(), SH.bagItems(), AG.bagItems()); return b; };
   Object.assign(M, BR.handlers, OB.handlers, { 4021: (r, send) => send(4021, bagAll()) });
   Object.assign(M, SR.handlers, POT.handlers, BRA.handlers, SH.handlers, WP.handlers, GE.handlers, AG.handlers, OR.handlers, FS.handlers, TT.handlers, PVE.handlers, SHPA.handlers, ACT.handlers, EV.handlers, STN.handlers);
+  Object.assign(M, E24.handlers);
+  M24 = M24M.make({ M, BAG, live, heroOf, OB, SH, E24, PVE });
+  if (sv && sv.misc24) M24.load(sv.misc24);
+  Object.assign(M, M24.handlers);
   Object.assign(M, GCX.handlers, AFK.handlers, QK.handlers, TK.handlers, PVP.handlers, GLD.handlers, SP.handlers, RB.handlers, SU.handlers, PM.handlers, CI.handlers, CE.handlers, { 4341: BX.handlers[4341], 4342: BX.handlers[4342], 4027: BX.handlers[4027] });
 
   const _15010 = M[15010];
@@ -707,7 +748,7 @@ function createSession(opts = {}) {
     _3004(r, send, host);
     send(4021, bagAll()); BX.handlers[4341]({}, send); send(10003, AFK.afkInfo());
     GLD.pushGuildId(send); PVP.pushArenaBase(send); SP.pushInit(send); RB.pushInit(send);
-    const queue = [() => SHPA.pushInit(send), () => PVE.pushInit(send), () => SU.pushInit(send), () => PM.pushInit(send), () => CI.pushInit(send), () => CE.pushInit(send)];
+    const queue = [() => { E24.pushInit(send); M24.pushInit(send); }, () => SHPA.pushInit(send), () => PVE.pushInit(send), () => SU.pushInit(send), () => PM.pushInit(send), () => CI.pushInit(send), () => CE.pushInit(send)];
     let qi = 0;
     const step = () => { if (qi < queue.length) { try { queue[qi++](); } catch (e) { console.log('pushInit lỗi:', e.message); } if (qi < queue.length) setTimeout(step, 35); } };
     setTimeout(step, 60);
@@ -721,7 +762,7 @@ function createSession(opts = {}) {
     extra: heroes.slice(BASE_N).map(h => h.hero_id),
     chest: chestScore, chestReward, chestWish, del: [...del],
     role: role.attr_list.map(a => [a.key, a.value]),
-    stage, curDun, lineup, lineupsByType, bag, bagMeta: BAG.dump(), vip: BX.dump(),
+    stage, curDun, lineup, lineupsByType, campMeta, bag, bagMeta: BAG.dump(), vip: BX.dump(),
     afk: AFK.dump(), quick: QK.dump(), tasks: TK.dump(), pvp: PVP.dump(),
     guild: GLD.dump(), social: SP.dump(), rebornModes: RB.dump(),
     socialUtil: SU.dump(), parkMeet: PM.dump(), crossIslands: CI.dump(),
@@ -729,7 +770,7 @@ function createSession(opts = {}) {
     godEqm: GE.dump(), advGod: AG.dump(), origin: OR.dump(), fashion: FS.dump(),
     trainerTreasure: TT.dump(), pve: PVE.dump(), shopAuction: SHPA.dump(),
     events: EV.dump(), activities: ACT.dump(), stone: STN.dump(), berry: BR.dump(), orb: OB.dump(),
-    star: SR.dump(), potential: POT.dump(), bracelet: BRA.dump(),
+    star: SR.dump(), potential: POT.dump(), bracelet: BRA.dump(), era24: E24.dump(), misc24: M24.dump(),
   });
 
   // Bọc mọi handler: kích hoạt đúng A4 session (tránh trộn hiệu ứng trận giữa 2 người chơi), lưu save & cập nhật WorldHub!
@@ -741,7 +782,7 @@ function createSession(opts = {}) {
     '4692', '4693', '4694', '4742',
     '5005', '5006', '5016', '5082', '5085', '5086',
     '5131', '5132', '5133', '5134', '5135', '5136', '5137',
-    '5151', '5152', '5161', '5162', '5179',
+    '5151', '5152', '5161', '5162', '5172', '5179', '4712', '4713', '4742', '4752', '4753', '4754', '4755', '4756', '4757', '4767', '4768', '4769', '4837', '4838', '4839', '4840', '5163', '5164', '5165', '5241', '5242', '5271', '5272',
     '5221', '5222', '5223', '5225', '5226', '5227', '5228', '5229',
     '9102', '9112', '9113', '9114', '9122', '9142', '9152', '9161', '9162', '9171', '9181', '9184', '9191', '9192',
     '9242', '9243', '9246', '9251', '9261', '9271', '9272', '9281', '9310', '9341', '9352', '9392', '9393', '9394', '9395', '9396',
@@ -749,10 +790,12 @@ function createSession(opts = {}) {
     '9837', '9838', '9839', '9842', '9848', '9851', '9856', '9867', '9884', '9885', '9892', '9893', '9902', '9903', '9907',
     '10002', '10077', '10078', '10079', '14287',
   ]);
+  const EV24 = { 11001: 'world_boss', 12003: 'arena', 14287: 'cross_level_ladder_battle', 10071: 'maze_join', 10175: 'sky_pillar_total_star' };
   Object.keys(M).forEach(k => {
     const f = M[k];
     M[k] = function () {
       A4M.setActive(A4);
+      if (EV24[k] && E24) E24.bump(EV24[k]); // đếm cho thuộc tính bị động của Đồng Hành
       const x = f.apply(this, arguments);
       if (FLUSH_OPS.has(k) && !SAVE.lazy) SAVE.flush(state);
       else SAVE.touch(state);
@@ -766,6 +809,7 @@ function createSession(opts = {}) {
   M._flush = () => { SAVE.flush(state); if (hub) publishProfile(); };
   M._role = role;
   M._api = {
+    itemByUid, heroExtra: h => E24.heroExtra(h),
     summary: () => ({ roleId: role.role_id, name: role.name, lev: role.lev, power: PVP.teamPower(), stage, curDun, vipLev: BX.vipLevNow(), heroCount: live().length, gold: BAG.count(1), diamond: BAG.count(2), exp: BAG.count(27), breakStone: BAG.count(20601), guild: GLD.myGuildName() || '(Chưa vào)' }),
     giveItems: (l, push) => { const res = BAG.giveItems(l, push); SAVE.touch(state); return res; },
     redeemGiftcode: c => TK.redeemGiftcode(c),
@@ -801,7 +845,7 @@ function createSession(opts = {}) {
       return Object.assign(g, { hero_uid: x.uid, power: (x.attr.find(a => a.key === 34) || {}).value || 0 });
     },
     giveStarPack: push => {
-      const tplOf = hid => heroes.slice(0, BASE_N).find(h => h.hero_id === hid && h.ref);
+      const tplOf = hid => heroes.slice(0, BASE_N).find(h => h.hero_id === hid && h.ref) || NP.tpl(heroes, G, hid);
       const added = [];
       const spec = [[120, 1200105, 5], [119, 1190105, 5], [117, 1170105, 5], [120, 1200206, 5], [119, 1190206, 5], [117, 1170206, 5], [120, 1200209, 3]];
       spec.forEach(([hid, card, n]) => { const t = tplOf(hid); if (!t) return; for (let i = 0; i < n; i++) { const h = G.spawn(t, heroes.length + 1, 1, card); heroes.push(h); added.push(h); } });

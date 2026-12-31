@@ -2,7 +2,7 @@
 // Sao của pet = cột qua_star của thẻ (card_id) trong hero_evolution_json; nấc kế = next_card_id. Nguyên liệu = evolution_item [hero_id|0, sao, hệ, số lượng].
 // result 5005/5006 (TỰ ĐẶT): 0 ok, 1 không nâng được nữa, 2 thiếu/sai nguyên liệu, 3 không có pet, 4 thiếu cấp pet, 5 thiếu cấp nhân vật.
 // result 4028/4025: 0 ok, 1 thiếu mảnh/hộp, 2 không hợp lệ, 3 không có mẫu pet trong heroes.json.
-const T = require('./star_tables.json');
+const T = require('./star_tables.json'), NP = require('./new_pets');
 const CFG = { strict: true, startItems: [], starBonus: {} };
 try { Object.assign(CFG, require('./star.json')); } catch (e) { console.log('star.json lỗi, dùng mặc định:', e.message); }
 const starOfCard = c => (T.cards[c] || [0])[0];
@@ -73,7 +73,7 @@ function make(ctx) {   // ctx: {bag, role, heroOf, del, heroes, BASE_N, POOL, li
     return { item_list, del_item_list };
   };
   const takeBag = (id, n) => { if ((bag[id] || 0) < n) return false; bag[id] -= n; if (bag[id] <= 0) delete bag[id]; return true; };
-  const tplOf = hid => heroes.slice(0, ctx.BASE_N).find(h => h.hero_id === hid && h.ref);
+  const tplOf = hid => heroes.slice(0, ctx.BASE_N).find(h => h.hero_id === hid && h.ref) || NP.tpl(heroes, G, hid);
   function spawnPet(hid, wantStar) {   // pet Lv.1; thẻ đầu chuỗi (hoặc thẻ có đúng sao wantStar)
     const t = tplOf(hid); if (!t) return null;
     const ch = G.chainOf(t); let card = ch[0] || t.card_id;

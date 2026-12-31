@@ -257,6 +257,13 @@ const THM_TEXT_MAP = {
 };
 
 let cachedThmBuf = null;
+let DICT = null;
+function dict() {
+  if (DICT) return DICT;
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, 'web', 'resource', 'i18n');
+  try { DICT = JSON.parse(String(patchLangVi(fs.readFileSync(path.join(dir, fs.readdirSync(dir).find(f => /^language_vi_/.test(f))))))); } catch { DICT = {}; }
+  return DICT;
+}
 function patchThemeJs(rawBuf) {
   if (cachedThmBuf) return cachedThmBuf;
   try {
@@ -268,6 +275,10 @@ function patchThemeJs(rawBuf) {
     s = s.replace(/(SetProperty\([^,]+,"(?:text|label)",")([^"\\]{1,60})(")/g, (m, a, txt, b) => {
       return THM_TEXT_MAP[txt] ? (a + THM_TEXT_MAP[txt] + b) : m;
     });
+    // Client 2024 có nhiều nhãn dùng eui.Label thường, không đi qua bộ dịch lúc chạy: dịch thẳng chữ trong file giao diện bằng language_vi
+    const D = dict(), tr = t => { try { return D[JSON.parse('"' + t + '"')]; } catch { return undefined; } };
+    s = s.replace(/((?:\.(?:text|label)\s*=\s*|SetProperty\([^,()]+,\s*"(?:text|label)",\s*)")((?:[^"\\]|\\.)*[\u4e00-\u9fff](?:[^"\\]|\\.)*)(")/g, (m, a, t, b) => { const v = tr(t); return v ? a + JSON.stringify(v).slice(1, -1) + b : m; });
+    s = s.replace(/"(?:Microsoft (?:YaHei|JhengHei)|SimHei)"/g, '"Arial"'); // phông Trung thiếu chữ có dấu, máy tính hiện ra chữ có chân
     return cachedThmBuf = Buffer.from(s, 'utf8');
   } catch (e) {
     console.log('[ViPatch] Lỗi xử lý default.thm:', e.message);

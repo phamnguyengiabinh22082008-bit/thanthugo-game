@@ -20,7 +20,7 @@ function make(ctx) {                                    // ctx: {bag, role, hero
   const attrsOf = o => T.basic[o.id].main.map(([a, v]) => [a, Math.round(v * lvMul(o, CFG.growMain))]).concat(o.rnd.map(([a, v]) => [a, Math.round(v * lvMul(o, CFG.growRand))]));
   const typeMap = list => { const m = {}; list.forEach(([a, v]) => { const t = G.TYPE(a); m[t] = (m[t] || 0) + v; }); return m; };
   const powerOfOrb = o => G.powerOf(typeMap(attrsOf(o)));
-  const info = o => ({ uid: o.uid, id: o.id, num: 1, orb_info: [{ lev: o.lev, orb_attr_list: attrsOf(o).map(([key, value]) => ({ key, value })), hero_uid: o.hero_uid || 0, power: powerOfOrb(o) }] });
+  const info = o => ({ uid: o.uid, id: o.id, num: 1, orb_info: [{ lev: o.lev, orb_attr_list: attrsOf(o).map(([key, value]) => ({ key, value })), hero_uid: o.hero_uid || 0, power: powerOfOrb(o), is_lock: o.lock || 0 }] });
   function create(id, lev) {
     const b = T.basic[id], q = id % 10, r = CFG.randRange[q] || [0, 0], o = { uid: nextUid++, id, lev: lev || 1, hero_uid: 0, pos: 0, eqm: 0, rnd: [] };
     const pool = b.pool.slice(); for (let i = 0; i < b.nrand && pool.length; i++) o.rnd.push([pool.splice(Math.floor(Math.random() * pool.length), 1)[0], rnd(r[0], r[1])]);
@@ -101,7 +101,7 @@ function make(ctx) {                                    // ctx: {bag, role, hero
     apply(h); P.hero(h); reply(send, P, 5134, { result: 0, hero_uid: h.uid }); };
   // 5135 nâng cấp: item_uid + 2 viên cùng id, cùng cấp, chưa mặc bị tiêu; tốn xu. result 0 ok, 1 không hợp lệ/đã tối đa, 2 thiếu xu, 3 không có
   H[5135] = (r, send) => { const o = orbs[r.item_uid]; if (!o) return send(5135, { result: 3 });
-    const mats = [...new Set(r.item_uid_list || [])].map(u => orbs[u]).filter(m => m && m !== o && m.id === o.id && m.lev === o.lev && !m.hero_uid), g = T.grade[o.lev];
+    const mats = [...new Set(r.item_uid_list || [])].map(u => orbs[u]).filter(m => m && m !== o && m.id === o.id && m.lev === o.lev && !m.hero_uid && !m.lock), g = T.grade[o.lev];
     if (o.lev >= T.basic[o.id].limit || !g || mats.length < g.num) return send(5135, { result: 1 });
     if (!canPay(g.cost)) return send(5135, { result: 2 });
     const P = push(); pay(g.cost, P); mats.slice(0, g.num).forEach(m => { delete orbs[m.uid]; P.delOrb(m.uid); }); o.lev++; P.orb(o);
@@ -114,7 +114,7 @@ function make(ctx) {                                    // ctx: {bag, role, hero
     apply(h); P.hero(h); console.log('  chọn bộ ngọc', JSON.stringify((r.orb_suit_choose || []).map(x => x.suit_id)), '->', h.hero_orb_suit_list.map(x => x.suit_id).join(',') || 'không có bộ', 'mã', code);
     reply(send, P, 5136, { result: code, hero_uid: h.uid }); };
   // 5137 phân giải: viên chưa mặc -> tinh hoa (item 51) theo bảng hero_orb_decompose. result 0 ok, 1 không có viên hợp lệ
-  H[5137] = (r, send) => { const L = [...new Set(r.item_uid_list || [])].map(u => orbs[u]).filter(o => o && !o.hero_uid); if (!L.length) return send(5137, { result: 1 });
+  H[5137] = (r, send) => { const L = [...new Set(r.item_uid_list || [])].map(u => orbs[u]).filter(o => o && !o.hero_uid && !o.lock); if (!L.length) return send(5137, { result: 1 });
     const P = push(); L.forEach(o => { const q = T.basic[o.id].q, tb = T.decomp[q] || T.decomp[5] || {}, it = (tb[o.lev] || []); grant(it, P); delete orbs[o.uid]; P.delOrb(o.uid); });
     console.log('  phân giải', L.length, 'ngọc'); reply(send, P, 5137, { result: 0 }); };
   // ----- hộp ngọc (4024): item_eqm_compound_json + item_use_json 13001/13002; trọng số theo config, cấp theo hộp -----
@@ -140,6 +140,6 @@ function make(ctx) {                                    // ctx: {bag, role, hero
       if (h && s && !s.uid_list[o.eqm - 1]) { s.uid_list[o.eqm - 1] = o.uid; hs.add(h); } else { o.hero_uid = 0; o.pos = 0; o.eqm = 0; } });
     hs.forEach(apply); if (!d.boxGift) giftBoxes(); }
   function onHeroGone(uid) { Object.values(orbs).forEach(o => { if (o.hero_uid === uid) { o.hero_uid = 0; o.pos = 0; o.eqm = 0; } }); }
-  return { handlers: H, bagItems, add, info, start, dump, load, onHeroGone, ready, apply, battleData, orbs, isOrb, isBox };
+  return { handlers: H, bagItems, add, info, start, dump, load, onHeroGone, ready, apply, battleData, orbs, isOrb, isBox, gradeOf: o => (o.lev < T.basic[o.id].limit ? T.grade[o.lev] : null) };
 }
 module.exports = { make, isOrb, IDS, T, CFG };

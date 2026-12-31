@@ -1,6 +1,6 @@
 // Thần Thú GO – server offline (không cần cài thêm gói nào). Chạy: node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene'),STATIC=require('./static_cache'),LABEL=require('./asset_label'),PARTS=require('./code_parts'),ZIP=require('./packet_zip'),HANDOVER=require('./handover');
+const P=require('./packets.json'),H=require('./handlers'),CP=require('./clientpatch'),BF=require('./bonesfix'),IF=require('./iconfix'),ADM=require('./admin'),SAVE=require('./save'),AUTH=require('./auth'),AUTH_UI=require('./auth_ui'),SESS=require('./sessions'),STORE=require('./world_store'),VI=require('./vi_patch'),ORIGIN_CUT=require('./origin_cutscene'),STATIC=require('./static_cache'),LABEL=require('./asset_label'),PARTS=require('./code_parts'),ZIP=require('./packet_zip'),HANDOVER=require('./handover'),UP24=require('./up2024');
 const LOG_ERR=path.join(__dirname,'error.log'),LOG_UNH=path.join(__dirname,'unhandled.log');
 const logLine=(f,msg)=>{try{fs.appendFileSync(f,new Date().toISOString()+' '+msg+'\n');}catch{}};
 const logged=new Set(),logOnce=(f,op,msg)=>{if(logged.has(f+op))return;logged.add(f+op);logLine(f,msg);}; // mỗi mã gói ghi một lần, khỏi đầy ổ đĩa
@@ -21,10 +21,10 @@ const fields=d=>Object.values(d||[]);
 function enc(defs,obj,out){
   for(const [name,type,sub] of fields(defs)){
     const v=obj?.[name];
-    if(type==='array'){const a=v||[];out.push(a.length<255?prim('uint8',a.length):Buffer.concat([prim('uint8',255),prim('int16',a.length)]));
-      for(const x of a) (INT[sub]||sub==='string')?out.push(prim(sub,x)):enc(P[sub],x,out);}
+    if(type==='array'){const a=v||[];if(!Array.isArray(a))throw new Error('trường '+name+':['+sub+'] không phải danh sách: '+JSON.stringify(a).slice(0,120));out.push(a.length<255?prim('uint8',a.length):Buffer.concat([prim('uint8',255),prim('int16',a.length)]));
+      for(const x of a) (INT[sub]||sub==='string')?out.push(prim(sub,x)):enc(P[sub],UP24.up(sub,x),out);}
     else if(INT[type]||type==='string')out.push(prim(type,v));
-    else enc(P[type],v,out);
+    else enc(P[type],UP24.up(type,v),out);
   }
   return out;
 }
@@ -46,6 +46,8 @@ const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
 // Tìm ảnh theo tên gốc (bỏ mã băm) trong web/, nếu thiếu thì lấy từ 4.718 file gốc nhà phát hành trong studio_assets/
 const bare=p=>path.basename(p).replace(/_[0-9a-f]{6,10}(?=\.\w+$)/,'');
 const CUSTOM=path.join(__dirname,'custom_assets');
+// Hình của bản Trung đời 2024, xếp thư mục như resource/assets/ nhưng tên không có mã băm. Chỉ chứa hình game chưa có hoặc đã đổi nội dung nên được ưu tiên hơn web/resource/assets và studio_assets, chỉ sau hình tiếng Việt
+const CN24=path.join(__dirname,'cn2024');
 function findStudio(f){
   const rel=path.posix.normalize(f.replace(/\\/g,'/')).replace(/^.*?resource\/assets(?:_[a-z]+)?\/(test\/)?/,'');
   const name=bare(rel);
@@ -58,7 +60,9 @@ function findStudio(f){
 }
 function find(f){
   const rel=path.posix.normalize(f.replace(/\\/g,'/')).replace(/^.*?resource\/assets(_vi)?\/(test\/)?/,'');
-  for(const root of ['assets_vi','assets']){const dir=path.join(WEB,'resource',root,path.dirname(rel));
+  for(const root of ['assets_vi','2024','assets']){
+    if(root==='2024'){const p=path.join(CN24,path.dirname(rel),bare(rel));if(fs.existsSync(p))return p;continue;}
+    const dir=path.join(WEB,'resource',root,path.dirname(rel));
     try{const hit=fs.readdirSync(dir).find(x=>bare(x)===bare(rel));if(hit)return path.join(dir,hit);}catch{}}
   return findStudio(f);
 }
@@ -73,6 +77,8 @@ function special(f){
 try{console.log('Icon pet thiếu (đã có icon thay):',IF.report(WEB,path.join(__dirname,'thieu_hinh.txt')));}catch{}
 // Vá nội dung file chữ của client. static_cache.js giữ kết quả trong RAM nên mỗi file chỉ vá một lần
 // PATCHED: các file được vá, trình duyệt luôn phải hỏi lại server. Muốn vá thêm loại file nào trong patchText thì thêm vào đây
+// Mã hệ thống (sys_open_basic_json) chưa có phần server: 84 giải liên server, 85/100 thách đấu quán quân, 94 công viên thần thú, 97 chiến trường di tích, 101 tiểu đội, 104 bang chiến boss, 105 công viên bắt pet
+const CHUA_LAM=[84,85,87,94,97,100,101,104,105]; // 87: bảng xem trước tính năng, mọi thứ đã mở sẵn nên không cần
 const PATCHED=/^\/(js\/|manifest\.)|\/i18n\/language_vi_/i;
 function patchText(f,d){
   if(!PATCHED.test(f))return d;
@@ -80,10 +86,13 @@ function patchText(f,d){
   if(/\/js\/main\.min/.test(f)&&PARTS.ready())return PARTS.whole();
   if(/\/js\/main\.min/.test(f))d=String(d) // bỏ màn đăng nhập và chọn máy chủ
     .replace('else if(e.GameCfg.getSdkName()&&"DummySDK"!==','else if(false&&"DummySDK"!==')
-    .replace(/isSystemOpened=function\(([\w,]*)\)\{/g,'$&return !0;') // mở khóa mọi tính năng
+    .replace(/isSystemOpened=function\(([\w,]*)\)\{/g,(m,a)=>m+'return ['+CHUA_LAM+'].indexOf('+a.split(',')[0]+')<0;') // mở khóa mọi tính năng, trừ các chế độ liên server đời 2024 chưa làm
+    .replace(/fontFamily([:=])"Microsoft (?:YaHei|JhengHei)"/g,'fontFamily$1"Arial"')
+    .replace('_supportLanguageDict={cn:','_supportLanguageDict={vi:"Tiếng Việt",cn:') // bản Trung 2024 bỏ tiếng Việt khỏi danh sách
+    .replace('window.defaultLanguage=e.Util.getQueryURL("lang",e.GameCfg.getGameUrl())||e.Store.get("defaultLanguage",!0)||e.GameSDK.getSystemLanguage()||window.defaultLanguage','window.defaultLanguage="vi"')
     .replace('this._serverIp===e&&this.isConnected()?!0:','')
     .replace('this._openPanel(e.Panel.LoginPanel)','(e.GameCfg.setAccountId("offline"),this.startLogin())')
-    .replace('this._loginHistory=o.login_history,this._accountData=o;','this._loginHistory=o.login_history,this._accountData=o;e.ViewMgr.close(e.Panel.LoginPanel);this.serverChoose(1);return;');
+    .replace('this._loginHistory=o.login_history,this._accountData=o;','this._loginHistory=o.login_history,this._accountData=o;e.ViewMgr.close(e.Panel.LoginPanel);var _sv=(o.new_server||[])[0]||{server_id:1,name:""};e.GameCfg.setServerName(_sv.name);e.GameCfg.setServerId(_sv.server_id);this.serverChoose(_sv.server_id);return;');
   if(/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const r=CP(d);d=r.d;if(!srv.logged){srv.logged=1;console.log('Vá client (bỏ hiệu ứng thiếu file):',r.n+'/'+r.total);}}
   if(/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const b=BF.patch(d,WEB);d=b.d;if(!srv.bf){srv.bf=1;console.log('Vá hình pet thiếu (bonesfix):',b.n+'/1',b.info);}}
   if(/\/js\/assetsmanager\.min/.test(f)&&!process.env.TTG_NOPATCH)d=String(d).replace(/(\.call\(o,null,[ir]\)),Promise\.reject\(null\)/g,'$1,Promise.resolve(null)');
@@ -184,7 +193,7 @@ srv.on('upgrade',(q,s)=>{
   s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+key+'\r\n\r\n');
   let buf=Buffer.alloc(0),data=Buffer.alloc(0);s.on('error',()=>{});
   const sessH=acc?SESS.getSession(acc):H;
-  const send=(op,obj)=>{try{s.write(frame(goi(packet(op,obj||{}))));}catch(e){console.log('encode',op,e.message);}};
+  const send=(op,obj)=>{try{UP24.use(sessH._api);s.write(frame(goi(packet(op,obj||{}))));}catch(e){console.log('encode',op,e.message);}};
   // Giữ kết nối WebSocket ổn định qua proxy Cloud (Render / Hugging Face / Cloudflare) bằng RFC-6455 Ping mỗi 25s
   const pingTimer=setInterval(()=>{try{if(!s.destroyed)s.write(Buffer.from([0x89,0x00]));}catch{}},25000);
   if(pingTimer.unref)pingTimer.unref();

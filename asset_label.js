@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const BASE = 'fix30', SAME = new Set(require('./asset_label_base.json'));
 const LIVE = !!process.env.RENDER || process.env.NODE_ENV === 'production'; // máy nhà thì mọi file đều hỏi lại server: sửa hình là thấy ngay
 // Nơi server lấy file, và địa chỉ tương ứng mà client xin (xem find, findStudio trong server.js)
-const ROOTS = [['web/resource', '/resource/'], ['studio_assets/resource', '/resource/'], ['custom_assets', '/resource/assets/']];
+const ROOTS = [['web/resource', '/resource/'], ['studio_assets/resource', '/resource/'], ['custom_assets', '/resource/assets/'], ['cn2024', '/resource/assets/']];
 const sha = d => crypto.createHash('sha1').update(d).digest('hex');
 
 // Nhóm của một địa chỉ. Mỗi hình xương là một nhóm: .dbbin, _ske.json, _tex.json, _tex.png luôn đổi nhãn cùng nhau, không ghép file mới với file cũ như lỗi ở Fix25. Còn lại thì theo thư mục.

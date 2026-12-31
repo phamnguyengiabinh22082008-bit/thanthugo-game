@@ -108,7 +108,7 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, myTeam, li
       hire_list: unew.hires,
       is_pass: 0,
       monster_group_id: 101,
-      monster_lev: Math.min(500, 120 + unew.curId * 10),
+      monster_lev: clamp(Math.ceil((role.lev || 100) / 20), 1, 10),
       remain_free_hire_num: unew.freeHireNum,
       weak_lev: 1,
       need_floor: 10,
