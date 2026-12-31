@@ -122,6 +122,23 @@ const R=[
  [/isBlessGroupRed=function\(e,t\)\{var i=this\._blessDict,o=i\[e\],n=o\[t\]/,
   'isBlessGroupRed=function(e,t){var i=this._blessDict;if(!i||!i[e]||!i[e][t])return!1;var o=i[e],n=o[t]'],
  // ===== Đời 2024 =====
+ // Khung 401, 402 trong bảng 2024 không ghi nhóm: xếp vào nhóm 5 (khung sự kiện), nhóm nào không có thì bỏ qua
+ [/e\[a\.group-1\]\.cfg\.push\(a\)(?=\}\}return t\._headFrameCfgGroup)/,
+  '(e[(a.group||5)-1]||{cfg:[]}).cfg.push(a)'],
+ // Màn đổi Khung Đại Diện: người chưa đeo khung có mã 0, client 2024 không có mục số 0 nên báo lỗi; dùng khung mặc định
+ [/_updateFrameInfo=function\(t,i\)\{if\(this\._cfg=t,/,
+  '_updateFrameInfo=function(t,i){if(t=t||e.RoleCfg.getHeadFrameCfg(1),this._cfg=t,'],
+ // Luôn xuống dòng theo từ (đi cùng bản vá egret trong server.js); từ dài hơn khung thì egret tự cắt từng chữ
+ [/this\.\$setWordWrap\(this\.explicitWidth&&i\._wraps\[h\],!0\)\}else this\.\$setWordWrap\(!1,!0\)/,
+  'this.$setWordWrap(!0,!0)}else this.$setWordWrap(!(!a||"cn"==a||"tw"==a),!0)'],
+ // Chữ game ghép lúc chạy (nhãn + số, nhãn + tên) không có nguyên câu trong từ điển: dịch từng đoạn chữ Trung
+ [/t\.getTranslateStr=function\(e\)\{return window\.defaultLanguage\?this\._languageTranslateStr\[e\]\|\|e:e\}/,
+  't.getTranslateStr=function(e){if(!window.defaultLanguage)return e;var D=this._languageTranslateStr,r=D[e];if(r)return r;if("string"!=typeof e||!/[\\u4e00-\\u9fff]/.test(e))return e;this.__pd!==D&&(this.__pd=D,this.__pc={},this.__pn=0);r=this.__pc[e];if(void 0!==r)return r;' +
+  'var V=/[A-Za-z\\u00c0-\\u1ef9]/,put=function(v,b,a){if(/^[0-9]/.test(v))return v;b&&(V.test(b)||/[0-9%]/.test(b)&&V.test(v))&&V.test(v[0])&&(v=" "+v);a&&(V.test(a)||/[0-9]/.test(a))&&/[A-Za-z\\u00c0-\\u1ef9:]$/.test(v)&&(v+=" ");return v};' +
+  'r=e.replace(/<[^>]*>|[^<>\\n0-9]*[\\u4e00-\\u9fff][^<>\\n0-9]*/g,function(m,p,s){if("<"===m[0])return m;var b=s[p-1],a=s[p+m.length],v=D[m];if(v)return put(v,b,a);var k=m.trim();if(v=D[k]){var i=m.indexOf(k);return m.slice(0,i)+put(v,i?"":b,i+k.length<m.length?"":a)+m.slice(i+k.length)}' +
+  'return m.replace(/[\\u4e00-\\u9fff]{2,}[\\uff1a\\uff01]?/g,function(q,j){var w=D[q]||D[q.replace(/[\\uff1a\\uff01]$/,"")];if(!w)return q;D[q]||(w+="\\uff01"===q.slice(-1)?"!":/[\\uff1a]$/.test(q)?":":"");return put(w,j?m[j-1]:b,m[j+q.length]||a)})});' +
+  'r=r.replace(/【(\\d+)星】\\s*/g,"[$1 sao] ").replace(/(\\d+)星/g,"$1 sao").replace(/(\\d+)级/g,"cấp $1").replace(/(\\d+)阶/g,"bậc $1").replace(/(\\d+)层/g,"$1 tầng").replace(/(\\d+)次/g,"$1 lần").replace(/(\\d+)天/g,"$1 ngày");' +
+  '++this.__pn>4000&&(this.__pc={},this.__pn=0);return this.__pc[e]=r}'],
  // Số lớn: bản Trung ghi 万/亿, đổi về K/M như bản Việt
  [/function N\(t,i,o,n\)\{void 0===i&&\(i=1\)[\s\S]{0,1100}?return"0"\}(?=function k\(e\)\{return 1e9>e\?N)/,
   'function N(t,i,o,n){void 0===i&&(i=1);if(!t)return"0";if(t<1e5)return t.toString();var u=t<1e7?1e3:1e6,p=Math.pow(10,i||0),v=Math.floor(t/u*p)/p;v>=1e3&&(v=Math.floor(v));return v+(u===1e3?"K":"M")}'],

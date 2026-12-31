@@ -97,6 +97,8 @@ function patchText(f,d){
   if(/\/js\/main\.min/.test(f)&&!process.env.TTG_NOPATCH){const b=BF.patch(d,WEB);d=b.d;if(!srv.bf){srv.bf=1;console.log('Vá hình pet thiếu (bonesfix):',b.n+'/1',b.info);}}
   if(/\/js\/assetsmanager\.min/.test(f)&&!process.env.TTG_NOPATCH)d=String(d).replace(/(\.call\(o,null,[ir]\)),Promise\.reject\(null\)/g,'$1,Promise.resolve(null)');
   if(/\/js\/socket\.min/.test(f)&&!process.env.TTG_NOPATCH)d=ZIP.patchClient(d);
+  // xuống dòng ở khoảng trắng: bản Trung coi chữ có dấu tiếng Việt như chữ Hán nên cắt ngay giữa chữ ("tầ/ng")
+  if(/\/js\/egret\.min/.test(f)&&!process.env.TTG_NOPATCH)d=String(d).replace(/\(\?=\[\\\\u00BF-\\\\u1FFF\\\\u2C00-\\\\uD7FF\]\|\\\\b\|\\\\s\)/,()=>'(?=[\\\\u2C00-\\\\uD7FF]|\\\\s)');
   if(/\/i18n\/language_vi_.*\.json$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchLangVi(d);
   if(/\/js\/default\.thm_.*\.js$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchThemeJs(d);
   if(/\/js\/loading\.min_.*\.js$/i.test(f)&&!process.env.TTG_NOPATCH)d=VI.patchLoadingJs(d);

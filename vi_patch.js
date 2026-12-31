@@ -278,6 +278,15 @@ function patchThemeJs(rawBuf) {
     // Client 2024 có nhiều nhãn dùng eui.Label thường, không đi qua bộ dịch lúc chạy: dịch thẳng chữ trong file giao diện bằng language_vi
     const D = dict(), tr = t => { try { return D[JSON.parse('"' + t + '"')]; } catch { return undefined; } };
     s = s.replace(/((?:\.(?:text|label)\s*=\s*|SetProperty\([^,()]+,\s*"(?:text|label)",\s*)")((?:[^"\\]|\\.)*[\u4e00-\u9fff](?:[^"\\]|\\.)*)(")/g, (m, a, t, b) => { const v = tr(t); return v ? a + JSON.stringify(v).slice(1, -1) + b : m; });
+    // Màn đời 2024 chừa chỗ cho chữ Hán (ngắn): dời số cấp và thu chữ để tiếng Việt không đè, không bị cắt
+    const part = (exml, len, fn) => { const i = s.indexOf(exml); if (i >= 0) s = s.slice(0, i) + fn(s.slice(i, i + len)) + s.slice(i + len); };
+    part('/commonTab16.exml', 9000, x => x.replace(/t\.size = 28;/g, 't.size = 22;'));
+    part('/strategy/StrategyStarUpPage.exml', 22500, x => x.replace(/t\.x = 52\.5;/g, 't.x = 98;').replace(/t\.x = 52;/g, 't.x = 98;').replace(/t\.right = 161;/, 't.x = 14;').replace(/t\.horizontalCenter = -146\.5;\s*t\.left = 43;/, 't.left = 26;'));
+    part('/HeroFusionPanel.exml', 21000, x => x.replace(/"Hiệu Quả Dị Giới"/g, '"Hiệu Quả"').replace(/"Kỹ Năng Dung Hợp"/g, '"Kỹ Năng"'));
+    for (const q of ['/CommonTabButton14.exml', '/CommonTabButton3.exml']) part(q, 4500, x => x.replace(/t\.size = 22;/, 't.size = 20;').replace(/t\.width = 60;/, 't.width = 74;').replace(/t\.x = 18;/, 't.x = 11;'));
+    // tên vật phẩm dưới ô trong Túi: hai dòng vừa bề ngang ô, không đè sang ô bên
+    part('/ItemGrid1.exml', 5600, x => x.replace(/(_labelName = t;[\s\S]{0,160}?)t\.size = 18;([\s\S]{0,200}?)t\.y = 116;/, (m, h, k) => h + 't.size = 14;' + k + 't.width = 114; t.height = 30; t.maxDisplayedLines = 2; t.y = 110;'));
+    part('/strategy/StrategyLevUpPage.exml', 21000, x => x.replace(/t\.horizontalCenter = -32\.5;/, 't.x = 0;').replace(/(_bmlabelstrategyCurLev = t;[\s\S]{0,300}?t\.x = )57;/, (m, h) => h + '100;').replace(/(_bmlabelstrategyNextLev = t;[\s\S]{0,300}?t\.x = )57;/, (m, h) => h + '86;'));
     s = s.replace(/"(?:Microsoft (?:YaHei|JhengHei)|SimHei)"/g, '"Arial"'); // phông Trung thiếu chữ có dấu, máy tính hiện ra chữ có chân
     return cachedThmBuf = Buffer.from(s, 'utf8');
   } catch (e) {
