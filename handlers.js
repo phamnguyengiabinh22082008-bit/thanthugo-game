@@ -674,6 +674,8 @@ function createSession(opts = {}) {
       [20, 1201, 1202, 1203, 1204, 1205, 1206].forEach(t => send(5015, camp(t)));
       send(10003, afkInfo());
       send(4331, chestList());
+      send(4021, bagAll());
+      SU.handlers[4051]({}, send);
       ACT.pushInit(send);
       FS.pushInit(send);
       TT.pushInit(send);

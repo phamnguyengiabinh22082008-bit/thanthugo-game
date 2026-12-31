@@ -122,5 +122,10 @@ const R=[
  // #17: Thông báo rõ khi mua đồ trong Tiệm thiếu tiền tệ hoặc hết lượt
  [/i\.prototype\._resShopBuyItem=function\(t\)\{var i=t\.data;0===i\.result&&e\.Notify\.dispatch\(e\.NotifyType\.SHOP_BUY_ITEM,i\)\}/,
   'i.prototype._resShopBuyItem=function(t){var i=t.data;if(0===i.result)e.Notify.dispatch(e.NotifyType.SHOP_BUY_ITEM,i);else{var _m={1:"Vật phẩm không tồn tại!",2:"Đã hết lượt mua hôm nay!",3:"Không đủ tiền tệ để mua vật phẩm này!"}[i.result];_m&&e.UIHelper.floatText(_m)}}'],
+ // #18: Bảo vệ UIIconItemRender.setActive không bao giờ crash khi skin icon không có _bmlNum + bảo vệ window.onerror trên PC
+ [/this\._bmlNum\.text=i\.toString\(\),this\._imgRed\.visible=!1/,
+  'this._bmlNum&&(this._bmlNum.text=i.toString()),this._imgRed&&(this._imgRed.visible=!1)'],
+ [/console\.error\.apply\(console,e\)/,
+  'console.error(e)'],
 ];
 module.exports=function(d){let n=0;R.forEach(([re,to])=>{if(re.test(d)){re.lastIndex=0;d=d.replace(re,()=>to);n++;}});return {d,n,total:R.length};};

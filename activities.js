@@ -78,19 +78,19 @@ function buildActHeaders() {
     mk(1104, 104, 'ActWorthyInvestmentPage', 11, 1, 'icon_word_cztz.png', 'Siêu Đầu Tư'),
     mk(116, 16, 'ActSaleMallPage', 12, 1, 'icon_word_thsc.png', 'Cửa Hàng Sale'),
 
-    // === CỤM SỰ KIỆN LỄ HỘI (entrance=101 -> nút Lễ Hội -> ActPanel2) ===
-    mk(217, 17, 'ActHappyExchangePage', 1, 101, 'icon_word_exchange_0001.png', 'Đổi Quà Vui Vẻ'),
-    mk(236, 36, 'ActThemeCelebratePage', 2, 101, 'icon_word_xcqd.png', 'Lễ Hội Sôi Động'),
-    mk(2109, 109, 'ActWorldTaskPage', 3, 101, 'icon_word_qmrw.png', 'Nhiệm Vụ Toàn SV'),
-    mk(2105, 105, 'ActDestinyTreasurePage', 4, 101, 'icon_world_mybz.png', 'Tầm Bảo Vận Mệnh'),
-    mk(259, 59, 'ActBingoPage', 5, 101, 'icon_word_bingo_0001.png', 'Túi Phúc Bingo'),
-    mk(2103, 103, 'ActGridTurntablePage', 6, 101, 'icon_word_kxlz.png', 'Xúc Xắc Vui Vẻ'),
-    mk(241, 41, 'ActNineBoxDialPage', 7, 101, 'icon_word_chest_reward_0001.png', '9 Ô Kho Báu'),
-    mk(297, 97, 'ActChestNewPage', 8, 101, 'icon_ChestNew_0001.png', 'Rương Thần Bí'),
-    mk(288, 88, 'ActLimitTimeRankPage', 9, 101, 'icon_word_limited_time_rank_0001.png', 'Đua Top Lực Chiến', 8),
-    mk(277, 77, 'ActLimitWarorderPage', 10, 101, 'icon_word_xszl.png', 'Chiến Lệnh Giới Hạn'),
-    mk(266, 66, 'ActOptionalGiftPage', 11, 101, 'icon_word_dzlb.png', 'Hộp Quà Tự Chọn'),
-    mk(220, 20, 'ActHappyEggPanel', 12, 101, 'icon_word_dscj.png', 'Đập Trứng Vui Vẻ'),
+    // === CỤM SỰ KIỆN LỄ HỘI (entrance=2 -> nút Lễ Hội -> ActPanel) ===
+    mk(217, 17, 'ActHappyExchangePage', 1, 2, 'icon_word_exchange_0001.png', 'Đổi Quà Vui Vẻ'),
+    mk(236, 36, 'ActThemeCelebratePage', 2, 2, 'icon_word_xcqd.png', 'Lễ Hội Sôi Động'),
+    mk(2109, 109, 'ActWorldTaskPage', 3, 2, 'icon_word_qmrw.png', 'Nhiệm Vụ Toàn SV'),
+    mk(2105, 105, 'ActDestinyTreasurePage', 4, 2, 'icon_world_mybz.png', 'Tầm Bảo Vận Mệnh'),
+    mk(259, 59, 'ActBingoPage', 5, 2, 'icon_word_bingo_0001.png', 'Túi Phúc Bingo'),
+    mk(2103, 103, 'ActGridTurntablePage', 6, 2, 'icon_word_kxlz.png', 'Xúc Xắc Vui Vẻ'),
+    mk(241, 41, 'ActNineBoxDialPage', 7, 2, 'icon_word_chest_reward_0001.png', '9 Ô Kho Báu'),
+    mk(297, 97, 'ActChestNewPage', 8, 2, 'icon_ChestNew_0001.png', 'Rương Thần Bí'),
+    mk(288, 88, 'ActLimitTimeRankPage', 9, 2, 'icon_word_limited_time_rank_0001.png', 'Đua Top Lực Chiến', 8),
+    mk(277, 77, 'ActLimitWarorderPage', 10, 2, 'icon_word_xszl.png', 'Chiến Lệnh Giới Hạn'),
+    mk(266, 66, 'ActOptionalGiftPage', 11, 2, 'icon_word_dzlb.png', 'Hộp Quà Tự Chọn'),
+    mk(220, 20, 'ActHappyEggPanel', 12, 2, 'icon_word_dscj.png', 'Đập Trứng Vui Vẻ'),
 
     // === ICON RIÊNG NGOÀI SẢNH CHÍNH (Standalone) ===
     mk(318, 18, 'ActSevenDaysPanel', 1, 0, 'icon_word_dlhl.png', 'Lễ Hội 7 Ngày'),
@@ -119,7 +119,7 @@ function buildHomeIcons() {
     panel_event: opts.panel_event || '',
     panel_args: opts.panel_args || '',
     open_time: 0,
-    red_type: opts.red_type || 1,
+    red_type: opts.red_type || 0,
     fatype: opts.fatype || '',
     show_flag: opts.show_flag !== undefined ? opts.show_flag : 2,
     is_panel: opts.is_panel !== undefined ? opts.is_panel : 1,
@@ -129,19 +129,19 @@ function buildHomeIcons() {
     panel: opts.panel || '',
   });
   return [
-    // Area 3 (Thanh sự kiện góc phải trên sảnh chính)
-    mk(101, 'Hoạt Động', 3, 1, 'home_btn_xshd.png', { is_panel: 2, entrance: 1, panel: 'act1' }),
-    mk(102, 'Lễ Hội', 3, 2, 'home_btn_kfqd.png', { is_panel: 2, entrance: 101, panel: 'act2' }),
-    mk(103, '7 Ngày', 3, 3, 'home_btn_7.png', { is_panel: 1, fatype: '{18,0}', panel: 'act_seven_days' }),
-    mk(104, 'Nạp Đầu', 3, 4, 'home_btn_sc.png', { is_panel: 1, fatype: '{10,0}', panel: 'act_first_charge' }),
-    mk(105, 'Chiến Lệnh', 3, 5, 'home_btn_sqtz.png', { is_panel: 1, fatype: '{34,0}', panel: 'act_fight_token' }),
-    mk(106, 'Vòng Quay', 3, 6, 'home_btn_qjzp.png', { is_panel: 1, fatype: '{15,0}', panel: 'act_dial' }),
+    // Area 3 (Thanh sự kiện góc phải trên sảnh chính — dùng đúng HomeIconRedType ID & red_type=0 tránh lỗi _bmlNum)
+    mk(32, 'Hoạt Động', 3, 1, 'home_btn_xshd.png', { is_panel: 2, entrance: 1, panel: 'act1' }),
+    mk(33, 'Lễ Hội', 3, 2, 'home_btn_kfqd.png', { is_panel: 2, entrance: 2, panel: 'act1' }),
+    mk(31, '7 Ngày', 3, 3, 'home_btn_7.png', { is_panel: 1, fatype: '{18,0}', panel: 'act_seven_days' }),
+    mk(3, 'Nạp Đầu', 3, 4, 'home_btn_sc.png', { is_panel: 1, fatype: '{10,0}', panel: 'act_first_charge' }),
+    mk(7, 'Chiến Lệnh', 3, 5, 'home_btn_sqtz.png', { is_panel: 1, fatype: '{34,0}', panel: 'act_fight_token' }),
+    mk(35, 'Vòng Quay', 3, 6, 'home_btn_qjzp.png', { is_panel: 1, fatype: '{15,0}', panel: 'act_dial' }),
     mk(107, 'Thời Trang Free', 3, 7, 'home_btn_cmlx.png', { is_panel: 1, fatype: '{99,0}', panel: 'act_free_fashion' }),
-    mk(108, 'Thời Trang VIP', 3, 8, 'home_btn_sztm.png', { is_panel: 2, entrance: 5, panel: 'act_fashion_sell' }),
-    mk(109, 'Mèo Chiêu Tài', 3, 9, 'home_btn_zcm.png', { is_panel: 1, fatype: '{6,0}', panel: 'act_lucky_cat' }),
+    mk(9, 'Thời Trang VIP', 3, 8, 'home_btn_sztm.png', { is_panel: 2, entrance: 5, panel: 'act_fashion_sell' }),
+    mk(44, 'Mèo Chiêu Tài', 3, 9, 'home_btn_zcm.png', { is_panel: 1, fatype: '{6,0}', panel: 'act_lucky_cat' }),
     mk(110, 'Quà Nạp 7 Ngày', 3, 10, 'home_btn_7rhl.png', { is_panel: 1, fatype: '{98,0}', panel: 'act_seven_days_charge' }),
     // Area 1 (Góc trái trên — Vượt Ải Giới Hạn)
-    mk(201, 'Vượt Ải', 1, 1, 'word__009.png', { is_panel: 1, fatype: '{19,0}', panel: 'act_time_limit_tasks' }),
+    mk(2, 'Vượt Ải', 1, 1, 'word__009.png', { is_panel: 1, fatype: '{19,0}', panel: 'act_time_limit_tasks' }),
   ];
 }
 
@@ -673,8 +673,8 @@ function make(ctx) {
     9006: (r, send) => send(9006, {
       entrance_icon: [
         { entrance_id: 1, icon: 'home_btn_xshd.png' },
+        { entrance_id: 2, icon: 'home_btn_kfqd.png' },
         { entrance_id: 5, icon: 'home_btn_sztm.png' },
-        { entrance_id: 101, icon: 'home_btn_kfqd.png' },
       ],
     }),
     9007: (r, send) => send(9007, { result: 0, uid: +r.uid || 0, desc: 'Tham gia sự kiện nhận quà cực khủng!', act_title: 'Sự Kiện Thần Thú GO', jump: '' }),
@@ -1881,8 +1881,8 @@ function make(ctx) {
     send(9006, {
       entrance_icon: [
         { entrance_id: 1, icon: 'home_btn_xshd.png' },
+        { entrance_id: 2, icon: 'home_btn_kfqd.png' },
         { entrance_id: 5, icon: 'home_btn_sztm.png' },
-        { entrance_id: 101, icon: 'home_btn_kfqd.png' },
       ],
     });
     send(9000, { act_list: buildActHeaders() });
