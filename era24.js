@@ -263,6 +263,13 @@ function make(ctx) { // ctx: { G, BAG, role, heroes, live, heroOf, removeHeroes,
     return out;
   }
 
+  // Nhãn gắn vào pet khi vào trận (era24_battle.js đọc): sao Chiến Giáp, hình đang mặc, Chiến Thuật của đội
+  function battleTag(h, stratType) {
+    const w = st.worn[h.uid], a = st.armor[h.uid], b = a && a.star > 0 && arB(h.hero_id), god = Object.keys(st.gods).find(k => st.gods[k].uid === h.uid), s = strat(stratType || 1);
+    return { armor: b ? a.star : 0, armorId: b ? b.fusion_id : 0, fusion: w ? w.id : 0, hide: w && w.hide ? 1 : 0, god: +god || 0,
+      strat: s.lev > 0 && s.skill > 0 && stratTypes().includes(String(stratType || 1)) ? { type: +stratType || 1, skill: s.skill, star: s.star } : null };
+  }
+
   const H = {
     // --- Sinh Thái ---
     4711: (r, send) => sendEco(send),
@@ -453,6 +460,6 @@ function make(ctx) { // ctx: { G, BAG, role, heroes, live, heroOf, removeHeroes,
   function gift() { if (ctx.isFreshMP || st.gift >= CFG.giftVersion) return; st.gift = CFG.giftVersion; BAG.giveItems(kit()); if (ctx.spawnPet) NP.IDS.forEach(id => ctx.spawnPet(id)); }
   const onHeroGone = u => { delete st.worn[u]; if (st.armor[u]) { delete st.armor[u]; dirty(); } Object.values(st.gods).forEach(g => { if (g.uid === u) g.uid = 0; }); };
   const load = d => { if (d && d.st) Object.keys(st).forEach(k => { if (d.st[k] !== undefined) st[k] = d.st[k]; }); dirty(); };
-  return { handlers: H, dump: () => ({ v: 1, st }), load, gift, kit, pushInit, heroExtra, stratMsg, battleData, onHeroGone, bump, addAttrs, state: st, crystalFloor: () => (st.crystal.phase ? st.crystal.level : 0) };
+  return { handlers: H, dump: () => ({ v: 1, st }), load, gift, kit, pushInit, heroExtra, stratMsg, battleData, battleTag, onHeroGone, bump, addAttrs, state: st, crystalFloor: () => (st.crystal.phase ? st.crystal.level : 0) };
 }
 module.exports = { make, CFG };

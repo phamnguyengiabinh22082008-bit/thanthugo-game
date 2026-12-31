@@ -17,7 +17,8 @@ function make(env) {
     if (s.id > 0) emit(eff, tgt, { buff_index: s.bid, buff_id: s.id, remain_round: s.rounds, status }, def.stage);
     return s;
   }
-  function remove(tgt, s, eff, stage) { const i = tgt.st.indexOf(s); if (i >= 0) tgt.st.splice(i, 1); if (s.id > 0) emit(eff, tgt, { buff_index: s.bid, buff_id: s.id, remain_round: 0, status: 2 }, stage); }
+  let hook = null; const setHook = f => { hook = f; };   // era24_battle.js theo dõi khống chế và Giáp Sắt mất đi
+  function remove(tgt, s, eff, stage) { const i = tgt.st.indexOf(s); if (i >= 0) { tgt.st.splice(i, 1); if (hook) hook(tgt, s); } if (s.id > 0) emit(eff, tgt, { buff_index: s.bid, buff_id: s.id, remain_round: 0, status: 2 }, stage); }
   const has = (u, kind, sub) => (u.st || []).some(s => s.kind === kind && (sub === undefined || s.sub === sub) && s.rounds > 0);
 
   const BASEK = ['atk', 'spatk', 'def', 'spdef', 'crit', 'critRes', 'critInt', 'block', 'blockInt', 'gb', 'boost', 'red', 'bossBoost', 'bossRed', 'life', 'ultBoost', 'pBoost', 'pRed', 'sBoost', 'sRed', 'ctlBoost', 'ctlRes', 'heal', 'spd'];
@@ -197,6 +198,6 @@ function make(env) {
     return evs;
   }
   const reset = () => { seq = 0; };
-  return { reset, add, remove, has, view, gate, consumeCtl, tryCtl, dispel, shieldOf, absorb, hurt, heal, setAnger, startStatuses, onHit, tickEnd, cfg: F };
+  return { setHook, reset, add, remove, has, view, gate, consumeCtl, tryCtl, dispel, shieldOf, absorb, hurt, heal, setAnger, startStatuses, onHit, tickEnd, cfg: F };
 }
 module.exports = { make };

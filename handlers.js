@@ -154,12 +154,13 @@ function createSession(opts = {}) {
     return (groups || []).map((g, gi) => {
       const tType = (g.trainer_treasure && g.trainer_treasure.type) ? +g.trainer_treasure.type : (campMeta.treasureType || 1);
       const sId = (g.suit_camp && g.suit_camp.suit_id) ? +g.suit_camp.suit_id : (campMeta.suitId || 0);
+      const sType = (g.strategy && +g.strategy.type) || campMeta.strategy || 1;
       return {
         group: +g.group || (gi + 1),
-        hero_list: (g.hero_list || []).filter(x => x && x.uid && (heroOf(x.uid) || (allowExtra && allowExtra(x.uid)))).map((x, idx) => ({ uid: +x.uid, pos: +x.pos || (idx + 1) })),
+        hero_list: Object.assign((g.hero_list || []).filter(x => x && x.uid && (heroOf(x.uid) || (allowExtra && allowExtra(x.uid)))).map((x, idx) => ({ uid: +x.uid, pos: +x.pos || (idx + 1) })), { strat: sType }),   // strat: Chiến Thuật riêng của đội này, dùng khi vào trận
         trainer_treasure: TT ? TT.getMsg(tType) : (g.trainer_treasure || {}),
         suit_camp: FS ? FS.suitCampMsg(sId) : (g.suit_camp || { suit_id: 0, skill_group_id: 0 }),
-        strategy: E24 ? E24.stratMsg((g.strategy && +g.strategy.type) || campMeta.strategy || 1) : {},
+        strategy: E24 ? E24.stratMsg(sType) : {},
       };
     });
   }
@@ -216,7 +217,7 @@ function createSession(opts = {}) {
       const a = {};
       (h.attr || []).forEach(x => { a[x.key] = x.value; });
       if (!a[1]) { a[1] = 30000; a[2] = 4000; a[3] = 1500; a[35] = 4000; a[36] = 1500; }
-      return { card: h.card_id, pos: l.pos || (idx + 1), lev: h.lev || 1, attr: a, ol: OR.skillLevels(h) };
+      return { card: h.card_id, pos: l.pos || (idx + 1), lev: h.lev || 1, attr: a, ol: OR.skillLevels(h), e24: heroOf(l.uid) ? E24.battleTag(h, heroList.strat || campMeta.strategy) : undefined };
     }).filter(Boolean);
   }
   const BASE_N = heroes.length;
@@ -242,7 +243,7 @@ function createSession(opts = {}) {
       const a = {};
       h.attr.forEach(x => { a[x.key] = x.value; });
       if (!a[1]) { a[1] = 30000; a[2] = 4000; a[3] = 1500; a[35] = 4000; a[36] = 1500; }
-      return { card: h.card_id, pos: l.pos, lev: h.lev || 1, attr: a, ol: OR.skillLevels(h) };   // ol: cấp chiêu Origin & lev thật của pet!
+      return { card: h.card_id, pos: l.pos, lev: h.lev || 1, attr: a, ol: OR.skillLevels(h), e24: E24.battleTag(h, campMeta.strategy) };   // ol: cấp chiêu Origin & lev thật của pet!
     }).filter(Boolean);
   }
   const afkInfo = () => ({ g_dun_id: curDun, afk_type_list: [1, 2, 3].map(t => ({ dun_type: t, remain_sweep_num: 0, cur_dun_id: t === 1 ? curDun : B.TB.first[t], can_draw_dun_chest_list: [], next_chest_dun_id: 0 })) });
@@ -479,7 +480,7 @@ function createSession(opts = {}) {
   if (sv && sv.guild) GLD.load(sv.guild);
   const QK = QKM.make({ role, BAG, AFK, PVP, getCurDun: () => curDun });
   if (sv && sv.quick) QK.load(sv.quick);
-  PVE = PVEM.make({ onTower: () => E24.bump('tower_num'), role, BAG, B, myTeam, lineup: () => lineup, getCampGroups, buildTeamFromHeroList, heroOf, heroes: () => heroes, PVP, getStage: () => stage, getCurDun: () => curDun, getGuildName: () => GLD ? GLD.myGuildName() : '' });
+  PVE = PVEM.make({ battleTag: h => E24.battleTag(h, campMeta.strategy), onTower: () => E24.bump('tower_num'), role, BAG, B, myTeam, lineup: () => lineup, getCampGroups, buildTeamFromHeroList, heroOf, heroes: () => heroes, PVP, getStage: () => stage, getCurDun: () => curDun, getGuildName: () => GLD ? GLD.myGuildName() : '' });
   if (sv && sv.pve) PVE.load(sv.pve);
   SP = SPM.make({ role, heroes, live, heroOf, lineup: () => lineup, BAG, G, B, PVP, PVE, TK, isFreshMP, isAdmin, getCurDun: () => curDun, getStage: () => stage, getChestScore: t => chestScore[t] || 0, hub });
   if (sv && sv.social) SP.load(sv.social);
@@ -513,7 +514,7 @@ function createSession(opts = {}) {
       const a = {};
       (h.attr || []).forEach(x => { a[x.key] = x.value; });
       if (!a[1]) { a[1] = 30000; a[2] = 4000; a[3] = 1500; a[35] = 4000; a[36] = 1500; }
-      return { card: h.card_id, pos, hero_id: h.hero_id, lev: h.lev || 1, attr: a, ol: OR.skillLevels(h) };
+      return { card: h.card_id, pos, hero_id: h.hero_id, lev: h.lev || 1, attr: a, ol: OR.skillLevels(h), e24: E24.battleTag(h, campMeta.strategy), pvp: 1 };
     });
     const heroInfos = teamH.map(({ h }) => UP24.hero({ ...E24.heroExtra(h),
       uid: h.uid, hero_id: h.hero_id, lev: h.lev, card_id: h.card_id, exp: 0,
@@ -642,6 +643,7 @@ function createSession(opts = {}) {
         hero_list: (g.hero_list || []).filter(x => x && x.uid).map((x, idx) => ({ uid: +x.uid, pos: +x.pos || (idx + 1) })),
         trainer_treasure: g.trainer_treasure || {},
         suit_camp: g.suit_camp || {},
+        strategy: g.strategy || {},   // thiếu dòng này thì Chiến Thuật người chơi chọn không được lưu
       }));
       if (MULTI_LINEUP_SPEC[lt] || lt === 20 || lt >= 100) {
         // Lưu đội hình riêng cho từng loại phó bản / đa đội (Khu Indigo 1201..1206, Rừng Sương Mù 20, v.v.)

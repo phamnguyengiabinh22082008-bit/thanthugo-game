@@ -693,7 +693,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
       const hpRatio = ug.monsterMaxHp > 0 ? clamp(ug.monsterNowHp / ug.monsterMaxHp, 0.05, 1) : 1;
       enemyUnits.forEach(u => { u.attr[1] = Math.max(1000, Math.round(u.attr[1] * hpRatio)); });
 
-      const sim = B.simulate([{ card: h.card_id, pos: 4, attr: myAttr }], enemyUnits);
+      const sim = B.simulate([{ card: h.card_id, pos: 4, attr: myAttr, e24: ctx.battleTag && ctx.battleTag(h) }], enemyUnits);
       const script = B.buildScript(sim, 'bg_104', { report_type: 1, dun_type: 19 });
       let drop = { dropType: 0, dropItems: [], dropSpe: [], dropIdx: 0 };
       const myU = (sim.units || []).find(u => u.camp === 1);

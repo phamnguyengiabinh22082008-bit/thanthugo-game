@@ -286,6 +286,8 @@ function patchThemeJs(rawBuf) {
     for (const q of ['/CommonTabButton14.exml', '/CommonTabButton3.exml']) part(q, 4500, x => x.replace(/t\.size = 22;/, 't.size = 20;').replace(/t\.width = 60;/, 't.width = 74;').replace(/t\.x = 18;/, 't.x = 11;'));
     // tên vật phẩm dưới ô trong Túi: hai dòng vừa bề ngang ô, không đè sang ô bên
     part('/ItemGrid1.exml', 5600, x => x.replace(/(_labelName = t;[\s\S]{0,160}?)t\.size = 18;([\s\S]{0,200}?)t\.y = 116;/, (m, h, k) => h + 't.size = 14;' + k + 't.width = 114; t.height = 30; t.maxDisplayedLines = 2; t.y = 110;'));
+    // thẻ Chiến Thuật đầu trận: tên tiếng Việt dài hơn, thu chữ để không đè biểu tượng và không sót lại khi thẻ trượt đi
+    part('/fight/playerPanel/playerSkin.exml', 93000, x => x.replace(/(_labelStrategyName(?:Atk|Def) = t;[\s\S]{0,500}?t\.size = )\d+;/g, (m, h) => h + '16;'));
     part('/strategy/StrategyLevUpPage.exml', 21000, x => x.replace(/t\.horizontalCenter = -32\.5;/, 't.x = 0;').replace(/(_bmlabelstrategyCurLev = t;[\s\S]{0,300}?t\.x = )57;/, (m, h) => h + '100;').replace(/(_bmlabelstrategyNextLev = t;[\s\S]{0,300}?t\.x = )57;/, (m, h) => h + '86;'));
     s = s.replace(/"(?:Microsoft (?:YaHei|JhengHei)|SimHei)"/g, '"Arial"'); // phông Trung thiếu chữ có dấu, máy tính hiện ra chữ có chân
     return cachedThmBuf = Buffer.from(s, 'utf8');
