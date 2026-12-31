@@ -266,7 +266,7 @@ function make(ctx) { // ctx: { G, BAG, role, heroes, live, heroOf, removeHeroes,
   // Nhãn gắn vào pet khi vào trận (era24_battle.js đọc): sao Chiến Giáp, hình đang mặc, Chiến Thuật của đội
   function battleTag(h, stratType) {
     const w = st.worn[h.uid], a = st.armor[h.uid], b = a && a.star > 0 && arB(h.hero_id), god = Object.keys(st.gods).find(k => st.gods[k].uid === h.uid), s = strat(stratType || 1);
-    return { armor: b ? a.star : 0, armorId: b ? b.fusion_id : 0, fusion: w ? w.id : 0, hide: w && w.hide ? 1 : 0, god: +god || 0,
+    return { armor: b ? a.star : 0, armorId: b ? b.fusion_id : 0, fusion: w ? w.id : 0, hide: w && w.hide ? 1 : 0, god: +god || 0, godStar: god ? st.gods[god].star : 0,
       strat: s.lev > 0 && s.skill > 0 && stratTypes().includes(String(stratType || 1)) ? { type: +stratType || 1, skill: s.skill, star: s.star } : null };
   }
 

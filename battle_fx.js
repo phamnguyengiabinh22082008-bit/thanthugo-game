@@ -79,6 +79,7 @@ function make(env) {
 
   function hurt(t, dmg, eff, flag, opt) {
     opt = opt || {}; let left = Math.max(0, Math.round(dmg));
+    if (has(t, 'hp_lock')) left = 0;   // Chấn Động Thứ Nguyên: máu không thay đổi
     // 【守护】Feraligatr: đồng đội phía dưới gánh giùm % sát thương
     if (!opt.noGuard && !opt.dot && opt.allUnits && left > 0) {
       const gs = (t.st || []).find(s => s.kind === 'guard' && s.rounds > 0 && s.data.by);
@@ -94,7 +95,7 @@ function make(env) {
         }
       }
     }
-    if (!(opt.dot && !F.shieldAbsorbDot) && !opt.bypassShield) left = absorb(t, left, eff);
+    if (!(opt.dot && !F.shieldAbsorbDot) && !opt.bypassShield) { const through = opt.pen ? Math.round(left * opt.pen) : 0; left = through + absorb(t, left - through, eff); }   // pen: phần xuyên khiên
     if (left >= t.hp && has(t, 'undying')) left = Math.max(0, t.hp - 1);
     if (left >= t.hp && typeof opt.onLethal === 'function' && opt.onLethal(t, eff)) left = Math.max(0, t.hp - 1);
     const real = Math.min(left, t.hp); t.hp -= real;
@@ -107,8 +108,8 @@ function make(env) {
     return real;
   }
   function heal(t, amt, eff, vt, stage) {
-    amt = Math.max(0, Math.round(amt * (1 + (vt || view(t)).heal / 10000))); const real = Math.min(amt, t.hpMax - t.hp); if (real <= 0) return 0;
-    t.hp += real; if (eff) eff.push({ index: t.index, show_stage: stage || 2, buff_change: [], attr_change: [{ index: t.index, attr_type: 27, change_flag: 0, value_change: real, value: t.hp }] }); return real;
+    amt = Math.max(0, Math.round(amt * (1 + (vt || view(t)).heal / 10000))); const real = has(t, 'hp_lock') ? 0 : Math.min(amt, t.hpMax - t.hp); if (real <= 0) return 0;
+    t.hp += real; t.roundHealed = (t.roundHealed || 0) + real; if (eff) eff.push({ index: t.index, show_stage: stage || 2, buff_change: [], attr_change: [{ index: t.index, attr_type: 27, change_flag: 0, value_change: real, value: t.hp }] }); return real;
   }
   function setAnger(u, delta, eff, angerMax) {
     if (delta > 0 && has(u, 'no_anger')) return;   // 【短路】Mega Raikou: không thể hồi nộ

@@ -22,6 +22,8 @@ const D2 = require('./battle_d2').make(FXE, CFG);
 const O4 = require('./origin_skills').make({ FXE, TG, R: () => RNG(), clamp, CFG });   // tiểu kỹ + nội tại 4 Origin 303-306 theo cấp chiêu
 
 const A24 = require('./era24_battle').make({ FXE, TG, O4, R: () => RNG(), clamp, CFG });   // Chiến Giáp và Chiến Thuật đời 2024
+const A25 = require('./god_battle').make({ FXE, TG, O4, R: () => RNG(), clamp, CFG, C: CFG_TBL });   // Thần Khí Cổ Đại
+{ const f = O4.onLethal; O4.onLethal = (t, U, eff) => f(t, U, eff) || A25.onLethal(t, eff); }
 
 // ----- kho hiệu ứng theo module (A4 sẽ gom): registerFx('berry', (m, camp) => camp === 1 ? [{type:'stat',stat:1,value:500}, ...] : []) -----
 const FX = {};
@@ -94,6 +96,7 @@ function mkUnit(t, camp, idx) {
     if (x.stat === 1) { u.hp += x.value; u.hpMax += x.value; } else if (x.stat === 2) u.atk += x.value; else if (x.stat === 35) u.spatk += x.value;
     else if (x.stat === 3) u.def += x.value; else if (x.stat === 36) u.spdef += x.value; else if (x.stat === 24) u.spd += x.value; });
   u.hpMax = Math.max(1, u.hpMax); u.hp = Math.max(1, u.hp);
+  A25.init(u, t);  // Thần Khí Cổ Đại
   A24.init(u, t);  // Chiến Giáp: đổi chiêu theo sao
   O4.init(u, t);   // 303-306: mã chiêu theo cấp (t.ol), thiên phú theo thẻ
   return u;
@@ -163,6 +166,7 @@ function simulate(mine, enemy) {
   U.forEach(u => { FXE.startStatuses(u); [u.sk.normal, u.sk.big].forEach(sid => SX.get(sid).effects.filter(e => e.atStart).forEach(e => FXE.add(u, { kind: 'stat', sub: 'speed', rounds: 1, max: 1, pos: true, src: u.index, skill: sid, data: { value: e.value } }, null))); });
   D2.onStart(U); O4.onStart(U);
   const strat1 = A24.stratOf(mine), strat2 = A24.stratOf(enemy);
+  A25.begin(U, st);
   A24.begin(U, st, { strat1, strat2, pvp: enemy.some(t => t && t.pvp) });
   const actors = U.map(u => ({ ...A24.actor(u),
     index: u.index, camp: u.camp, pos: u.pos, type: 1, id: u.card, lv: u.lv, scale: 100,
@@ -195,7 +199,7 @@ function simulate(mine, enemy) {
 
   // thực hiện 1 skill của u -> trả {events:[...], killed}
   function perform(u, sid, ult, forced, depth) {
-    const s = O4.info(u, sid, skillInfo) || A24.info(u, sid, skillInfo) || skillInfo(sid), sx = s.sx, vu = FXE.view(u), eff = [], out = [], counters = [];
+    const s = O4.info(u, sid, skillInfo) || A24.info(u, sid, skillInfo) || skillInfo(sid), sx = s.sx, vu = FXE.view(u), eff = [], out = [], counters = [], counterQ = [];
     const foes = alive(u.camp === 1 ? 2 : 1), friends = alive(u.camp), hits = []; let dealt = 0, killed = 0;
     note(u, sid);
     A24.before(u, sid, ult, depth, eff);
@@ -204,8 +208,8 @@ function simulate(mine, enemy) {
       const strikeCtx = { targetCount: targets.length, foes };
       for (const t of targets) {
         if (t.hp <= 0) continue;
-        const vt = FXE.view(t), tn = A24.tune(u, t, vu), h = tn.miss || A24.guard(u, t, depth, eff) ? { dmg: 0, flag: CFG.flags.dodge, dodge: true } : strike(u, t, s, ult, tn.vu, vt, strikeCtx); st.hits++;
-        if (tn.mul !== 1) h.dmg = Math.max(1, Math.round(h.dmg * tn.mul));
+        const vt = FXE.view(t), tn = A24.tune(u, t, vu), gn = A25.tune(u, t, tn.vu, targets.length, ult ? 'ult' : sid === u.sk.normal ? 'normal' : 'small'), h = tn.miss || A24.guard(u, t, depth, eff) ? { dmg: 0, flag: CFG.flags.dodge, dodge: true } : strike(u, t, s, ult, gn.vu, vt, strikeCtx); st.hits++;
+        if (tn.mul * gn.mul !== 1 && !h.dodge) h.dmg = Math.max(1, Math.round(h.dmg * tn.mul * gn.mul));
         const iron = A24.ironOf(t);
         hits.push({ t, res: h });
         const warded = !h.dodge && O4.ward(t, eff, u);
@@ -214,18 +218,20 @@ function simulate(mine, enemy) {
         const dmMul = O4.directDmgMul(t, eff);
         if (dmMul !== 1) h.dmg = Math.max(1, Math.round(h.dmg * dmMul));
         if (h.crit) st.crit++; if (h.block) st.block++;
-        const sh0 = FXE.shieldOf(t), real = FXE.hurt(t, h.dmg, eff, h.flag, { allUnits: U, onLethal: (tgt, ef) => O4.onLethal(tgt, U, ef) }), shAbs = Math.max(0, sh0 - FXE.shieldOf(t)); st.shieldAbs += shAbs;
+        const sh0 = FXE.shieldOf(t), real = FXE.hurt(t, h.dmg, eff, h.flag, { allUnits: U, pen: gn.pen, onLethal: (tgt, ef) => O4.onLethal(tgt, U, ef) }), shAbs = Math.max(0, sh0 - FXE.shieldOf(t)); st.shieldAbs += shAbs;
         hits[hits.length - 1].real = real + shAbs;
         dealt += real; u.statDmg += real + shAbs; t.statTank += real + shAbs;
         if (u.camp === 1) st.dmgMine += real; else st.dmgEnemy += real;
         if (t.hp > 0 && real > 0 && F.onHitAnger > 0) FXE.setAnger(t, F.onHitAnger, eff, ANGER_MAX);
         if (t.hp <= 0) { killed++; A24.ironDeath(u, iron); D2.onDeath(t, eff, alive(t.camp)); } else D2.onAfterHurt(u, t, eff, friends);
-        O4.attacked(u, t, eff); A24.struck(t);
-        const hb = st.thorns; FXE.onHit(u, t, h, eff, { counter: (d, a, c) => {          // phản kích: d đánh trả a bằng đòn thường
+        O4.attacked(u, t, eff); A24.struck(t); A25.struck(u, t, real, eff);
+        const hb = st.thorns; FXE.onHit(u, t, h, eff, { counter: (d, a, c) => counterQ.push(() => {          // chạy sau khi đòn chính tính xong để máu trong kịch bản đúng thứ tự; phản kích: d đánh trả a bằng đòn thường
+          if (d.hp <= 0 || a.hp <= 0) return;
           const ss = skillInfo(d.sk.normal), tmp = [], hh = strike(d, a, Object.assign({}, ss, { mult: ss.mult * c.data.pct / 100 }), false); st.counter++;
           const cs0 = FXE.shieldOf(a), cr = FXE.hurt(a, hh.dmg, tmp, hh.flag | CFG.flags.back, { allUnits: U, onLethal: (tgt, ef) => O4.onLethal(tgt, U, ef) }), csa = Math.max(0, cs0 - FXE.shieldOf(a));
           d.statDmg += cr + csa; a.statTank += cr + csa;
-          counters.push({ index: [d.index], skill_id: d.sk.normal, event: tmp, relive: [], flag: 1 }); } });
+          if (c.data.healPct && d.hp > 0 && cr > 0) d.statHeal += FXE.heal(d, cr * c.data.healPct / 100, tmp, null, 4);
+          counters.push({ index: [d.index], skill_id: d.sk.normal, event: tmp, relive: [], flag: 1 }); }) });
         if (u.hp <= 0 || eff.length > hb) st.thorns += 0;
       }
       if (u.life > 0 && dealt > 0 && u.hp > 0) {                      // hút máu chỉ số (attr 29): % sát thương gây ra (stage 4=stop để không biến caster thành mục tiêu bị đánh)
@@ -234,7 +240,7 @@ function simulate(mine, enemy) {
     }
     if (ult && !u.o4 && u.lightStacks > 0 && sx.effects.some(e => e.k === 'dmg_bonus' && e.cond === 'light_stacks')) u.lightStacks = 0;
     const act = { u, vu, sx, hits, ult, friends, foes, eff, dealt, depth, isDmg: s.dmg };
-    applyEffects(act); O4.after(act, st, U, r); A24.after(act, sid, ult, depth); killed += hits.filter(h => h.t.hp <= 0 && h.killedByFx).length;
+    applyEffects(act); O4.after(act, st, U, r); A24.after(act, sid, ult, depth); A25.after(act, ult ? 'ult' : sid === u.sk.normal ? 'normal' : 'small', depth); killed += hits.filter(h => h.t.hp <= 0 && h.killedByFx).length;
     killed = hits.filter(h => h.t.hp <= 0).length;
     st.kills += killed;
     // 【渐冻】Calyrex 201306: dính 渐冻 mà tung Nộ -> tự đóng băng 1 hiệp
@@ -255,6 +261,7 @@ function simulate(mine, enemy) {
         FXE.remove(u, st0, eff, 4);
       });
     }
+    counterQ.forEach(f => f());
     out.push({ index: [u.index], skill_id: sid, event: eff, relive: [], flag: 0 }); counters.forEach(c => out.push(c));
     // đòn thêm (D1c): extra_attack (xác suất) và recast_on_kill (tối đa 1 lần)
     if (!depth && u.hp > 0) {
@@ -411,7 +418,7 @@ function simulate(mine, enemy) {
     const events = [];
     // Đẩy hiệu ứng đầu hiệp (D2.onRoundStart) vào buff_event1 thay vì skill_event với skill_id=0 (tránh tạo frame "skip"/hiệu ứng thừa đầu hiệp)
     const rStartEv = []; D2.onRoundStart(r, U, rStartEv); O4.roundStart(r, U, rStartEv); A24.roundStart(r, rStartEv);
-    const scene1 = A24.sceneStart(r), segs = [{ round: 1, buff_event1: [], skill_event: events, buff_event2: [] }]; let cur = events;
+    const scene1 = A24.sceneStart(r).concat(A25.roundStart(r)), segs = [{ round: 1, buff_event1: [], skill_event: events, buff_event2: [] }]; let cur = events;
     const startBuffEv = rStartEv.map(x => ({ index: x.index, buff_index: 0, buff_id: 1, remain_round: 0, attr_change: x.attr_change || [], buff_change: x.buff_change || [] }));
     const order = U.filter(u => u.hp > 0).map(u => ({ u, k: FXE.view(u).spd + (CFG.speedJitter ? RNG() * CFG.speedJitter : 0), tie: RNG() })).sort((a, b) => b.k - a.k || a.tie - b.tie).map(x => x.u);   // tốc độ hiệu dụng (có buff/debuff tốc) cao ra đòn trước
     if (r === 1) st.order = order.map(u => u.index);
@@ -419,6 +426,7 @@ function simulate(mine, enemy) {
       if (u.hp <= 0 || !alive(1).length || !alive(2).length) continue;
       const stv = A24.turnBegin(u);                                                             // Tĩnh Điện của Pikachu nổ trước lượt của mục tiêu
       if (stv) { cur = []; segs.push({ round: segs.length + 1, buff_event1: stv, skill_event: cur, buff_event2: [] }); if (u.hp <= 0) continue; }
+      const gods = A25.turnStart(u); if (gods) cur.push(gods);                                  // thần khí tung đầu lượt
       const pre = []; pre.plain = true;
       O4.turnStart(u, r, pre);                                                                 // Necrozma tự giải khống chế
       const g = FXE.gate(u);
@@ -426,14 +434,15 @@ function simulate(mine, enemy) {
         const skipEv = [];
         O4.skipped(u, g, r, pre, skipEv); FXE.consumeCtl(u, pre); A24.actionEnd(u, skipEv, false); st.ctlSkip++;
         cur.push({ index: [u.index], skill_id: 0, event: [{ index: u.index, show_stage: 1, buff_change: pre, attr_change: [] }, ...skipEv], relive: [], flag: 0 }); continue; }
-      let ult = u.anger >= ANGER_MAX && g.ult && !(u.ultCd > 0);
+      const quiet = A25.onlyNormal(u);                                                          // Nghiệp Hỏa Đốt Trời: hiệp ẩn nhẫn chỉ đánh thường
+      let ult = u.anger >= ANGER_MAX && g.ult && !(u.ultCd > 0) && !quiet;
       if (!g.normal && !ult) {                                                                // tê liệt: chỉ còn đại chiêu, chưa đủ nộ thì mất lượt
         const skipEv = []; FXE.consumeCtl(u, pre); A24.actionEnd(u, skipEv, false); st.ctlSkip++;
         cur.push({ index: [u.index], skill_id: 0, event: [{ index: u.index, show_stage: 1, buff_change: pre, attr_change: [] }, ...skipEv], relive: [], flag: 0 }); continue; }
       let forced = null;
       if (g.taunted && !A24.noTaunt(u)) { const by = U.find(x => x.index === g.taunted && x.hp > 0); if (by) { forced = [by]; ult = false; } }   // bị chế giễu: chỉ đánh thường vào người chế giễu
       if (g.confuse) { const mates = alive(u.camp).filter(x => x !== u); if (mates.length) { forced = [mates[rnd(0, mates.length - 1)]]; ult = false; } }   // hỗn loạn: đánh thường đồng đội
-      const sid = ult ? u.sk.big : O4.pickSmall(u, ult, forced, g, r) || A24.pickSmall(u, ult, forced, g) || u.sk.normal;
+      const sid = ult ? u.sk.big : quiet ? u.sk.normal : O4.pickSmall(u, ult, forced, g, r) || A24.pickSmall(u, ult, forced, g) || u.sk.normal;
       const before = U.filter(x => x.hp > 0);
       const res = perform(u, sid, ult, forced, 0);
       FXE.consumeCtl(u, pre);
@@ -445,11 +454,14 @@ function simulate(mine, enemy) {
       if (res.killed && (F.onKill + u.angerOnKill) > 0) u.anger = Math.min(ANGER_MAX, u.anger + (F.onKill + u.angerOnKill) * res.killed);
       eff2.push({ index: u.index, show_stage: 1, buff_change: [], attr_change: [{ index: u.index, attr_type: 26, change_flag: 0, value_change: u.anger - oldA, value: u.anger }] });
       res.events[0].event.push(...eff2);
+      A25.flush(res.events[res.events.length - 1].event);
+      if (A25.again(u)) order.splice(order.lastIndexOf(u) + 1, 0, u);                           // Ánh Dương: đủ 3 tầng thì được thêm một lượt
       A24.actionEnd(u, res.events[res.events.length - 1].event, true);
       res.events.forEach(ev => cur.push(ev));
     }
     const endEv = FXE.tickEnd(U);   // dot/hot, giảm hiệp, hết hạn
     D2.onRoundEnd(U, endEv); O4.roundEnd(r, U, endEv); A24.roundEnd(r, endEv);
+    const godEnd = []; A25.roundEnd(r, godEnd); godEnd.forEach(x => endEv.push({ index: x.index, buff_index: 0, buff_id: 1, remain_round: 0, attr_change: x.attr_change, buff_change: x.buff_change }));
     segs[segs.length - 1].buff_event2 = endEv;
     const scene2 = A24.sceneEnd(r);
     endEv.forEach(ev => ev.attr_change.forEach(c => { if (c.value_change < 0) st.dotDmg -= c.value_change; }));
