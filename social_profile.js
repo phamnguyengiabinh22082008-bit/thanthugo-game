@@ -361,6 +361,10 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     },
     4383: (r, send) => {
       const tid = +r.title_id || 1;
+      try {
+        const tb = (C.get('title_basic_json') || {})[tid];
+        if (tb && tb.item_id && BAG.count(tb.item_id) > 0) BAG.takeItems([[tb.item_id, 1]], send);
+      } catch {}
       if (!st.titles[tid]) st.titles[tid] = { title_id: tid, status: 0, valid_time: 0, title_stage: 1, bonusOn: true };
       else st.titles[tid].bonusOn = true;
       recalcAll(send);
@@ -370,8 +374,18 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     4385: (r, send) => {
       const tid = +r.title_id || 1;
       if (!st.titles[tid]) st.titles[tid] = { title_id: tid, status: 0, valid_time: 0, title_stage: 1, bonusOn: true };
+      let maxStg = 10;
+      try {
+        const stgMap = (C.get('title_up_stage_json') || {})[tid];
+        if (stgMap) maxStg = Math.max(...Object.keys(stgMap).map(Number).filter(n => n > 0), 1);
+      } catch {}
+      if ((st.titles[tid].title_stage || 1) >= maxStg) return send(4385, { result: 2 });
+      try {
+        const tb = (C.get('title_basic_json') || {})[tid];
+        if (tb && tb.item_id && BAG.count(tb.item_id) > 0) BAG.takeItems([[tb.item_id, 1]], send);
+      } catch {}
       st.titles[tid].bonusOn = true;
-      st.titles[tid].title_stage = Math.min(10, (st.titles[tid].title_stage || 1) + 1);
+      st.titles[tid].title_stage = Math.min(maxStg, (st.titles[tid].title_stage || 1) + 1);
       recalcAll(send);
       send(4385, { result: 0 });
       send(4384, { title_list: [st.titles[tid]] });
@@ -497,10 +511,20 @@ function make(ctx) { // ctx: { role, heroes, live, heroOf, lineup, BAG, G, B, PV
     send(4730, { medal_id: st.medalId, medal_list: st.medals });
   }
 
+  function unlockTitle(tid, send) {
+    const id = +tid || 0;
+    if (!id) return;
+    if (!st.titles[id]) st.titles[id] = { title_id: id, status: 0, valid_time: 0, title_stage: 1, bonusOn: true };
+    else st.titles[id].bonusOn = true;
+    recalcAll(send);
+    if (send) send(4384, { title_list: [st.titles[id]] });
+  }
+
   return {
     handlers: H,
     pushInit,
     recalcAll,
+    unlockTitle,
     dump: () => ({ v: 1, st }),
     load: d => {
       if (d && d.st) {

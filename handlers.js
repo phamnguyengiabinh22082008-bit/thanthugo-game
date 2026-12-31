@@ -28,6 +28,7 @@ const FSM = require('./fashion');
 const TTM = require('./trainer_treasure');
 const PVEM = require('./pve');
 const EVM = require('./events');
+const ACTM = require('./activities');
 const SHOPM = require('./shop_auction');
 const STM = require('./stone');
 const QKM = require('./quick_afk');
@@ -417,16 +418,17 @@ function createSession(opts = {}) {
   OR.load(sv && sv.origin);
   A4.add('origin', h => OR.battleData(h));
 
-  const FS = FSM.make({ G, heroes: () => heroes });
+  let SP = null;
+  const FS = FSM.make({ G, heroes: () => heroes, BAG, role, unlockTitle: (tid, send) => SP && SP.unlockTitle(tid, send) });
   if (sv && sv.fashion) FS.load(sv.fashion);
 
-  const TT = TTM.make({ G, heroes: () => heroes, role });
+  const TT = TTM.make({ G, heroes: () => heroes, role, BAG });
   if (sv && sv.trainerTreasure) TT.load(sv.trainerTreasure);
 
   let PVE = null;
   const SHPA = SHOPM.make({ role, BAG, OB, OBM, bag });
   if (sv && sv.shopAuction) SHPA.load(sv.shopAuction);
-  const EV = EVM.make({ BAG });
+  const EV = EVM.make({ BAG, role });
   if (sv && sv.events) EV.load(sv.events);
   STN = STM.make({ heroOf, G, heroes: () => heroes, onHeroMutated });
   heroes.forEach(STN.ready);
@@ -452,8 +454,10 @@ function createSession(opts = {}) {
   if (sv && sv.quick) QK.load(sv.quick);
   PVE = PVEM.make({ role, BAG, B, myTeam, lineup: () => lineup, getCampGroups, buildTeamFromHeroList, heroOf, heroes: () => heroes, PVP, getStage: () => stage, getCurDun: () => curDun, getGuildName: () => GLD ? GLD.myGuildName() : '' });
   if (sv && sv.pve) PVE.load(sv.pve);
-  const SP = SPM.make({ role, heroes, live, heroOf, lineup: () => lineup, BAG, G, B, PVP, PVE, TK, isFreshMP, isAdmin, getCurDun: () => curDun, getStage: () => stage, getChestScore: t => chestScore[t] || 0, hub });
+  SP = SPM.make({ role, heroes, live, heroOf, lineup: () => lineup, BAG, G, B, PVP, PVE, TK, isFreshMP, isAdmin, getCurDun: () => curDun, getStage: () => stage, getChestScore: t => chestScore[t] || 0, hub });
   if (sv && sv.social) SP.load(sv.social);
+  const ACT = ACTM.make({ role, BAG, B, PVP, BX, getStage: () => stage, getCurDun: () => curDun, live, myTeam });
+  if (sv && sv.activities) ACT.load(sv.activities);
   const RB = RBM.make({ role, heroOf, lineup: () => lineup, myTeam, heroes, BASE_N, POOL, BAG, G, LV, B, PVP, getGuildName: () => GLD ? GLD.myGuildName() : '', hub, isCoopBound: u => OR && OR.isCoopBound(u), onHeroMutated });
   if (sv && sv.rebornModes) RB.load(sv.rebornModes);
   const SU = SUM.make({ role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PVP, isFreshNewbie: isFreshMP && !sv, getCurDun: () => curDun, myTeam, lineup: () => lineup, hub, getGuildId: () => GLD ? GLD.myGuildId() : 0 });
@@ -670,15 +674,10 @@ function createSession(opts = {}) {
       [20, 1201, 1202, 1203, 1204, 1205, 1206].forEach(t => send(5015, camp(t)));
       send(10003, afkInfo());
       send(4331, chestList());
-      // Kích hoạt nút Mã đổi quà (Giftcode) trong Cài đặt -> ActGiftCardPanel (act_type=4, entrance=0 không tạo icon thừa ngoài sảnh)
-      send(9000, {
-        act_list: [{
-          uid: 4, act_type: 4, cls: 'ActGiftCardPanel', sort: 1, entrance: 0,
-          icon: '', name: 'Mã đổi quà', begin_time: 1, end_time: 2147483640,
-          show_end_time: 2147483640, is_old: 1, is_extra_icon: 0, limit_lev: 1,
-          sub_type: 0, args: [], help: '',
-        }],
-      });
+      ACT.pushInit(send);
+      FS.pushInit(send);
+      TT.pushInit(send);
+      send(4691, BRA.info());
       send(3011);
     },
     5001: (r, send) => send(5001, { hero_list: live() }),
@@ -689,7 +688,7 @@ function createSession(opts = {}) {
 
   const bagAll = () => { const b = BR.bagList(); b.bag_list = b.bag_list.concat(OB.bagItems(), SH.bagItems(), AG.bagItems()); return b; };
   Object.assign(M, BR.handlers, OB.handlers, { 4021: (r, send) => send(4021, bagAll()) });
-  Object.assign(M, SR.handlers, POT.handlers, BRA.handlers, SH.handlers, WP.handlers, GE.handlers, AG.handlers, OR.handlers, FS.handlers, TT.handlers, PVE.handlers, SHPA.handlers, EV.handlers, STN.handlers);
+  Object.assign(M, SR.handlers, POT.handlers, BRA.handlers, SH.handlers, WP.handlers, GE.handlers, AG.handlers, OR.handlers, FS.handlers, TT.handlers, PVE.handlers, SHPA.handlers, ACT.handlers, EV.handlers, STN.handlers);
   Object.assign(M, GCX.handlers, AFK.handlers, QK.handlers, TK.handlers, PVP.handlers, GLD.handlers, SP.handlers, RB.handlers, SU.handlers, PM.handlers, CI.handlers, CE.handlers, { 4341: BX.handlers[4341], 4342: BX.handlers[4342], 4027: BX.handlers[4027] });
 
   const _15010 = M[15010];
@@ -727,19 +726,26 @@ function createSession(opts = {}) {
     crossEndgame: CE.dump(), soulHeart: SH.dump(), weapon: WP.dump(),
     godEqm: GE.dump(), advGod: AG.dump(), origin: OR.dump(), fashion: FS.dump(),
     trainerTreasure: TT.dump(), pve: PVE.dump(), shopAuction: SHPA.dump(),
-    events: EV.dump(), stone: STN.dump(), berry: BR.dump(), orb: OB.dump(),
+    events: EV.dump(), activities: ACT.dump(), stone: STN.dump(), berry: BR.dump(), orb: OB.dump(),
     star: SR.dump(), potential: POT.dump(), bracelet: BRA.dump(),
   });
 
   // Bọc mọi handler: kích hoạt đúng A4 session (tránh trộn hiệu ứng trận giữa 2 người chơi), lưu save & cập nhật WorldHub!
-  const PROFILE_OPS = new Set(['3004', '4002', '4003', '4004', '4028', '5003', '5005', '5006', '5011', '5016', '5071', '5151', '5152', '5161', '5162', '5221', '5223', '8003', '8004', '8014', '8020', '9310', '10002', '12020']);
+  const PROFILE_OPS = new Set(['3004', '4002', '4003', '4004', '4028', '4382', '4383', '4385', '4553', '4554', '4555', '4572', '4573', '4671', '4673', '4674', '4676', '4677', '4678', '4679', '4692', '4693', '4694', '5003', '5005', '5006', '5011', '5016', '5071', '5151', '5152', '5161', '5162', '5221', '5223', '8003', '8004', '8014', '8020', '9310', '10002', '12020']);
   const FLUSH_OPS = new Set([
-    '4028', '4252', '4330', '4332', '4333', '4342', '4352', '4354',
+    '4028', '4252', '4330', '4332', '4333', '4335', '4342', '4346', '4352', '4354',
+    '4382', '4383', '4385', '4553', '4554', '4555', '4572', '4573',
+    '4671', '4673', '4674', '4675', '4676', '4677', '4678', '4679',
+    '4692', '4693', '4694', '4742',
     '5005', '5006', '5016', '5082', '5085', '5086',
     '5131', '5132', '5133', '5134', '5135', '5136', '5137',
     '5151', '5152', '5161', '5162', '5179',
     '5221', '5222', '5223', '5225', '5226', '5227', '5228', '5229',
-    '9310', '10002', '10077', '10078', '10079', '14287',
+    '9102', '9112', '9113', '9114', '9122', '9142', '9152', '9161', '9162', '9171', '9181', '9184', '9191', '9192',
+    '9242', '9243', '9246', '9251', '9261', '9271', '9272', '9281', '9310', '9341', '9352', '9392', '9393', '9394', '9395', '9396',
+    '9412', '9422', '9432', '9472', '9502', '9532', '9593', '9595', '9612', '9653', '9654', '9657', '9662', '9742', '9745', '9752', '9757', '9763', '9764',
+    '9837', '9838', '9839', '9842', '9848', '9851', '9856', '9867', '9884', '9885', '9892', '9893', '9902', '9903', '9907',
+    '10002', '10077', '10078', '10079', '14287',
   ]);
   Object.keys(M).forEach(k => {
     const f = M[k];

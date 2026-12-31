@@ -97,11 +97,11 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
     return {
       role_id: role.role_id || 1,
       role_icon: role.role_icon || { face_id: 1, frame_id: 0 },
-      fashion_use_list: [],
+      fashion_use_list: Array.isArray(role.fashion_use_list) ? role.fashion_use_list : [],
       name: role.name || 'Binh',
       srv_id: role.srv_id || 1,
       power: teamPower(),
-      vip_lev: role.vip_lev || 20,
+      vip_lev: role.vip_lev !== undefined ? role.vip_lev : 20,
       lev: role.lev || 200,
       guild_name: gname || '',
       title_list: [],
@@ -109,7 +109,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
       taoist_id: 0,
       medal_list: [],
       token_list: [],
-      claw_lev: 1,
+      claw_lev: role.claw_lev || 1,
     };
   }
 

@@ -8,7 +8,7 @@ const path = require('path');
 const C = require('./cfg');
 const ST = require('./star_tables.json');
 
-const ADMIN_KIT_VERSION = 5;
+const ADMIN_KIT_VERSION = 6;
 
 let _tplSave = null;
 function loadTemplateSave() {
@@ -186,18 +186,42 @@ function buildAdminFullSave(heroes, G, roleName) {
   });
   const origin = { v: 2, origin: originMap, shareSlots: {} };
   const bracelet = clone(tpl.bracelet) || { v: 1, lev: 200, cr: { 1: 40, 2: 40, 3: 40, 4: 40, 5: 40 }, gift: true };
-  const fashion = clone(tpl.fashion) || { v: 1, state: {} };
-  const trainerTreasure = clone(tpl.trainerTreasure) || {
-    v: 1, claw: 200,
+  const fashion = {
+    v: 2,
+    state: {
+      1: { star: 0, exp: 0, use: 3, stages: { 3: 5, 4: 5, 5: 5 } },
+      2: { star: 20, exp: 0, use: 2, stages: { 2: 5, 3: 5, 5: 5 } },
+      3: { star: 20, exp: 0, use: 3, stages: { 3: 5, 4: 5 } },
+      4: { star: 20, exp: 0, use: 5, stages: { 5: 5, 8: 5 } },
+    },
+    activeSuits: { 1: [2, 3, 4], 2: [2, 3, 4] },
+  };
+  const trainerTreasure = {
+    v: 2, claw: 200,
     list: {
-      1: { type: 1, lev: 200, qua: 5, refine_lev: 30, skill_lev: 5, debris_lev: 4, race: 1 },
-      2: { type: 2, lev: 200, qua: 5, refine_lev: 30, skill_lev: 5, debris_lev: 4, race: 2 },
-      3: { type: 3, lev: 200, qua: 5, refine_lev: 30, skill_lev: 5, debris_lev: 4, race: 3 },
+      1: { type: 1, lev: 200, qua: 5, refine_lev: 20, skill_lev: 5, debris: 4, race_list: [1] },
+      2: { type: 2, lev: 200, qua: 5, refine_lev: 20, skill_lev: 5, debris: 4, race_list: [2] },
+      3: { type: 3, lev: 200, qua: 5, refine_lev: 20, skill_lev: 5, debris: 4, race_list: [3] },
+      4: { type: 4, lev: 200, qua: 5, refine_lev: 20, skill_lev: 5, debris: 4, race_list: [4] },
+      5: { type: 5, lev: 200, qua: 5, refine_lev: 20, skill_lev: 5, debris: 4, race_list: [5] },
+      6: { type: 6, lev: 200, qua: 5, refine_lev: 20, skill_lev: 5, debris: 4, race_list: [1] },
     },
   };
 
-  // 9. Túi đồ Full Max mọi tài nguyên & nguyên liệu + 200 lần mở rộng túi Pet (không bao giờ đầy ô túi)
-  const bag = Object.assign({}, clone(tpl.bag) || {}, {
+  // 9. Túi đồ Full Max mọi tài nguyên & nguyên liệu Trainer/Fashion/Châu Báu + 200 lần mở rộng túi Pet
+  const trainerMats = {
+    21102: 999999, 21103: 999999, 21104: 999999,
+    21201: 9999999, 21202: 9999999,
+    21300: 9999999, 21301: 99999, 21302: 99999, 21303: 99999, 21304: 99999,
+    21501: 999, 21502: 999, 21503: 999, 21504: 999, 21505: 999, 21506: 999,
+  };
+  for (let t = 1; t <= 6; t++) for (let p = 1; p <= 4; p++) trainerMats[21400 + t * 10 + p] = 999;
+  for (let i = 1; i <= 18; i++) trainerMats[61000 + i] = 50;
+  for (let i = 1; i <= 20; i++) trainerMats[62000 + i] = 50;
+  for (let i = 1; i <= 22; i++) trainerMats[63000 + i] = 50;
+  for (let i = 1; i <= 23; i++) trainerMats[64000 + i] = 50;
+
+  const bag = Object.assign({}, clone(tpl.bag) || {}, trainerMats, {
     27: 999999999, 20601: 9999999, 29: 9999999, 16: 9999999, 19: 9999999, 43: 999999, 51: 9999999,
     90: 9999999, 92: 99999, 93: 999999, 94: 9999999,
     10006: 9999, 10007: 9999, 10012: 9999999, 10019: 9999, 10020: 9999, 10021: 9999, 10022: 9999,
