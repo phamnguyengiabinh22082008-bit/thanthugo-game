@@ -156,5 +156,9 @@ const R=[
   '_resHeroArmorUpLev=function(t){var i=t.data;if(i.result){var _m={1:"Chiến Giáp đã tối đa cấp!",2:"Không đủ Chip Năng Lượng!"}[i.result];_m&&e.UIHelper.floatText(_m)}'],
  [/_resEcologyDonateAddExp=function\(t\)\{var i=t\.data;/,
   '_resEcologyDonateAddExp=function(t){var i=t.data;if(i.result){var _m={1:"Pet này không quyên tặng được!"}[i.result];_m&&e.UIHelper.floatText(_m)}'],
+ // 9 Ô Kho Báu chỉ hiện khi máy gắn được Alipay: bỏ điều kiện đó
+ [/41!=t\.act_type\|\|e\.GameSDK\.canBindAlipay\(\)/,'!0'],
+ // Biểu tượng Vượt Ải: hình chữ word__008/009 không còn hợp khung mới, dùng hình thường
+ [/case 1:n\.pic="word__009\.png";break;case 2:n\.pic="word__008\.png"/,'case 1:case 2:n.pic="home_btn_jxcc.png"'],
 ];
 module.exports=function(d){let n=0;R.forEach(([re,to])=>{if(re.test(d)){re.lastIndex=0;d=d.replace(re,()=>to);n++;}});return {d,n,total:R.length};};

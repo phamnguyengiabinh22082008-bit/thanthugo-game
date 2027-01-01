@@ -162,6 +162,16 @@ function translateText(str) {
 }
 
 let cachedLangBuf = null;
+// Câu dịch đúng nhưng dài hơn chỗ vẽ sẵn cho chữ Hán, đã thấy tràn hoặc đè trên màn: nói gọn lại
+Object.assign(EXACT_KEY_VI, {
+  '防守阵容': 'Đội thủ', '返回最新一层': 'Tầng mới nhất', '拍卖记录': 'Nhật ký', '免费刷新%s次': 'Miễn phí %s lần', '免费刷新': 'Miễn phí', '玩家称号 : ': 'Danh hiệu:',
+  '剩余开发力:': 'Sức khai phá:', '本赛季锁定等级：': 'Khóa ở cấp:', '赛季天气主题:': 'Thời tiết:', '赛季天气：': 'Thời tiết:', '从下方列表添加宠物吧': 'Chọn Pet ở dưới', '活动结束：': 'Kết thúc:', '距离活动结束': 'Kết thúc sau',
+  '提升<font color=0xeb6100>至尊等级</font>可增加点金的金币获取量': '<font color=0xeb6100>Cấp Chí Tôn</font> càng cao nhận càng nhiều Vàng', '，必定召唤': ', chắc ra', '再通%d关可得': 'Qua %d ải nữa', '再通100关可得': 'Qua 100 ải nữa',
+  '天王积分：%d': 'Điểm: %d', '天王积分': 'Điểm', '竞技积分：': 'Điểm:', '竞技积分: 568900': 'Điểm: 568900', '拥有神器：': 'Đang có:', '拥有神器：%d': 'Đang có: %d', '默认排序': 'Mặc định', '切换展示': 'Đổi ảnh',
+  '弱点-物攻': 'Yếu: Vật Lý', '弱点-特攻': 'Yếu: Phép', '弱点-控制': 'Yếu: Khống Chế', '可消耗': 'Tốn ', '打败馆长可以获得：': 'Hạ Hội Trưởng nhận:', '时装：': 'T.Trang:',
+  '每日<font color=0x0a8c41>刷新3次</font>，每次刷新都会重置剩余次数': 'Mỗi ngày <font color=0x0a8c41>làm mới 3 lần</font>, lượt nhận đầy lại',
+  '前往挑战': 'Khiêu chiến', '待出发~': 'Chờ đi~', '待出发': 'Chờ đi',
+});
 function patchLangVi(rawBuf) {
   if (cachedLangBuf) return cachedLangBuf;
   try {
@@ -171,8 +181,11 @@ function patchLangVi(rawBuf) {
         obj[k] = EXACT_KEY_VI[k];
       } else if (typeof obj[k] === 'string') {
         obj[k] = translateText(obj[k]);
+        // chỗ ghi giờ còn lại chỉ vừa 4 chữ Hán: nói gọn để không đè lên số giờ đứng ngay sau
+        if (/剩余时间|倒计时|长期有效/.test(k) && k.length < 24) obj[k] = obj[k].replace(/Thời gian còn lại|Thời gian còn(?! lại)/, 'Còn lại').replace(/Hiệu quả lâu dài/, 'Lâu dài');
       }
     }
+    for (const k of ['待出发~', '待出发']) if (!obj[k]) obj[k] = EXACT_KEY_VI[k];
     return cachedLangBuf = Buffer.from(JSON.stringify(obj), 'utf8');
   } catch (e) {
     console.log('[ViPatch] Lỗi xử lý language_vi:', e.message);
@@ -284,6 +297,9 @@ function patchThemeJs(rawBuf) {
     part('/strategy/StrategyStarUpPage.exml', 22500, x => x.replace(/t\.x = 52\.5;/g, 't.x = 98;').replace(/t\.x = 52;/g, 't.x = 98;').replace(/t\.right = 161;/, 't.x = 14;').replace(/t\.horizontalCenter = -146\.5;\s*t\.left = 43;/, 't.left = 26;'));
     part('/HeroFusionPanel.exml', 21000, x => x.replace(/"Hiệu Quả Dị Giới"/g, '"Hiệu Quả"').replace(/"Kỹ Năng Dung Hợp"/g, '"Kỹ Năng"'));
     for (const q of ['/CommonTabButton14.exml', '/CommonTabButton3.exml']) part(q, 4500, x => x.replace(/t\.size = 22;/, 't.size = 20;').replace(/t\.width = 60;/, 't.width = 74;').replace(/t\.x = 18;/, 't.x = 11;'));
+    // Thành: sự kiện xếp hàng ngang dưới ảnh đại diện, 7 hình một hàng, dùng khung hình của cột phải cũ (có chấm đỏ, nhãn Mới, giờ còn lại)
+    part('/mainPanel/IconPanel.exml', 36000, x => x.replace(/(_listArea1 = t;[\s\S]{0,60}?)t\.scaleX = 0\.86;(\s*)t\.scaleY = 0\.86;([\s\S]{0,80}?)\$Skin2120;/, '$1t.scaleX = 0.8;$2t.scaleY = 0.8;$3$Skin2122;').replace(/t\.requestedColumnCount = 6;/, 't.requestedColumnCount = 7;')
+      .replace(/(_scroller1 = t;\s*)t\.left = 10;([\s\S]{0,90}?)t\.top = 130;/, '$1t.left = 50;$2t.top = 96;').replace(/(_btnFold1 = t;[\s\S]{0,40}?)t\.left = 27;(\s*)t\.top = 93;/, '$1t.left = 4;$2t.top = 112;$2t.scaleX = 0.8;$2t.scaleY = 0.8;'));
     // tên vật phẩm dưới ô trong Túi: hai dòng vừa bề ngang ô, không đè sang ô bên
     part('/ItemGrid1.exml', 5600, x => x.replace(/(_labelName = t;[\s\S]{0,160}?)t\.size = 18;([\s\S]{0,200}?)t\.y = 116;/, (m, h, k) => h + 't.size = 14;' + k + 't.width = 114; t.height = 30; t.maxDisplayedLines = 2; t.y = 110;'));
     // thẻ Chiến Thuật đầu trận: tên tiếng Việt dài hơn, thu chữ để không đè biểu tượng và không sót lại khi thẻ trượt đi

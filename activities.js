@@ -70,11 +70,10 @@ function buildActHeaders() {
     mk(122, 22, 'ActVipDailyPage', 5, 1, 'icon_word_vip_sign_0001.png', 'Quà VIP Ngày'),
     mk(109, 9, 'ActCountChargePage', 6, 1, 'icon_cumulative_0001.png', 'Tích Nạp Quà'),
     mk(156, 56, 'ActDayChargeNewPage', 7, 1, 'icon_word_mrlc.png', 'Nạp Hàng Ngày'),
-    mk(102, 2, 'ActDirectBuyGiftPage', 8, 1, 'icon_word_zglb.png', 'Gói Ưu Đãi'),
+    mk(102, 2, 'ActDirectBuyGiftPage2', 8, 1, 'icon_word_zglb.png', 'Gói Ưu Đãi'),
     mk(125, 25, 'ActRebateDailyPage', 9, 1, 'icon_word_ttfl.png', 'Hoàn Trả Ngày'),
     mk(195, 95, 'ActMustBuyPage', 10, 1, 'icon_word_mrbg.png', 'Quà Tất Yếu'),
     mk(1104, 104, 'ActWorthyInvestmentPage', 11, 1, 'icon_word_cztz.png', 'Siêu Đầu Tư'),
-    mk(116, 16, 'ActSaleMallPage', 12, 1, 'icon_word_thsc.png', 'Cửa Hàng Sale'),
 
     // === CỤM SỰ KIỆN LỄ HỘI (entrance=2 -> nút Lễ Hội -> ActPanel) ===
     mk(217, 17, 'ActHappyExchangePage', 1, 2, 'icon_word_exchange_0001.png', 'Đổi Quà Vui Vẻ'),
@@ -127,21 +126,21 @@ function buildHomeIcons() {
     panel: opts.panel || '',
   });
   return [
-    // Area 3 (Thanh sự kiện góc phải trên sảnh chính — dùng đúng HomeIconRedType ID & red_type=0 tránh lỗi _bmlNum)
-    mk(32, 'Hoạt Động', 3, 1, 'home_btn_xshd.png', { is_panel: 2, entrance: 1, panel: 'act1' }),
-    mk(33, 'Lễ Hội', 3, 2, 'home_btn_kfqd.png', { is_panel: 2, entrance: 2, panel: 'act1' }),
-    mk(36, 'Sự Kiện Mới', 3, 3, 'home_btn_hlsd.png', { is_panel: 2, entrance: 4, panel: 'act1' }),
-    mk(38, 'Quay Kỳ Tích', 3, 11, 'home_btn_zszp2.png', { is_panel: 1, fatype: '{93,0}', panel: 'act_miracle_dial' }),
-    mk(31, '7 Ngày', 3, 3, 'home_btn_7.png', { is_panel: 1, fatype: '{18,0}', panel: 'act_seven_days' }),
-    mk(3, 'Nạp Đầu', 3, 4, 'home_btn_sc.png', { is_panel: 1, fatype: '{10,0}', panel: 'act_first_charge' }),
-    mk(7, 'Chiến Lệnh', 3, 5, 'home_btn_sqtz.png', { is_panel: 1, fatype: '{34,0}', panel: 'act_fight_token' }),
-    mk(35, 'Vòng Quay', 3, 6, 'home_btn_qjzp.png', { is_panel: 1, fatype: '{15,0}', panel: 'act_dial' }),
-    mk(107, 'Thời Trang Free', 3, 7, 'home_btn_cmlx.png', { is_panel: 1, fatype: '{99,0}', panel: 'act_free_fashion' }),
-    mk(9, 'Thời Trang VIP', 3, 8, 'home_btn_sztm.png', { is_panel: 2, entrance: 5, panel: 'act_fashion_sell' }),
-    mk(44, 'Mèo Chiêu Tài', 3, 9, 'home_btn_zcm.png', { is_panel: 1, fatype: '{6,0}', panel: 'act_lucky_cat' }),
-    mk(110, 'Quà Nạp 7 Ngày', 3, 10, 'home_btn_7rhl.png', { is_panel: 1, fatype: '{98,0}', panel: 'act_seven_days_charge' }),
-    // Area 1 (Góc trái trên — Vượt Ải Giới Hạn)
-    mk(2, 'Vượt Ải', 1, 1, 'word__009.png', { is_panel: 1, fatype: '{19,0}', panel: 'act_time_limit_tasks' }),
+    // Mọi sự kiện nằm ở khu 1: hàng ngang dưới ảnh đại diện, 7 hình một hàng (vi_patch.js sửa khung). Giữ red_type=0, khung này không có ô số
+    // Số thứ ba là khu, số thứ tư là thứ tự
+    mk(32, 'Hoạt Động', 1, 1, 'home_btn_xshd.png', { is_panel: 2, entrance: 1, panel: 'act1' }),
+    mk(33, 'Lễ Hội', 1, 2, 'home_btn_kfqd.png', { is_panel: 2, entrance: 2, panel: 'act1' }),
+    mk(36, 'Sự Kiện Mới', 1, 3, 'home_btn_hlsd.png', { is_panel: 2, entrance: 4, panel: 'act1' }),
+    mk(38, 'Quay Kỳ Tích', 1, 8, 'home_btn_zszp2.png', { is_panel: 1, fatype: '{93,0}', panel: 'act_miracle_dial' }),
+    mk(31, '7 Ngày', 1, 4, 'home_btn_ztmb.png', { is_panel: 1, fatype: '{18,0}', panel: 'act_seven_days' }),
+    mk(3, 'Nạp Đầu', 1, 5, 'home_btn_sc.png', { is_panel: 1, fatype: '{10,0}', panel: 'act_first_charge' }),
+    mk(7, 'Chiến Lệnh', 1, 6, 'home_btn_cwzl.png', { is_panel: 1, fatype: '{34,0}', panel: 'act_fight_token' }),
+    mk(35, 'Vòng Quay', 1, 7, 'home_btn_qjzp.png', { is_panel: 1, fatype: '{15,0}', panel: 'act_dial' }),
+    mk(107, 'Thời Trang Free', 1, 9, 'home_btn_jbsz.png', { is_panel: 1, fatype: '{99,0}', panel: 'act_free_fashion' }),
+    mk(9, 'Thời Trang VIP', 1, 10, 'home_btn_sztm.png', { is_panel: 2, entrance: 5, panel: 'act_fashion_sell' }),
+    mk(44, 'Mèo Chiêu Tài', 1, 11, 'home_btn_zcm.png', { is_panel: 1, fatype: '{6,0}', panel: 'act_lucky_cat' }),
+    mk(110, 'Quà Nạp 7 Ngày', 1, 12, 'home_btn_7rhl.png', { is_panel: 1, fatype: '{98,0}', panel: 'act_seven_days_charge' }),
+    mk(2, 'Vượt Ải', 1, 13, 'home_btn_jxcc.png', { is_panel: 1, fatype: '{19,0}', panel: 'act_time_limit_tasks' }),
   ];
 }
 
@@ -686,7 +685,7 @@ function make(ctx) {
     9101: (r, send) => {
       const lev = getRoleLev();
       send(9101, {
-        result: 0, uid: +r.uid || 101, charge_id: 10301, is_buy: st.growthBought,
+        result: 0, banner: 'resource/assets/gameui/33_act/22_growth_fund/bg_growth_fund_0002.png', uid: +r.uid || 101, charge_id: 10301, is_buy: st.growthBought,
         growth_fund_list: GROWTH_TASKS.map(t => ({
           task_id: t.task_id,
           status: st.growthDrawn.includes(t.task_id) ? 2 : (st.growthBought && lev >= t.target ? 1 : 0),
@@ -710,7 +709,7 @@ function make(ctx) {
     9756: (r, send) => {
       const lev = getRoleLev();
       send(9756, {
-        result: 0, uid: +r.uid || 101, charge_id: 10303, is_buy: st.limitGrowthBought,
+        result: 0, banner: 'resource/assets/gameui/33_act/22_growth_fund/bg_growth_fund_0002.png', uid: +r.uid || 101, charge_id: 10303, is_buy: st.limitGrowthBought,
         growth_fund_list: GROWTH_TASKS.map(t => ({
           task_id: t.task_id,
           status: st.limitGrowthDrawn.includes(t.task_id) ? 2 : (st.limitGrowthBought && lev >= t.target ? 1 : 0),
@@ -792,7 +791,7 @@ function make(ctx) {
       checkDay();
       const nowDay = Math.min(7, Math.max(1, st.loginDays));
       send(9141, {
-        result: 0, uid: +r.uid || 107, now_day: nowDay, banner: '',
+        result: 0, uid: +r.uid || 107, now_day: nowDay, banner: 'resource/assets/gameui/33_act/6_loginin/bg_word_loginin_0001.png',
         info_list: LOGIN_GIFTS.map(g => ({
           day: g.day, make_up_cost: { id: 2, num: 50 },
           reward: toChestItems(g.reward),
@@ -821,7 +820,7 @@ function make(ctx) {
       checkDay();
       const nowDay = Math.min(7, Math.max(1, st.loginDays));
       send(9646, {
-        result: 0, uid: +r.uid || 107, now_day: nowDay, banner: '',
+        result: 0, uid: +r.uid || 107, now_day: nowDay, banner: 'bg_word_loginin_0001.png',
         info_list: LOGIN_GIFTS.map(g => ({
           day: g.day, make_up_cost: { id: 2, num: 50 }, reward: toChestItems(g.reward),
           status: st.h5LoginDrawn.includes(g.day) ? 2 : (g.day <= nowDay ? 1 : 0),
@@ -908,7 +907,7 @@ function make(ctx) {
     9111: (r, send) => {
       const totalBought = Object.values(st.directChargeBought).reduce((a, b) => a + b, 0);
       send(9111, {
-        result: 0, uid: +r.uid || 102, banner: '', need_buy_time: 3, buy_time: totalBought,
+        result: 0, uid: +r.uid || 102, banner: 'resource/assets/gameui/33_act/3_direct_gift/bg_direct_gift_0004.png', need_buy_time: 3, buy_time: totalBought,
         acc_reward: toItems([[2, 3000], [10055, 10], [41001, 15]]),
         all_acc_reward_draw: st.directChargeAccDrawn, acc_reward_reset_type: 1,
         item_list: DIRECT_ITEMS.map(d => {
@@ -918,7 +917,7 @@ function make(ctx) {
             index: d.index, name: d.name, desc: d.desc, icon: '',
             item_list: toItems(d.reward), charge_id: d.charge_id,
             status: rem > 0 ? 1 : 2, end_time: now() + 86400 * 30, small_icon: '',
-            flag: 0, title_type: 0, remain_num: rem, max_num: d.max_num,
+            flag: 0, title_type: 4, remain_num: rem, max_num: d.max_num,
             discount: d.discount, bg: '', buy_cost_list: toItems(d.buy_cost),
           };
         }),
@@ -974,7 +973,7 @@ function make(ctx) {
       H[9151](r, send);
     },
     9160: (r, send) => send(9160, {
-      result: 0, uid: +r.uid || 109, is_draw_gift: st.countChargeGiftDrawn, banner: '',
+      result: 0, uid: +r.uid || 109, is_draw_gift: st.countChargeGiftDrawn, banner: 'resource/assets/gameui/33_act/8_cumulative/bg_word_cumulative_0001.png',
       type_list: [{ type: 1, name: 'Tích Nạp Siêu Hời', cur_charge: st.totalCharge, end_time: now() + 86400 * 30 }],
       charge_list: COUNT_CHARGE_TIERS.map(t => ({
         type: 1, index: t.index, total_charge: t.total_charge, reward: toItems(t.reward),
@@ -1024,7 +1023,7 @@ function make(ctx) {
         { index: 3, target: 98, reward: [[2, 5000], [10153, 5], [41001, 10]], desc: 'Nạp hôm nay đạt mốc 3' },
       ];
       send(9611, {
-        result: 0, uid: +r.uid || 156, charge_money: st.dayCharge, banner: '',
+        result: 0, uid: +r.uid || 156, charge_money: st.dayCharge, banner: 'resource/assets/gameui/33_act/38_dailyCharge/bg_dailyCharge_0005.png',
         sum_charge_list: tiers.map(t => ({
           index: t.index, reward: toItems(t.reward), target_money: t.target, desc: t.desc,
           status: st.daySumChargeDrawn.includes(t.index) ? 2 : (st.dayCharge >= t.target ? 1 : 0),
@@ -1254,7 +1253,7 @@ function make(ctx) {
 
     // ===== 11. Đổi Quà Vui Vẻ (9190–9192, 9461–9462, 9860–9861) =====
     9190: (r, send) => send(9190, {
-      result: 0, uid: +r.uid || 217, banner: '', is_draw: st.exchangeGiftDrawn,
+      result: 0, uid: +r.uid || 217, banner: 'bg_word_exchange_0001.png', is_draw: st.exchangeGiftDrawn,
       info_list: EXCHANGES.map(e => {
         const used = st.exchangeBought[e.index] || 0;
         return { index: e.index, exchange_item: toItems(e.item), exchange_cost: toItems(e.cost), rest_times: Math.max(0, e.total - used), total_times: e.total };
@@ -1415,7 +1414,7 @@ function make(ctx) {
 
     // ===== 13. Thời Trang Miễn Phí (9855–9856) & Thời Trang Đặc Biệt (9471–9472) =====
     9855: (r, send) => send(9855, {
-      result: 0, uid: +r.uid || 399, suit_id: 1, suit_stage: 1, banner: '',
+      result: 0, uid: +r.uid || 399, suit_id: 1, suit_stage: 1, banner: 'word_free_fashion_001.png',
       task_list: FREE_FASHION_TASKS.map(t => {
         const cur = t.cur();
         const done = st.freeFashionDrawn.includes(t.task_index);
@@ -1480,7 +1479,7 @@ function make(ctx) {
 
     // ===== 15. Lễ Hội / Nhiệm Vụ / Toàn Server / Sưu Tầm (9320–9321, 9431–9432, 9501–9502, 9511–9512, 9630–9631, 9906–9907) =====
     9431: (r, send) => send(9431, {
-      result: 0, uid: +r.uid || 236, banner: '',
+      result: 0, uid: +r.uid || 236, banner: 'resource/assets/gameui/33_act/27_topicExchange/bg_word_topicExchange_0005.png',
       act_celebrate_task_list: CELEBRATE_TASKS.map(t => {
         const cur = t.cur();
         return {
@@ -1536,7 +1535,7 @@ function make(ctx) {
       send(9631, { result: 0, uid: +r.uid || 236, index: idx });
     },
     9906: (r, send) => send(9906, {
-      result: 0, uid: +r.uid || 2109, banner: '', end_time: now() + 86400 * 30, show_end_time: now() + 86400 * 30,
+      result: 0, uid: +r.uid || 2109, banner: '../27_topicExchange/bg_word_xsrw_0001.png', end_time: now() + 86400 * 30, show_end_time: now() + 86400 * 30,
       task_list: WORLD_TASKS.map(t => {
         const cur = t.cur();
         return {
@@ -1572,7 +1571,7 @@ function make(ctx) {
 
     // ===== 16. Siêu Đầu Tư / Quà Tất Yếu / Quà 7 Ngày Nạp / Tự Chọn / May Mắn / Đặc Quyền (9836–9851, 9891–9893, 9670–9683, 9711–9714) =====
     9891: (r, send) => send(9891, {
-      result: 0, uid: +r.uid || 1104, banner: '', act_day: st.loginDays,
+      result: 0, uid: +r.uid || 1104, banner: 'bg_word_worthy_investment_001.png', act_day: st.loginDays,
       theme_list: toItems([[2, 10000], [41001, 20]]),
       theme_status: st.worthyThemeDrawn ? 2 : (st.worthyPagesBought.length >= 2 ? 1 : 0),
       page_list: [1, 2, 3].map(p => {
@@ -1606,7 +1605,7 @@ function make(ctx) {
       H[9891](r, send);
     },
     9836: (r, send) => send(9836, {
-      result: 0, uid: +r.uid || 195, banner: '', desc: 'Quà Tất Yếu hàng ngày siêu hời!',
+      result: 0, uid: +r.uid || 195, banner: 'word_Must_buy_001.png', desc: 'Quà Tất Yếu hàng ngày siêu hời!',
       pack_list: [{
         pack_index: 1, pack_name: 'Gói Tất Yếu', pack_charge_id: 10904,
         free_reward: toItems([[2, 500], [10006, 2]]),
@@ -1648,7 +1647,7 @@ function make(ctx) {
     }),
     9842: (r, send) => { BAG.giveItems([[2, 2000], [10006, 5]], send); send(9842, { result: 0, uid: +r.uid || 195, gift_index: +r.gift_index || 1 }); },
     9850: (r, send) => send(9850, {
-      result: 0, uid: +r.uid || 398, is_buy: st.sevenDayChargeBought, banner: '', showing_id: 1460105, charge_id: 10701,
+      result: 0, uid: +r.uid || 398, is_buy: st.sevenDayChargeBought, banner: 'bg_word_7day_gift_0001.png', showing_id: 1460105, charge_id: 10701,
       gift_list: Array.from({ length: 7 }, (_, i) => {
         const idx = i + 1;
         return {
