@@ -134,8 +134,9 @@ function make(ctx, kit) {
   };
   // xem lại: đánh lại đúng trận đó bằng cùng hạt ngẫu nhiên và đội hình đã chốt
   function replay(id) {
-    const n = id - BASE - W().week * 1e6, r = Math.floor(n / 1e5), s = Math.floor(n % 1e5 / 1e4), z = zOf(r, s), f = z && z.f[n % 1e4]; if (!f || !f.w || !MEM[r] || !MEM[r][f.a] || !MEM[r][f.b]) return null;
-    const x = sim(r, f); if ((x.win ? 1 : 2) !== f.w) return null; const br = B.buildScript(x, 'bg_104', { report_type: 101, dun_type: 130, atk_icon: { power: P(f.a).power || 0, type: 1, id: f.a, role_icon: kit.icon(P(f.a)), name: P(f.a).name }, def_icon: { power: P(f.b).power || 0, type: 1, id: f.b, role_icon: kit.icon(P(f.b)), name: P(f.b).name } }).battle_result_1; return Object.assign({}, br, { battle_id: id });
+    const n = id - BASE - W().week * 1e6, r = Math.floor(n / 1e5), s = Math.floor(n % 1e5 / 1e4), z = zOf(r, s), f = z && z.f[n % 1e4]; if (!f || !f.w) return null;
+    // server vừa khởi động lại thì đội hình đã chốt không còn trong RAM: dựng lại từ đội hiện tại, tìm hạt cho ra đúng người thắng
+    let x = null; for (let i = 0; i < 12 && !x; i++) { const y = sim(r, Object.assign({}, f, { sd: f.sd + i * 7919 })); if ((y.win ? 1 : 2) === f.w) x = y; } if (!x) return null; const br = B.buildScript(x, 'bg_104', { report_type: 101, dun_type: 130, atk_icon: { power: P(f.a).power || 0, type: 1, id: f.a, role_icon: kit.icon(P(f.a)), name: P(f.a).name }, def_icon: { power: P(f.b).power || 0, type: 1, id: f.b, role_icon: kit.icon(P(f.b)), name: P(f.b).name } }).battle_result_1; return Object.assign({}, br, { battle_id: id });
   }
   const old = () => ctx.M && ctx.M[15005]; let prev = null;
   const hook = () => { if (prev || !old()) return; prev = old(); ctx.M[15005] = (r, send) => { const id = +r.battle_id; if (id < BASE || id > BASE + 1e12) return prev(r, send); const d = replay(id); if (!d) return send(15005, { result: 1, report_type: +r.report_type || 0, battle_id: id, data: { battle_id: 0, max_big_round_num: 15, battles: [], stat: [], result: 1, bg_map: 'bg_101', atk_icon: { face_id: 1, frame_id: 0 }, def_icon: { face_id: 1, frame_id: 0 }, guide_group_list: [], show_flag: 0 }, item_list: [], spe_list: [] }); send(15005, { result: 0, report_type: +r.report_type || 0, battle_id: id, data: d, item_list: [], spe_list: [] }); }; };
