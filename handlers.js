@@ -389,7 +389,7 @@ function createSession(opts = {}) {
     lineup: () => lineup, setLineup: l => { lineup = l; }, camp,
     onOriginSpawn: h => OR && OR.activateOrigin(h),
     isCoopBound: u => OR && OR.isCoopBound(u),
-    onHeroMutated: send => OR && OR.syncAll(send),
+    onHeroMutated: send => { if (OR) OR.syncAll(send); if (SP) SP.recalcAll(send); },
   });
   if (sv && sv.star) SR.load(sv.star); else if (!isFreshMP) SR.start();
   SR.applyAll();
@@ -410,9 +410,10 @@ function createSession(opts = {}) {
   A4.add('soul_heart', h => SH.battleData(h));
 
   let STN = null;
-  const onHeroMutated = send => OR && OR.syncAll(send);
+  const onHeroMutated = send => { if (OR) OR.syncAll(send); if (SP) SP.recalcAll(send); };
   const WP = WPM.make({ BAG, heroOf, G, heroes: () => heroes, onHeroMutated });
   if (sv && sv.weapon) WP.load(sv.weapon); else if (!isFreshMP) WP.start();
+  A4.add('weapon', h => WP.battleData(h));
 
   const GE = GEM.make({ BAG, bag, heroOf, G, heroes: () => heroes, onHeroMutated });
   if (sv && sv.godEqm) GE.load(sv.godEqm); else if (!isFreshMP) GE.start();
@@ -439,9 +440,18 @@ function createSession(opts = {}) {
   let SP = null;
   FS = FSM.make({ G, heroes: () => heroes, BAG, role, unlockTitle: (tid, send) => SP && SP.unlockTitle(tid, send) });
   if (sv && sv.fashion) FS.load(sv.fashion);
+  A4.add('fashion_suit', () => {
+    if (!campMeta.suitId) return [];
+    const sc = FS.suitCampMsg(campMeta.suitId);
+    return sc && sc.skill_group_id ? [{ type: 'fashion_suit_buff', suit_id: sc.suit_id, skill_group_id: sc.skill_group_id }] : [];
+  });
 
   TT = TTM.make({ G, heroes: () => heroes, role, BAG });
   if (sv && sv.trainerTreasure) TT.load(sv.trainerTreasure);
+  A4.add('trainer_treasure', () => {
+    const tm = TT.getMsg(campMeta.treasureType || 1);
+    return tm && tm.skill_lev > 0 ? [{ type: 'trainer_treasure_skill', tt_type: tm.type, skill_lev: tm.skill_lev, qua: tm.qua || 0 }] : [];
+  });
 
   let PVE = null;
   const SHPA = SHOPM.make({ role, BAG, OB, OBM, bag });

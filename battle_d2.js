@@ -84,6 +84,17 @@ function make(FXE, CFG) {
         if (x.type === 'soul_heart_suit' && x.dmg_pct) {
           u.boost += Math.round(x.dmg_pct * 100);
         }
+        // Vũ Khí Riêng (Lv.10/20/30/40) tăng sát thương
+        if (x.type === 'weapon_skill' && x.dmg_pct) {
+          u.boost += Math.round(x.dmg_pct * 100);
+        }
+        // Bộ Thời Trang Trainer đang gắn trên đội hình
+        if (x.type === 'fashion_suit_buff' && x.skill_group_id) {
+          const tier = Math.max(1, Math.min(5, x.skill_group_id % 10));
+          u.boost += tier * 200;
+          u.red += tier * 150;
+          u.heal = (u.heal || 0) + tier * 200;
+        }
       });
       // Nội tại đặc trưng 6 Pet Origin (301–306) đã gom chuẩn 100% theo cấp chiêu vào origin_skills.js (O4.onStart/roundStart/after)
     });
@@ -91,6 +102,52 @@ function make(FXE, CFG) {
 
   function onRoundStart(r, U, eff) {
     const aliveOf = camp => U.filter(x => x.camp === camp && x.hp > 0);
+    // Bảo Vật Trainer (Quick Claw / Guardian Shield / Tree of Life / Leech Seed / Soul Pendant / Pressure Axe): kích hoạt 1 lần đầu hiệp 1 cho phe mình
+    if (r === 1) {
+      [1, 2].forEach(camp => {
+        const friends = aliveOf(camp), foes = aliveOf(camp === 1 ? 2 : 1);
+        const carrier = friends.find(f => (f.fx || []).some(x => x.type === 'trainer_treasure_skill'));
+        if (!carrier || !foes.length) return;
+        const tt = carrier.fx.find(x => x.type === 'trainer_treasure_skill');
+        const lv = Math.max(1, tt.skill_lev || 1), qua = tt.qua || 0;
+        const pct = Math.min(18, 6 + lv + qua);
+        if (tt.tt_type === 1) {
+          foes.forEach(t => { if (t.hp > 0) { const d = Math.max(1, Math.round(t.hp * pct / 100)); FXE.hurt(t, d, eff, 0, { stage: 2 }); } });
+          friends.forEach(f => { f.ctlRes = (f.ctlRes || 0) + 2500; });
+        } else if (tt.tt_type === 2) {
+          const avgHp = friends.reduce((s, f) => s + f.hpMax, 0) / Math.max(1, friends.length);
+          const sh = Math.max(1, Math.round(avgHp * (10 + lv * 2) / 100));
+          friends.forEach(f => FXE.add(f, { kind: 'shield', rounds: 2, max: 1, pos: true, src: carrier.index, data: { val: sh } }, eff));
+        } else if (tt.tt_type === 3) {
+          friends.forEach(f => {
+            FXE.add(f, { kind: 'stat', sub: 'healRecv', rounds: 3, max: 1, pos: true, src: carrier.index, data: { pct: 12 + lv * 2 } }, eff);
+            f.red = (f.red || 0) + 400 + lv * 100;
+          });
+        } else if (tt.tt_type === 4) {
+          const back = foes.filter(t => t.pos > 3);
+          (back.length ? back : foes).forEach(t => {
+            if (t.hp > 0) {
+              FXE.hurt(t, Math.max(1, Math.round(t.hp * pct / 100)), eff, 0, { stage: 2 });
+              FXE.add(t, { kind: 'stat', sub: 'atk', rounds: 2, max: 1, pos: false, src: carrier.index, data: { pct: -10 - lv } }, eff);
+            }
+          });
+        } else if (tt.tt_type === 5) {
+          friends.forEach(f => {
+            FXE.add(f, { kind: 'stat', sub: 'atk', rounds: 2, max: 1, pos: true, src: carrier.index, data: { pct: 8 + lv * 2 } }, eff);
+            FXE.add(f, { kind: 'stat', sub: 'spatk', rounds: 2, max: 1, pos: true, src: carrier.index, data: { pct: 8 + lv * 2 } }, eff);
+            f.ctlRes = (f.ctlRes || 0) + 3000;
+          });
+        } else if (tt.tt_type === 6) {
+          const front = foes.filter(t => t.pos <= 3);
+          (front.length ? front : foes).forEach(t => {
+            if (t.hp > 0) {
+              FXE.hurt(t, Math.max(1, Math.round(t.hp * pct / 100)), eff, 0, { stage: 2 });
+              FXE.add(t, { kind: 'stat', sub: 'vuln', rounds: 2, max: 1, pos: false, src: carrier.index, data: { pct: 10 + lv * 2 } }, eff);
+            }
+          });
+        }
+      });
+    }
     U.forEach(u => {
       if (u.hp <= 0) return;
       const friends = aliveOf(u.camp), foes = aliveOf(u.camp === 1 ? 2 : 1);

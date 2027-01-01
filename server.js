@@ -234,6 +234,7 @@ srv.on('upgrade',(q,s)=>{
 });
 const moCua=()=>srv.listen(PORT,HOST,()=>{console.log('Mở trình duyệt: http://localhost:'+PORT+' (bind '+HOST+':'+PORT+')');AUTH.prepareAdmin();});
 // CPU của Render free rất yếu: vá và nén sẵn các file nặng rồi mới nhận khách, lúc đó bản cũ vẫn đang phục vụ. Có các phần của main.min rồi thì khỏi nén cả file
-const fileNang=()=>fs.readdirSync(WEB).filter(f=>/^manifest\..*\.json$/.test(f)).map(f=>'/'+f).concat(['js','resource/i18n','resource/config'].flatMap(d=>fs.readdirSync(path.join(WEB,d)).filter(f=>d==='js'?/\.js$/.test(f):/^(language_vi_|cq_\d+_).*\.json$/.test(f)).map(f=>'/'+d+'/'+f)));
+const fileNang=()=>fs.readdirSync(WEB).filter(f=>/^manifest\..*\.json$/.test(f)).map(f=>'/'+f).concat(fs.readdirSync(WEB).filter(f=>/^versionAutoGen\..*\.js$/.test(f)).map(f=>'/'+f),fs.readdirSync(path.join(WEB,'resource')).filter(f=>/\.json$/.test(f)).map(f=>'/resource/'+f),['js','resource/i18n','resource/config'].flatMap(d=>fs.readdirSync(path.join(WEB,d)).filter(f=>d==='js'?/\.js$/.test(f):/^(language_vi_|cq_\d+_).*\.json$/.test(f)).map(f=>'/'+d+'/'+f)));
 const nenSan=(ds,xong)=>STATIC.warm(ds.map(f=>[path.join(WEB,f),d=>patchText(f,d)]),xong),laMain=f=>PARTS.MAIN.test(f.slice(1));
-if(process.env.RENDER){const ds=fileNang();nenSan(ds.filter(f=>!laMain(f)),()=>PARTS.ready()?moCua():nenSan(ds.filter(laMain),moCua));}else moCua();
+if(process.env.TTG_BR_BUILD)nenSan(fileNang(),()=>require('./br_cache').build().then(()=>process.exit(0))); // node nen_br.js
+else if(process.env.RENDER){const ds=fileNang();nenSan(ds.filter(f=>!laMain(f)),()=>PARTS.ready()?moCua():nenSan(ds.filter(laMain),moCua));}else moCua();

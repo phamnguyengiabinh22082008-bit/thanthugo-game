@@ -78,7 +78,7 @@ function make(ctx, kit) {
       touch(); send(14511, { result: 0, type, battle_result: f.br, kill_reward: K.items(kill) }); send(14502, info());
     },
     14512: (r, send) => { const g = gid(); if (!g) return send(14512, { result: 1, uid_list: [] }); const x = box(roll(), g), l = [...new Set((r.uid_list || []).map(Number))].map(snap).filter(Boolean).slice(0, T('cross_guild_boss_basic').select_num || 3), o = x.help[me()] || { used: 0 }; x.help[me()] = { used: o.used || 0, uids: l.map(z => z.uid), pets: l }; touch(); send(14512, { result: 0, uid_list: l.map(z => z.uid) }); send(14502, info()); },
-    14513: (r, send) => { const g = gid(), b = +r.boss_type || 1, s = g ? box(roll(), g).boss[b] : { d: 1, r: 1, hp: 1e6, max: 1e6 }; send(14513, { result: 0, boss_type: b, hero: K.DH.unitToHeroInfo(bossUnit(b, s, ctx.myTeam())) }); },
+    14513: (r, send) => { const g = gid(), b = difs(+r.boss_type).length ? +r.boss_type : 1, s = g ? box(roll(), g).boss[b] : { d: 1, r: 1, hp: 1e6, max: 1e6 }; send(14513, { result: 0, boss_type: b, hero: K.DH.unitToHeroInfo(bossUnit(b, s, ctx.myTeam())) }); },
     14514: (r, send) => { const g = gid(), h = g && box(roll(), g).help[me()], n = h ? (h.used || 0) - st.drawn : 0; if (n <= 0) return send(14514, { result: 1 }); st.drawn += n; kit.give(T('cross_guild_boss_basic').assist_reward.map(([i, c]) => [i, c * n]), send); send(14514, { result: 0 }); send(14502, info()); },
   };
   const K_ROUND = kit.B.MAX_ROUND || 15;

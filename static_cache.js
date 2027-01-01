@@ -2,6 +2,7 @@
 // File chữ (js/json/fnt) được vá và nén gzip MỘT lần rồi giữ trong RAM. Mọi file có ETag, trình duyệt hỏi lại
 // thì chỉ nhận 304 (rỗng) nếu file chưa đổi. Trước đây mỗi lượt vào game server vá lại main.min và gửi lại ~19 MB.
 const fs = require('fs'), zlib = require('zlib'), crypto = require('crypto');
+const BR = require('./br_cache'); // bản brotli làm sẵn, nhẹ hơn gzip hơn một nửa
 
 const MAX_BYTES = 64 * 1024 * 1024; // trần RAM cho phần đã nén
 const MEM = new Map(); // đường dẫn file -> { sig, gz, tag, wait }
@@ -16,22 +17,22 @@ const unchanged = (q, tag) => String(q.headers['if-none-match'] || '').split(','
 
 function drop(file) {
   const c = MEM.get(file);
-  if (c && c.gz) used -= c.gz.length;
+  if (c && c.size) used -= c.size;
   MEM.delete(file);
 }
 
 // Nhiều người xin cùng một file lúc chưa nén xong thì cùng chờ một lần nén
 function pack(file, st, patch, cb) {
   const sig = st.mtimeMs + '-' + st.size, hit = MEM.get(file);
-  if (hit && hit.sig === sig) return hit.gz ? cb(null, hit) : hit.wait.push(cb);
+  if (hit && hit.sig === sig) return hit.size ? cb(null, hit) : hit.wait.push(cb);
   drop(file);
   const job = { sig, wait: [cb] };
   MEM.set(file, job);
   const done = err => {
     if (err) { if (MEM.get(file) === job) MEM.delete(file); }
     else if (MEM.get(file) === job) {
-      used += job.gz.length;
-      for (const [k, c] of MEM) { if (used <= MAX_BYTES) break; if (c !== job && c.gz) drop(k); }
+      used += job.size;
+      for (const [k, c] of MEM) { if (used <= MAX_BYTES) break; if (c !== job && c.size) drop(k); }
     }
     const list = job.wait;
     job.wait = [];
@@ -41,21 +42,27 @@ function pack(file, st, patch, cb) {
     if (e) return done(e);
     let text;
     try { text = Buffer.from(patch(raw)); } catch (e2) { return done(e2); }
+    const br = BR.get(text);
+    if (br) { job.br = br; job.size = br.length; job.tag = '"' + BR.key(text) + '"'; return done(null); }
     zlib.gzip(text, (e3, gz) => {
       if (e3) return done(e3);
       job.gz = gz;
+      job.size = gz.length;
       job.tag = '"' + crypto.createHash('sha1').update(gz).digest('hex').slice(0, 20) + '"';
       done(null);
     });
   });
 }
 
-// Gửi một nội dung đã nén sẵn: c = { gz, tag }
+// Gửi một nội dung đã nén sẵn: c = { br và/hoặc gz, tag }. Trình duyệt không nhận brotli thì bung ra nén gzip một lần rồi giữ lại
 function packed(q, r, hdr, c, type) {
   const h = Object.assign({}, hdr, { etag: c.tag, vary: 'accept-encoding' });
   const reply = (code, extra, body) => { if (body) sent[type] += body.length; r.writeHead(code, Object.assign(h, extra)); r.end(body); };
   if (unchanged(q, c.tag)) return reply(304);
-  if (/\bgzip\b/i.test(q.headers['accept-encoding'] || '')) return reply(200, { 'content-encoding': 'gzip', 'content-length': c.gz.length }, c.gz);
+  const ae = q.headers['accept-encoding'] || '';
+  if (c.br && /\bbr\b/i.test(ae)) return reply(200, { 'content-encoding': 'br', 'content-length': c.br.length }, c.br);
+  if (!c.gz) return zlib.brotliDecompress(c.br, (e, d) => { if (e) { r.writeHead(500); return r.end(); } zlib.gzip(d, (e2, gz) => { if (e2) { r.writeHead(500); return r.end(); } c.gz = gz; packed(q, r, hdr, c, type); }); });
+  if (/\bgzip\b/i.test(ae)) return reply(200, { 'content-encoding': 'gzip', 'content-length': c.gz.length }, c.gz);
   zlib.gunzip(c.gz, (e, d) => reply(200, { 'content-length': d.length }, d));
 }
 

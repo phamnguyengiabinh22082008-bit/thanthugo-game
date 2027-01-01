@@ -11,11 +11,22 @@ function make(ctx) { // ctx: { BAG, heroOf, G, heroes }
 
   function statsOf(h) {
     const lv = h.weapon_lev || 0;
-    if (lv <= 0) return null;
+    if (lv <= 0 || !h.ref) return null;
     const row = (costTbl()[h.hero_id] || {})[lv];
     if (!row || !Array.isArray(row[2])) return null;
+    const aj = C.get('attr_json') || {};
+    const baseMul = G.fLevH(h) * G.fQuaH(h);
     const m = {};
-    row[2].forEach(([aid, val]) => { const t = G.TYPE(aid); m[t] = (m[t] || 0) + val; });
+    row[2].forEach(([aid, val]) => {
+      const t = G.TYPE(aid);
+      const meta = aj[aid];
+      if (meta && meta.value_type === 2) {
+        const baseStat = (h.ref[t] || 0) * baseMul;
+        if (baseStat > 0) m[t] = (m[t] || 0) + Math.round(baseStat * val / 10000);
+      } else {
+        m[t] = (m[t] || 0) + val;
+      }
+    });
     return Object.keys(m).length ? m : null;
   }
   G.registerSource('trinket', h => statsOf(h));
@@ -50,6 +61,12 @@ function make(ctx) { // ctx: { BAG, heroOf, G, heroes }
     (d.list || []).forEach(([uid, lv]) => { const h = heroOf(uid); if (h && h.ref) { h.weapon_lev = lv; G.recalc(h); } });
     gift();
   };
-  return { handlers: H, start, dump, load, statsOf };
+  const battleData = h => {
+    const lv = (h && h.weapon_lev) || 0;
+    if (lv < 10) return [];
+    const tier = Math.min(4, Math.floor(lv / 10));
+    return [{ type: 'weapon_skill', lev: lv, tier, dmg_pct: tier * 4 }];
+  };
+  return { handlers: H, start, dump, load, statsOf, battleData };
 }
 module.exports = { make, CFG };

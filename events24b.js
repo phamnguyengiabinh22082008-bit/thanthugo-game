@@ -89,7 +89,7 @@ function make(ctx, kit) {
     9889: (r, send) => { roll(send); send(9889, { result: 0, uid: U.frank, rank_reward_list: FR.map(([n, rw], i) => ({ rank_index: i + 1, rank_desc: i ? 'Hạng ' + (FR[i - 1][0] + 1) + '–' + n : 'Hạng 1', help_reward: [], reward: it(rw), help_desc: '' })) }); },
   };
   const reds = () => { roll(); return { [U.cook]: [1, 2, 3].some(i => pot(i).status === 2), [U.party]: party().bonus_num > 0, [U.dun]: cnt(TICKET) > 0, [U.flower]: logs().some(x => !x.ok) }; };
-  const heads = mk => [mk(U.dun, 502, 'ActFestivalDunPage', 11, 4, 'icon_word_xrkh.png', 'Phó Bản Lễ Hội'), mk(U.find, 111, 'ActThanksgivingExplorePage', 12, 4, 'icon_act_gratitude_explore.png', 'Tìm Nguyên Liệu'), mk(U.cook, 112, 'ActThanksgivingCookPage', 13, 4, 'icon_word_xyly.png', 'Nấu Ăn'), mk(U.party, 113, 'ActThanksgivingDayPage', 14, 4, 'icon_word_znqd.png', 'Nộp Món'), mk(U.flower, 106, 'ActCrossFlowerReceivePage', 15, 4, 'icon_word_hdxn.png', 'Lễ Hội Hoa'), mk(U.frank, 108, 'ActCrossFlowerReceiveRankPage', 16, 4, 'icon_word_czph.png', 'Bảng Hoa')];
+  const heads = mk => [mk(U.dun, 502, 'ActFestivalDunPage', 11, 4, 'icon_word_jrcg.png', 'Phó Bản Lễ Hội'), mk(U.find, 111, 'ActThanksgivingExplorePage', 12, 4, 'icon_act_gratitude_explore.png', 'Tìm Nguyên Liệu'), mk(U.cook, 112, 'ActThanksgivingCookPage', 13, 4, 'icon_word_llcf.png', 'Nấu Ăn'), mk(U.party, 113, 'ActThanksgivingDayPage', 14, 4, 'icon_word_gepd.png', 'Nộp Món'), mk(U.flower, 106, 'ActCrossFlowerReceivePage', 15, 4, 'icon_word_hlsd.png', 'Lễ Hội Hoa'), mk(U.frank, 108, 'ActCrossFlowerReceiveRankPage', 16, 4, 'icon_word_sdph.png', 'Bảng Hoa')];
   return { handlers: H, heads, reds, dump: () => st, load: d => Object.assign(st, d || {}) };
 }
 module.exports = { make };
