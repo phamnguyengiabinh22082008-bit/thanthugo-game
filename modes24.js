@@ -39,7 +39,8 @@ function make(ctx) {
     // bọc hàm gửi để biết gói trả về có thành công không
     spy: (op, r, send) => { const w = WATCH[op], d = on.ev24.spies(op); if (!w && !d) return send; return (o, x) => { if (+o === +op && x && !x.result) { const e = w && w(r || {}, x); if (e) bump(e[0], e[1]); if (d) on.ev24.spy(+op, r); } send(o, x); }; },
     battle: (dun, type, send) => on.champ.battle(+dun, type, send),
-    pushInit: send => { for (const k in on) { try { if (on[k].pushInit) on[k].pushInit(send); } catch (e) { console.log('modes24', k, 'lỗi:', e.message); } } },
+    // client cần biết Bang của mình (8001) trước khi vào Chiến Trường Di Tích
+    pushInit: send => { if (gid() && ctx.M[8001]) ctx.M[8001]({}, send); for (const k in on) { try { if (on[k].pushInit) on[k].pushInit(send); } catch (e) { console.log('modes24', k, 'lỗi:', e.message); } } },
     acts: { heads: mk => on.ev24.heads(mk).concat(on.ev24b.heads(mk)), reds: () => Object.assign(on.ev24.reds(), on.ev24b.reds()), onCharge: (id, send) => on.ev24.onCharge(id, send), charges: on.ev24.charges },
     beat: send => { for (const k in on) { try { if (on[k].beat) on[k].beat(send); } catch (e) { console.log('modes24 nhịp', k, 'lỗi:', e.message); } } },
     dump: () => { const o = { v: 1 }; for (const k in on) o[k] = on[k].dump(); return o; },
