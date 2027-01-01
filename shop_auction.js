@@ -62,7 +62,7 @@ function make(ctx) { // ctx: { role, BAG, OB, OBM, bag }
       const id = +idStr;
       if (!cfg || !id) continue;
       // Hiển thị tất cả shop gameplay thường trực (is_show_home=1 hoặc các shop phó bản/đấu trường/bang hội/mê cung)
-      if (cfg.is_show_home === 1 || [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 32, 34, 35, 36, 37, 38].includes(id)) {
+      if (cfg.is_show_home === 1 || [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 32, 34, 35, 36, 37, 38, 39].includes(id)) {
         list.push({ shop_type: id, show_remain_second: 0, rf_tag: 0 });
       }
     }
@@ -189,6 +189,7 @@ function make(ctx) { // ctx: { role, BAG, OB, OBM, bag }
       const shopType = +r.shop_type || 1;
       const rfType = +r.rf_type || 1;
       const curRf = shopSt.rfTimes[shopType] || 0;
+      if (shopType === 39) return send(4253, { result: 1 }); // Tiệm Cổ Đại: mỗi ngày tự làm mới, không mua thêm lượt
       if (rfType === 1) {
         const rfTbl = (C.get('shop_refresh_json') || {})[shopType] || {};
         const rfCfg = rfTbl[curRf + 1] || Object.values(rfTbl).pop();

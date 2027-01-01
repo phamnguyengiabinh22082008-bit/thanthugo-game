@@ -73,6 +73,9 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
     botScores: {},      // role_id -> cross atk score
   };
 
+  // Xu Đấu Trường (17) và Xu Võ Đài liên server (22) để mua ở cửa hàng; mỗi ngày tính 20 trận đầu mỗi loại
+  const coinOf = (id, win) => { const d = Math.floor((now() + 25200) / 86400), c = st.coinDay && st.coinDay.d === d ? st.coinDay : (st.coinDay = { d }); c[id] = (c[id] || 0) + 1; return c[id] > 20 ? [] : [[id, win ? 800 : 400]]; };
+
   function initBotState() {
     activeBots().forEach((b, i) => {
       if (!st.botRanks[b.role_id]) st.botRanks[b.role_id] = i + 1;
@@ -499,7 +502,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
         roleName: opp.name, lev: opp.lev, vipLevel: opp.vip_lev, time: now(),
         rank: st.arenaRank, rankVar: oldRank - st.arenaRank, isWin: sim.win ? 1 : 0, power: opp.power,
       });
-      BAG.giveItems(sim.win ? [[1, 80000], [2, 150]] : [[1, 30000]], send);
+      BAG.giveItems((sim.win ? [[1, 80000], [2, 150]] : [[1, 30000]]).concat(coinOf(17, sim.win)), send);
       console.log('  Đấu trường vs', opp.name, sim.win ? 'THẮNG' : 'THUA', 'hạng', oldRank, '->', st.arenaRank);
       send(12020, { result: 0, battle_result: script.battle_result_1 });
     },
@@ -528,7 +531,7 @@ function make(ctx) { // ctx: { role, heroes, live, lineup, heroOf, myTeam, B, BA
         st.crossArenaWin++;
         if (bRank < st.crossArenaRank) { st.crossBotRanks[opp.role_id] = st.crossArenaRank; st.crossArenaRank = bRank; st.crossArenaMaxRank = Math.min(st.crossArenaMaxRank, bRank); }
       }
-      const rew = sim.win ? [{ uid: 2, id: 2, num: 200 }, { uid: 1, id: 1, num: 100000 }] : [{ uid: 1, id: 1, num: 40000 }];
+      const rew = (sim.win ? [{ uid: 2, id: 2, num: 200 }, { uid: 1, id: 1, num: 100000 }] : [{ uid: 1, id: 1, num: 40000 }]).concat(coinOf(22, sim.win).map(([id, num]) => ({ uid: id, id, num })));
       BAG.giveItems(rew, send);
       st.crossArenaLogs.push({
         battle_result: sim.win ? 1 : 2, target_plat_id: 306, target_role_id: opp.role_id, target_role_name: opp.name,

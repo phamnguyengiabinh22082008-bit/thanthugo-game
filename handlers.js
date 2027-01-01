@@ -764,7 +764,15 @@ function createSession(opts = {}) {
     M[k] = (r, send, host) => { f(r, send, host); POT.applyAll(); const hs = heroes.filter(h => h.talent_list && h.talent_list.length); if (hs.length) send(4001, { hero_list: hs }); };
   });
   const _4024 = M[4024];
-  M[4024] = (r, send, host) => { const id = (r.item || {}).id; return OB.isBox(id) ? OB.handlers[4024](r, send) : (SR.handlers && STAR_TABLES.use[id]) ? _4024(r, send, host) : BX.canUse(id) ? BX.handlers[4024](r, send) : _4024(r, send, host); };
+  // Vé treo máy (54: cả vàng lẫn kẹo; 11000–11006: X giờ vàng hoặc kẹo kinh nghiệm)
+  function useMinutes(id, num, send) {
+    const row = (require('./cfg').get('item_use_json') || {})[id], n = Math.max(1, +num || 1); if (!row || !row.minute) return false;
+    if (!BAG.takeItems([[+id, n]], send).ok) { send(4024, { result: 1, item: [] }); return true; }
+    const m = String(row.minute).match(/\d+/g).map(Number), per = AFK.afkPerMin(curDun), one = k => (per.find(x => x.id === k) || { num: 0 }).num;
+    const got = (m.length > 1 ? [{ id: 1, num: one(1) * m[0] * n }, { id: 27, num: one(27) * m[1] * n }] : per.map(x => ({ id: x.id, num: x.num * m[0] * n }))).filter(x => x.num > 0);
+    BAG.giveItems(got, send); send(4024, { result: 0, item: got.map(x => ({ type: 1, id: x.id, num: x.num })) }); return true;
+  }
+  M[4024] = (r, send, host) => { const id = (r.item || {}).id; if (useMinutes(id, (r.item || {}).num, send)) return; return OB.isBox(id) ? OB.handlers[4024](r, send) : (SR.handlers && SRM.boxOf(id)) ? _4024(r, send, host) : BX.canUse(id) ? BX.handlers[4024](r, send) : _4024(r, send, host); };
   const _3004 = M[3004];
   M[3004] = (r, send, host) => {
     _3004(r, send, host);
