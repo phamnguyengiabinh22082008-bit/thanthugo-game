@@ -752,6 +752,8 @@ function createSession(opts = {}) {
     givePet: (card, send) => { const hid = Math.floor(card / 10000), tpl = heroes.slice(0, BASE_N).find(h => h.hero_id === hid && h.ref) || NP.tpl(heroes, G, hid); if (!tpl) return null; const h = G.spawn(tpl, heroes.length + 1, 1, B.TB.cards[card] ? card : tpl.card_id); heroes.push(h); if (send) send(4001, { hero_list: [h] }); return h; } });
   if (sv && sv.modes24) M25.load(sv.modes24);
   Object.assign(M, M25.handlers);
+  const _3999 = M[3999];
+  M[3999] = (r, send, host) => { _3999(r, send, host); M25.beat(send); }; // theo nhịp tim của client để báo khi một chế độ sang giai đoạn mới
   GLD.link({ fundOf: M25.on.misc.fundOf, fundAdd: M25.on.misc.fundAdd });
 
   const _15010 = M[15010];

@@ -1,7 +1,7 @@
 // Thần Thú GO – gom các chế độ đời 2024 vào một chỗ: khung chung (kit24), nối vào handlers.js, lưu, đếm nhiệm vụ tuần.
 const KIT = require('./kit24');
 const LIST = { // tên trong save -> file
-  champ: './champ24', poke: './pokecatch', misc: './misc25', team: './jointteam', gboss: './crossgb', park: './beastpark', ancient: './ancient',
+  champ: './champ24', poke: './pokecatch', misc: './misc25', team: './jointteam', gboss: './crossgb', park: './beastpark', ancient: './ancient', ctrain: './crosstrainer',
 };
 const MOD = Object.fromEntries(Object.entries(LIST).map(([k, f]) => [k, require(f)]));
 // gói nào thành công thì tính tiến độ nhiệm vụ gì
@@ -40,6 +40,7 @@ function make(ctx) {
     spy: (op, r, send) => { const w = WATCH[op]; if (!w) return send; return (o, x) => { if (+o === +op && x && !x.result) { const e = w(r || {}, x); if (e) bump(e[0], e[1]); } send(o, x); }; },
     battle: (dun, type, send) => on.champ.battle(+dun, type, send),
     pushInit: send => { for (const k in on) { try { if (on[k].pushInit) on[k].pushInit(send); } catch (e) { console.log('modes24', k, 'lỗi:', e.message); } } },
+    beat: send => { for (const k in on) { try { if (on[k].beat) on[k].beat(send); } catch (e) { console.log('modes24 nhịp', k, 'lỗi:', e.message); } } },
     dump: () => { const o = { v: 1 }; for (const k in on) o[k] = on[k].dump(); return o; },
     load: d => { for (const k in on) if (d && d[k]) on[k].load(d[k]); },
   };
