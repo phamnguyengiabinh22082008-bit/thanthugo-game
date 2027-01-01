@@ -51,14 +51,12 @@ const CHARGE_CATALOG = [
 ];
 
 // Danh sách đầy đủ sự kiện phát qua gói 9000 (act_list)
-function buildActHeaders() {
-  const begin = 1;
+const mkHead = (uid, act_type, cls, sort, entrance, icon, name, sub_type = 0, help = '') => {
   const end = now() + 86400 * 365;
-  const mk = (uid, act_type, cls, sort, entrance, icon, name, sub_type = 0, help = '') => ({
-    uid, act_type, cls, sort, entrance, icon, name,
-    begin_time: begin, end_time: end, show_end_time: end,
-    is_old: 1, is_extra_icon: 0, limit_lev: 1, sub_type, args: [], help,
-  });
+  return { uid, act_type, cls, sort, entrance, icon, name, begin_time: 1, end_time: end, show_end_time: end, is_old: 1, is_extra_icon: 0, limit_lev: 1, sub_type, args: [], help };
+};
+function buildActHeaders() {
+  const mk = mkHead;
   return [
     // Hệ thống nền (entrance=0): Giftcode & Hồi Quy Pet
     mk(4, 4, 'ActGiftCardPanel', 1, 0, '', 'Mã đổi quà'),
@@ -132,6 +130,8 @@ function buildHomeIcons() {
     // Area 3 (Thanh sự kiện góc phải trên sảnh chính — dùng đúng HomeIconRedType ID & red_type=0 tránh lỗi _bmlNum)
     mk(32, 'Hoạt Động', 3, 1, 'home_btn_xshd.png', { is_panel: 2, entrance: 1, panel: 'act1' }),
     mk(33, 'Lễ Hội', 3, 2, 'home_btn_kfqd.png', { is_panel: 2, entrance: 2, panel: 'act1' }),
+    mk(36, 'Sự Kiện Mới', 3, 3, 'home_btn_hlsd.png', { is_panel: 2, entrance: 4, panel: 'act1' }),
+    mk(38, 'Quay Kỳ Tích', 3, 11, 'home_btn_zszp2.png', { is_panel: 1, fatype: '{93,0}', panel: 'act_miracle_dial' }),
     mk(31, '7 Ngày', 3, 3, 'home_btn_7.png', { is_panel: 1, fatype: '{18,0}', panel: 'act_seven_days' }),
     mk(3, 'Nạp Đầu', 3, 4, 'home_btn_sc.png', { is_panel: 1, fatype: '{10,0}', panel: 'act_first_charge' }),
     mk(7, 'Chiến Lệnh', 3, 5, 'home_btn_sqtz.png', { is_panel: 1, fatype: '{34,0}', panel: 'act_fight_token' }),
@@ -147,6 +147,8 @@ function buildHomeIcons() {
 
 function make(ctx) {
   const { role, BAG, B, PVP, BX, getStage, getCurDun, live, myTeam } = ctx;
+  // sự kiện đời 2024 (events24.js) ghép thêm vào danh sách: heads(mk) tiêu đề, reds() chấm đỏ, onCharge(id, send) khi mua gói, charges các gói
+  let X = null; const actList = () => buildActHeaders().concat(X ? X.heads(mkHead) : []), cat = () => (X ? CHARGE_CATALOG.concat(X.charges.map(c => Object.assign({ icon: 1, first_gold: c.money * 100, normal_gold: c.money * 100, belone_act_type: 504, is_charge_show: 0 }, c))) : CHARGE_CATALOG);
 
   const st = {
     regTime: now(),
@@ -285,7 +287,7 @@ function make(ctx) {
 
   // ===== HỆ THỐNG NẠP MIỄN PHÍ / VOUCHER (4345, 4346, 4347, 4335, 4741, 4742) =====
   function chargeListMsg() {
-    return CHARGE_CATALOG.map(c => ({
+    return cat().map(c => ({
       id: c.id, icon: c.icon, money: c.money,
       is_bought: st.boughtCharges.includes(c.id) ? 1 : 0,
       first_gold: c.first_gold, normal_gold: c.normal_gold,
@@ -296,14 +298,14 @@ function make(ctx) {
   function completeCharge(chargeId, send) {
     checkDay();
     const id = +chargeId || 10001;
-    const cfg = CHARGE_CATALOG.find(x => x.id === id) || { id, money: 30, first_gold: 3000, normal_gold: 3000 };
+    const cfg = cat().find(x => x.id === id) || { id, money: 30, first_gold: 3000, normal_gold: 3000 };
     const first = !st.boughtCharges.includes(id);
     if (first) st.boughtCharges.push(id);
     const goldGain = first ? cfg.first_gold : cfg.normal_gold;
-    const vipExp = cfg.money * 10;
+    const real = cfg.vip || cfg.money, vipExp = real * 10;
 
-    st.totalCharge += cfg.money;
-    st.dayCharge += cfg.money;
+    st.totalCharge += real;
+    st.dayCharge += real;
     st.firstChargeDone = 1;
     st.moneyDialTimes = (st.moneyDialTimes || 0) + 2;
 
@@ -340,6 +342,7 @@ function make(ctx) {
     if (id === 10931 && !st.luckyGiftBought.includes(1)) st.luckyGiftBought.push(1);
     if (id === 10941) st.limitWarBought = 1;
     if (id === 10951) st.battlePassUnlocked = 1;
+    if (X) X.onCharge(id, send);
 
     BAG.giveItems([[2, goldGain], [6, vipExp]], send);
     if (send) {
@@ -603,9 +606,9 @@ function make(ctx) {
   }
 
   function pushNoticeList(send) {
-    const headers = buildActHeaders();
+    const headers = actList(), more = X ? X.reds() : {};
     const list = headers.map(h => {
-      let red = 0;
+      let red = more[h.uid] ? 1 : 0;
       if (h.act_type === 7 && st.loginGiftDrawn.length < Math.min(7, st.loginDays)) red = 1;
       if (h.act_type === 22 && st.vipDailyDrawn[1] !== st.day) red = 1;
       if (h.act_type === 10 && st.firstChargeDone && !st.firstChargeDrawn) red = 1;
@@ -649,14 +652,14 @@ function make(ctx) {
     },
     4335: (r, send) => {
       const id = +r.id || 10001;
-      const cfg = CHARGE_CATALOG.find(x => x.id === id) || { money: 30 };
+      const cfg = cat().find(x => x.id === id) || { money: 30 };
       const oid = Date.now();
       send(4335, { result: 0, id, type: +r.type || 1, req_data: r.req_data || '', order_id: oid, money: cfg.money, resp_data: '{}' });
       completeCharge(id, send);
     },
     4741: (r, send) => {
       const id = +r.id || 10001;
-      const cfg = CHARGE_CATALOG.find(x => x.id === id) || { money: 30 };
+      const cfg = cat().find(x => x.id === id) || { money: 30 };
       send(4741, { result: 0, id, token_num: cfg.money, have_token_num: 999999, is_can_use: 1 });
     },
     4742: (r, send) => {
@@ -666,7 +669,7 @@ function make(ctx) {
     },
 
     // ===== Lõi Sự Kiện (9000–9007) =====
-    9000: (r, send) => send(9000, { act_list: buildActHeaders() }),
+    9000: (r, send) => send(9000, { act_list: actList() }),
     9003: (r, send) => pushNoticeList(send),
     9004: (r, send) => {}, // đánh dấu đã xem sự kiện
     9005: (r, send) => send(9005, { uid: +r.uid || 0, desc: 'Chào mừng đến với sự kiện Thần Thú GO! Hoàn thành nhiệm vụ và nhận hàng loạt quà tặng hấp dẫn!' }),
@@ -1885,7 +1888,7 @@ function make(ctx) {
         { entrance_id: 5, icon: 'home_btn_sztm.png' },
       ],
     });
-    send(9000, { act_list: buildActHeaders() });
+    send(9000, { act_list: actList() });
     pushNoticeList(send);
   }
 
@@ -1894,6 +1897,7 @@ function make(ctx) {
     pushInit,
     buildActHeaders,
     buildHomeIcons,
+    link: x => { X = x; },
     addSpentGold: n => { st.spentGold += Math.max(0, +n || 0); },
     dump: () => ({ v: 1, st }),
     load: d => {

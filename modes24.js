@@ -1,7 +1,7 @@
 // Thần Thú GO – gom các chế độ đời 2024 vào một chỗ: khung chung (kit24), nối vào handlers.js, lưu, đếm nhiệm vụ tuần.
 const KIT = require('./kit24');
 const LIST = { // tên trong save -> file
-  champ: './champ24', poke: './pokecatch', misc: './misc25', team: './jointteam', gboss: './crossgb', park: './beastpark', ancient: './ancient', ctrain: './crosstrainer',
+  champ: './champ24', poke: './pokecatch', misc: './misc25', team: './jointteam', gboss: './crossgb', park: './beastpark', ancient: './ancient', ctrain: './crosstrainer', ev24: './events24', ev24b: './events24b',
 };
 const MOD = Object.fromEntries(Object.entries(LIST).map(([k, f]) => [k, require(f)]));
 // gói nào thành công thì tính tiến độ nhiệm vụ gì
@@ -37,9 +37,10 @@ function make(ctx) {
     chat: (chan, msg, send) => { on.misc.onChat(); const c = CHAT[chan]; if (c) { if (!c.chat(msg)) return false; send(4202, { chan, content_list: [msg] }); return true; } return chan > 2 && chan < 11 ? say(chan, msg, send) : false; },
     chatLog: chan => (chan > 2 ? rooms()[room(chan)] || [] : null),
     // bọc hàm gửi để biết gói trả về có thành công không
-    spy: (op, r, send) => { const w = WATCH[op]; if (!w) return send; return (o, x) => { if (+o === +op && x && !x.result) { const e = w(r || {}, x); if (e) bump(e[0], e[1]); } send(o, x); }; },
+    spy: (op, r, send) => { const w = WATCH[op], d = on.ev24.spies(op); if (!w && !d) return send; return (o, x) => { if (+o === +op && x && !x.result) { const e = w && w(r || {}, x); if (e) bump(e[0], e[1]); if (d) on.ev24.spy(+op, r); } send(o, x); }; },
     battle: (dun, type, send) => on.champ.battle(+dun, type, send),
     pushInit: send => { for (const k in on) { try { if (on[k].pushInit) on[k].pushInit(send); } catch (e) { console.log('modes24', k, 'lỗi:', e.message); } } },
+    acts: { heads: mk => on.ev24.heads(mk).concat(on.ev24b.heads(mk)), reds: () => Object.assign(on.ev24.reds(), on.ev24b.reds()), onCharge: (id, send) => on.ev24.onCharge(id, send), charges: on.ev24.charges },
     beat: send => { for (const k in on) { try { if (on[k].beat) on[k].beat(send); } catch (e) { console.log('modes24 nhịp', k, 'lỗi:', e.message); } } },
     dump: () => { const o = { v: 1 }; for (const k in on) o[k] = on[k].dump(); return o; },
     load: d => { for (const k in on) if (d && d[k]) on[k].load(d[k]); },

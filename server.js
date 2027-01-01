@@ -58,8 +58,12 @@ function findStudio(f){
   const p=path.join(STUDIO,path.dirname(rel),name);
   return fs.existsSync(p)?p:null;
 }
+// Ảnh nền sự kiện client gọi chung ở 33_act/banner, trong bộ hình lại nằm ở thư mục riêng của từng sự kiện: tra theo tên
+let BANNER=null;
+function banner24(n){if(!BANNER){BANNER={};const d=path.join(CN24,'gameui/33_act');const go=x=>{let l=[];try{l=fs.readdirSync(x,{withFileTypes:true})}catch{}for(const e of l){const q=path.join(x,e.name);if(e.isDirectory())go(q);else if(!BANNER[e.name])BANNER[e.name]=q}};go(d)}return BANNER[n]||null}
 function find(f){
-  const rel=path.posix.normalize(f.replace(/\\/g,'/')).replace(/^.*?resource\/assets(_vi)?\/(test\/)?/,'');
+  const rel=path.posix.normalize(f.replace(/\\/g,'/')).replace(/^.*?resource\/assets(_vi|_cn)?\/(test\/)?/,'');
+  if(/^gameui\/33_act\/banner\//.test(rel)){const p=banner24(bare(rel));if(p)return p}
   for(const root of ['assets_vi','2024','assets']){
     if(root==='2024'){const p=path.join(CN24,path.dirname(rel),bare(rel));if(fs.existsSync(p))return p;continue;}
     const dir=path.join(WEB,'resource',root,path.dirname(rel));

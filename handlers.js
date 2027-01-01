@@ -748,12 +748,14 @@ function createSession(opts = {}) {
   // Các chế độ đời 2024 (Thách Đấu Quán Quân, Bắt Pet, Thần Thú Bang...)
   M25 = M25M.make({ role, B, BAG, G, M, hub, live, heroOf, myTeam, lineup: () => lineup, getCampGroups, buildTeamFromHeroList, PVP, PVE, GLD, SP, AFK, E24, isFreshMP, heroFull,
     starOf: c => SR.starOf({ card_id: c }), battleTag: h => E24.battleTag(h, campMeta.strategy), crystalLev: () => OR.crystalLev(), fusionCount: () => Object.keys((E24.state || {}).fusion || {}).length, fashionCount: () => (FS.count ? FS.count() : 0),
+    setCard: (h, card, send) => { h.card_id = card; G.recalc(h); if (h.ref) POT.applyAll(); send(4001, { hero_list: [h] }); },
     tokenLev: id => PVE.celestica.tokenLev(id), tokenUp: id => PVE.celestica.tokenUp(id),
     givePet: (card, send) => { const hid = Math.floor(card / 10000), tpl = heroes.slice(0, BASE_N).find(h => h.hero_id === hid && h.ref) || NP.tpl(heroes, G, hid); if (!tpl) return null; const h = G.spawn(tpl, heroes.length + 1, 1, B.TB.cards[card] ? card : tpl.card_id); heroes.push(h); if (send) send(4001, { hero_list: [h] }); return h; } });
   if (sv && sv.modes24) M25.load(sv.modes24);
   Object.assign(M, M25.handlers);
   const _3999 = M[3999];
   M[3999] = (r, send, host) => { _3999(r, send, host); M25.beat(send); }; // theo nhịp tim của client để báo khi một chế độ sang giai đoạn mới
+  ACT.link(M25.acts);
   GLD.link({ fundOf: M25.on.misc.fundOf, fundAdd: M25.on.misc.fundAdd });
 
   const _15010 = M[15010];
