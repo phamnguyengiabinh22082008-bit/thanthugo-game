@@ -46,6 +46,7 @@ const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
 // Tìm ảnh theo tên gốc (bỏ mã băm) trong web/, nếu thiếu thì lấy từ 4.718 file gốc nhà phát hành trong studio_assets/
 const bare=p=>path.basename(p).replace(/_[0-9a-f]{6,10}(?=\.\w+$)/,'');
 const CUSTOM=path.join(__dirname,'custom_assets');
+const real=require('./ten_file').real; // đường dẫn thật, không phân biệt hoa/thường
 // Hình của bản Trung đời 2024, xếp thư mục như resource/assets/ nhưng tên không có mã băm. Chỉ chứa hình game chưa có hoặc đã đổi nội dung nên được ưu tiên hơn web/resource/assets và studio_assets, chỉ sau hình tiếng Việt
 const CN24=path.join(__dirname,'cn2024');
 function findStudio(f){
@@ -53,10 +54,10 @@ function findStudio(f){
   const name=bare(rel);
   // Ưu tiên custom_assets (vd bóng đen h30000 cho 4 Origin chưa có file gốc)
   const cp=path.join(CUSTOM,path.dirname(rel),name);
-  if(fs.existsSync(cp))return cp;
-  if(/\.dbbin$/i.test(name)){const cj=path.join(CUSTOM,path.dirname(rel),name.replace(/\.dbbin$/i,'.json'));if(fs.existsSync(cj))return cj;}
+  const rc=real(cp);if(rc)return rc;
+  if(/\.dbbin$/i.test(name)){const cj=path.join(CUSTOM,path.dirname(rel),name.replace(/\.dbbin$/i,'.json')),rj=real(cj);if(rj)return rj;}
   const p=path.join(STUDIO,path.dirname(rel),name);
-  return fs.existsSync(p)?p:null;
+  return real(p);
 }
 // Ảnh nền sự kiện client gọi chung ở 33_act/banner, trong bộ hình lại nằm ở thư mục riêng của từng sự kiện: tra theo tên
 let BANNER=null;
@@ -65,8 +66,8 @@ function find(f){
   const rel=path.posix.normalize(f.replace(/\\/g,'/')).replace(/^.*?resource\/assets(_vi|_cn)?\/(test\/)?/,'');
   if(/^gameui\/33_act\/banner\//.test(rel)){const p=banner24(bare(rel));if(p)return p}
   for(const root of ['assets_vi','2024','assets']){
-    if(root==='2024'){const p=path.join(CN24,path.dirname(rel),bare(rel));if(fs.existsSync(p))return p;continue;}
-    const dir=path.join(WEB,'resource',root,path.dirname(rel));
+    if(root==='2024'){const p=path.join(CN24,path.dirname(rel),bare(rel)),r=real(p);if(r)return r;continue;}
+    const dir=real(path.join(WEB,'resource',root,path.dirname(rel)));if(!dir)continue;
     try{const hit=fs.readdirSync(dir).find(x=>bare(x)===bare(rel));if(hit)return path.join(dir,hit);}catch{}}
   return findStudio(f);
 }

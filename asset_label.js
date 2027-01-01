@@ -16,7 +16,7 @@ function groupOf(u) {
   var m = /(?:^|\/)resource\/(?:assets(?:_[a-z]+)?\/(?:test\/)?)?((?:[^\/?#]+\/)*)([^\/?#]*)/.exec(u);
   if (!m) return '';
   var d = m[1].split('/').slice(0, 2).join('/');
-  return m[1].indexOf('bones/') !== 0 ? d : d + '/' + m[2].replace(/\.\w+$/, '').replace(/(_(ske|tex|[0-9a-f]{6,10}))+$/, '');
+  return (m[1].indexOf('bones/') !== 0 ? d : d + '/' + m[2].replace(/\.\w+$/, '').replace(/(_(ske|tex|[0-9a-f]{6,10}))+$/, '')).toLowerCase(); // client và thư mục có khi khác chữ hoa/thường
 }
 
 function walk(dir, url, add) {
