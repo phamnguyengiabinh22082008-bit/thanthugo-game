@@ -38,10 +38,13 @@ function run() {
   S.measure = function (t) {
     m0(t); var u = t && t.$UIComponent; if (!u || !N(u[8]) || !(t.numChildren > 1)) return;
     if (t instanceof eui.Button) { var F = face(t); if (F > 60 && u[16] > F) { var q = 0; for (var z = 0; z < t.numChildren; z++) { var y = t.getChildAt(z); if (y instanceof eui.Label && ok(y) && free(y)) q = Math.max(q, (y.$UIComponent[16] || 0) * .74 / .88); } t.setMeasuredSize(Math.ceil(Math.max(F, q)), u[17]); } return; }
+    // dòng chữ đang ẩn mà dài hơn mọi thứ khác thì bỏ qua (Tiệm bị đẩy lệch sang trái vì một dòng ghi chú ẩn)
+    var hid = 0, rest = 0, q1; for (q1 = 0; q1 < t.numChildren; q1++) { var c1 = t.getChildAt(q1); if (!ok(c1)) continue; if (!c1.visible && c1 instanceof eui.Label && free(c1)) hid = Math.max(hid, edge(c1)); else rest = Math.max(rest, edge(c1)); }
+    if (rest > 90 && hid > rest) t.setMeasuredSize(Math.ceil(rest), u[17]);
     var W = u[16], H = u[17], B = W > 90 ? back(t, W, H) : 0, P = !B && W > 90 && wait(t); if (!P && (!B || B >= W)) return;
     var m = B;
     for (var i = 0, n = t.numChildren; i < n; i++) {
-      var c = t.getChildAt(i); if (!ok(c)) continue; var e = edge(c); if (e <= B) continue;
+      var c = t.getChildAt(i); if (!ok(c)) continue; var e = edge(c); if (e <= B || !P && !c.visible) continue; // thứ đang ẩn cũng không được kéo khung
       c.getPreferredBounds(R); var cen = !N(+c.$UIComponent[4]);
       m = Math.max(m, P || cen || R.x < B - 12 ? edge(c, hard(c, 0)) : e);
     }
@@ -91,7 +94,15 @@ function run() {
   }
   // Nút và nhãn loại thường (eui.Label) không đi qua bộ dịch của game: còn chữ Trung thì dịch ngay lúc đặt chữ
   var set0 = eui.Label.prototype.$setText;
-  eui.Label.prototype.$setText = function (s) { if (typeof s === 'string' && !this._notToTranslate && /[\u4e00-\u9fff]/.test(s) && window.kdyg && kdyg.UserCfg && kdyg.UserCfg.getTranslateStr) try { s = kdyg.UserCfg.getTranslateStr(s); } catch (e) {} return set0.call(this, s); };
+  eui.Label.prototype.$setText = function (s) { if (typeof s === 'string' && !this._notToTranslate && /[\u4e00-\u9fff]/.test(s) && window.kdyg && kdyg.UserCfg && kdyg.UserCfg.getTranslateStr) try { s = kdyg.UserCfg.getTranslateStr(s).replace(/刷 新/g, 'Làm mới'); } catch (e) {} return set0.call(this, s); };
+  // Bộ dàn trang gốc gặp một lỗi (một ô trong danh sách thiếu dữ liệu) là thôi không bao giờ dàn trang nữa: mọi màn mở sau đó dồn về góc, trông như đơ game.
+  // Giờ báo lỗi ra console, bỏ qua đúng thứ bị lỗi rồi dàn tiếp
+  var V = S.Validator && S.Validator.prototype;
+  if (V) {
+    var run0 = V.doPhasedInstantiation, one0 = V.validateClient;
+    V.doPhasedInstantiation = function () { try { run0.call(this); } catch (e) { this.attachListeners(); setTimeout(function () { throw e; }, 0); } };
+    V.validateClient = function (c) { var lv = this.targetLevel; try { one0.call(this, c); } catch (e) { this.targetLevel = lv; if (!this.listenersAttached) this.attachListeners(); throw e; } };
+  }
   S.updateDisplayList = function (t, W, H) {
     var r = u0(t, W, H); if (!t || !(W > 40) || !t.numChildren) return r;
     var x = r.x, y = r.y; chg = 0; fit(t, W, H); return chg ? u0(t, W, H) : egret.$TempPoint.setTo(x, y); // xếp xong mới biết ảnh nền nằm đâu; có đổi cỡ chữ thì xếp lại

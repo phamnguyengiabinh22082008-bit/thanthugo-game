@@ -71,9 +71,23 @@ function make(ctx) { // ctx: { BAG }
     checkDay();
     const tbl = taskTbl();
     Object.values(tbl).forEach(t => {
-      if (t.target === target || target === '*') taskProg[t.id] = Math.min(t.value || 1, (taskProg[t.id] || 0) + (num || 1));
+      if ((t.target === target || target === '*') && !((taskProg[t.id] || 0) >= (t.value || 1))) { taskProg[t.id] = Math.min(t.value || 1, (taskProg[t.id] || 0) + (num || 1)); moved = true; }
     });
   }
+  // Đếm tiến độ nhiệm vụ ngày: gói nào thành công thì tính cho nhiệm vụ nào. Ải: hai số đầu của dun_id là loại (6 Tháp Pokemon, 8 Phụ Bản EXP)
+  const dt = id => Math.floor((+id || 0) / 100000);
+  const DAY = {
+    10006: () => [['exp_draw', 1]], 10061: () => [['quick_afk', 1]], 10008: () => [['quick_afk', 1]], 12003: () => [['arena', 1]], 6031: () => [['mission_task', 1]],
+    5003: () => [['hero_lev', 1]], 4252: r => [['shop_buy', +r.num || 1]], 8016: () => [['guild_donate', 1]], 6054: () => [['pet_home_num', 1]],
+    4332: r => (+r.chest_type === 2 ? [['{chest,2}', +r.type === 2 || +r.num_type === 2 ? 10 : 1]] : []),
+    10002: r => [['dun_num', 1]].concat(dt(r.dun_id) === 6 ? [['tower_pk', 1]] : dt(r.dun_id) === 8 ? [['{daily_dun_a,8}', 1]] : []),
+    10051: r => (dt(r.dun_id) === 8 ? [['{daily_dun_a,8}', 1]] : []),
+  };
+  let moved = false; // có tiến độ mới, chờ gửi cho client
+  const spy = (op, r, send) => { const f = DAY[op]; if (!f || typeof send !== 'function') return send; let once = 0; return (o, x) => { send(o, x); if (!once && +o === +op && x && !x.result) { once = 1; f(r || {}).forEach(([t, n]) => addTaskProgress(t, n)); flushDay(send); } }; };
+  const flushDay = send => { if (moved && send) { moved = false; send(4361, dailyListMsg()); } };
+  const _take = BAG.takeItems; // nhiệm vụ "tiêu 3000 Kim Cương"
+  BAG.takeItems = (l, send) => { const x = _take(l, send); if (x && x.ok) { (l || []).forEach(i => { if ((Array.isArray(i) ? +i[0] : +i.id) === 2) addTaskProgress('{item_cost,2}', Array.isArray(i) ? +i[1] : +i.num); }); } return x; };
   const signInfo = () => ({
     turn: signTurn, nth_day: signDay,
     sign_list: Object.keys(signList).map(d => ({ day: +d, draw_num: signList[d] })),
@@ -218,6 +232,6 @@ function make(ctx) { // ctx: { BAG }
     missionNext = d.missionNext || missionNext; freeRefresh = d.freeRefresh !== undefined ? d.freeRefresh : 5;
     codesUsed = d.codesUsed || {};
   };
-  return { handlers: H, addTaskProgress, redeemGiftcode, dump, load, dailyListMsg, signInfo, missionInfo };
+  return { handlers: H, spyOps: DAY, spy, flushDay, addTaskProgress, redeemGiftcode, dump, load, dailyListMsg, signInfo, missionInfo };
 }
 module.exports = { make };

@@ -764,7 +764,7 @@ function createSession(opts = {}) {
   if (sv && sv.modes24) M25.load(sv.modes24);
   Object.assign(M, M25.handlers);
   const _3999 = M[3999];
-  M[3999] = (r, send, host) => { _3999(r, send, host); M25.beat(send); }; // theo nhịp tim của client để báo khi một chế độ sang giai đoạn mới
+  M[3999] = (r, send, host) => { _3999(r, send, host); M25.beat(send); TK.flushDay(send); }; // theo nhịp tim của client để báo khi một chế độ sang giai đoạn mới
   ACT.link(M25.acts);
   GLD.link({ fundOf: M25.on.misc.fundOf, fundAdd: M25.on.misc.fundAdd });
 
@@ -790,13 +790,15 @@ function createSession(opts = {}) {
     _3004(r, send, host);
     send(4021, bagAll()); BX.handlers[4341]({}, send); send(10003, AFK.afkInfo());
     GLD.pushGuildId(send); PVP.pushArenaBase(send); SP.pushInit(send); RB.pushInit(send);
-    const queue = [() => { E24.pushInit(send); M24.pushInit(send); }, () => M25.pushInit(send), () => SHPA.pushInit(send), () => PVE.pushInit(send), () => SU.pushInit(send), () => PM.pushInit(send), () => CI.pushInit(send), () => CE.pushInit(send)];
+    const queue = [() => { E24.pushInit(send); M24.pushInit(send); }, () => M25.pushInit(send), () => SHPA.pushInit(send), () => PVE.pushInit(send), () => SU.pushInit(send), () => PM.pushInit(send), () => CI.pushInit(send), () => CE.pushInit(send),
+      // client chỉ chờ nhận các gói này chứ không xin: nhiệm vụ ngày, quà Đấu Trường đã nhận, khung ảnh, ô túi pet, lối vào các giải, thí luyện Bang
+      () => [4361, 4005, 4032, 12010, 12012, 14050, 14101, 14061, 4210, 8051, 8052].forEach(op => { if (M[op]) try { M[op]({}, send); } catch (e) { console.log('gửi lúc vào', op, 'lỗi:', e.message); } })];
     let qi = 0;
     const step = () => { if (qi < queue.length) { try { queue[qi++](); } catch (e) { console.log('pushInit lỗi:', e.message); } if (qi < queue.length) setTimeout(step, 35); } };
     setTimeout(step, 60);
   };
   const _10002 = M[10002];
-  M[10002] = (r, send, host) => { if (!M25.battle(r.dun_id, r.battle_type, send)) _10002(r, send, host); TK.addTaskProgress('dun_num', 1); };
+  M[10002] = (r, send, host) => { if (!M25.battle(r.dun_id, r.battle_type, send)) _10002(r, send, host); };
 
   const state = () => ({
     v: 1, adminKitV: isAdmin ? adminKitV : undefined, roleName: role.name, demote: G.DEMOTE,
@@ -838,6 +840,7 @@ function createSession(opts = {}) {
     M[k] = function () {
       A4M.setActive(A4);
       if (EV24[k] && E24) E24.bump(EV24[k]); // đếm cho thuộc tính bị động của Đồng Hành
+      if (TK.spyOps[k]) arguments[1] = TK.spy(k, arguments[0], arguments[1]);
       if (M25M.WATCH[k]) arguments[1] = M25.spy(k, arguments[0], arguments[1]);
       const x = f.apply(this, arguments);
       if (FLUSH_OPS.has(k) && !SAVE.lazy) SAVE.flush(state);

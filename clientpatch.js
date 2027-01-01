@@ -156,6 +156,9 @@ const R=[
   '_resHeroArmorUpLev=function(t){var i=t.data;if(i.result){var _m={1:"Chiến Giáp đã tối đa cấp!",2:"Không đủ Chip Năng Lượng!"}[i.result];_m&&e.UIHelper.floatText(_m)}'],
  [/_resEcologyDonateAddExp=function\(t\)\{var i=t\.data;/,
   '_resEcologyDonateAddExp=function(t){var i=t.data;if(i.result){var _m={1:"Pet này không quyên tặng được!"}[i.result];_m&&e.UIHelper.floatText(_m)}'],
+ // Số đếm chữ Hán dùng chung chữ với thứ trong tuần nên bị dịch thành "Tầng Thứ tư": đổi hẳn sang số
+ [/COMMON_CHINESE_NUM:\["零","一","二","三","四","五","六","七","八","九","十"\]/,'COMMON_CHINESE_NUM:["0","1","2","3","4","5","6","7","8","9","10"]'],
+ [/var n=\["一","二","三","四","五","六","七"\]/,'var n=["1","2","3","4","5","6","7"]'],
  // 9 Ô Kho Báu chỉ hiện khi máy gắn được Alipay: bỏ điều kiện đó
  [/41!=t\.act_type\|\|e\.GameSDK\.canBindAlipay\(\)/,'!0'],
  // Biểu tượng Vượt Ải: hình chữ word__008/009 không còn hợp khung mới, dùng hình thường

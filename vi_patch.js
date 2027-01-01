@@ -170,6 +170,16 @@ Object.assign(EXACT_KEY_VI, {
   '天王积分：%d': 'Điểm: %d', '天王积分': 'Điểm', '竞技积分：': 'Điểm:', '竞技积分: 568900': 'Điểm: 568900', '拥有神器：': 'Đang có:', '拥有神器：%d': 'Đang có: %d', '默认排序': 'Mặc định', '切换展示': 'Đổi ảnh',
   '弱点-物攻': 'Yếu: Vật Lý', '弱点-特攻': 'Yếu: Phép', '弱点-控制': 'Yếu: Khống Chế', '可消耗': 'Tốn ', '打败馆长可以获得：': 'Hạ Hội Trưởng nhận:', '时装：': 'T.Trang:',
   '每日<font color=0x0a8c41>刷新3次</font>，每次刷新都会重置剩余次数': 'Mỗi ngày <font color=0x0a8c41>làm mới 3 lần</font>, lượt nhận đầy lại',
+  '打包全买3天': 'Mua gọn 3 ngày', '购买3档投资后，额外获得投资目标奖励': 'Mua đủ 3 gói nhận thêm quà', '品质宠物': 'Pet', '活动剩余时间: <font color=0xFFFC00>%s</font>': 'Còn lại: <font color=0xFFFC00>%s</font>', '暂无称号': 'Chưa có', '或': ' hoặc ',
+  '消耗掉它的同时会返回全部的培养材料！': 'Dùng nó sẽ được hoàn đủ nguyên liệu đã nuôi!', '所有受伤宠物重置后完全恢复（重置倒计时:99:99）': 'Làm mới thì Pet hồi đầy máu (còn 99:99)', '今天剩余砸金蛋次数：%d /%d': 'Lượt đập hôm nay: %d/%d',
+  '从下方列表选取宠物上阵或下阵，至少上阵5只宠物': 'Chọn ít nhất 5 Pet ở danh sách dưới', '从下方列表选取宠物上阵，至少上阵5只宠物': 'Chọn ít nhất 5 Pet ở danh sách dưới', '上阵指定职业宠物收益更高，全部点亮有额外奖励': 'Đúng hệ thì lời hơn, sáng đủ có quà thêm',
+  '探索森林深处的秘密总是路途满布荆棘，但都没有打击我们前进的决心': 'Đường rừng đầy chông gai nhưng ta không chùn bước', '欢迎光临，来自远方的客人，本店特售各种特价珍贵物品，机不可失，折不再来！': 'Chào khách phương xa! Hàng quý giá rẻ, hết là thôi!',
+  '恭喜您战胜本次对手，获得以下BUFF：': 'Thắng rồi! Nhận hiệu ứng lợi sau:', '投喂或挑战后，宠物就会消失哦': 'Cho ăn hoặc đánh xong, Pet sẽ đi mất', '膜拜或挑战后事件就会消失哦': 'Xong thì sự kiện sẽ biến mất', '很遗憾，挑战失败，不过还是可以获得一半的奖励呢！': 'Thua rồi, nhưng vẫn nhận nửa phần quà!',
+  '竞猜正确获得6倍赔率竞猜币，错误则扣除下注竞猜币': 'Đoán đúng nhận x6 Xu, sai thì mất Xu cược', '潜力开发': 'Tiềm Lực', '消耗提示': 'Nhắc', '成员战力排名': 'Hạng Lực Chiến', '挑战情况': 'Khiêu chiến', '周日结算后通过邮件发放': 'Gửi thư sau Chủ Nhật', '每周日结算后通过邮件发放': 'Gửi thư sau Chủ Nhật', '赠TA鲜花': 'Tặng hoa', '挑战BOSS可获得奖励：': 'Đánh BOSS nhận:',
+  '个人排名：': 'Cá nhân:', '个人排行：': 'Cá nhân:', '当前公会排名：': 'Hạng Bang:', '公会排名：': 'Hạng Bang:', '恭喜您在战斗中获得胜利！': 'Bạn đã chiến thắng!', '下次主动挑战有效': 'Có hiệu lực từ lần đánh tới', '找到宝藏自动进入下一关': 'Tìm thấy kho báu thì sang ải sau', '石板阶数：': 'Bậc Phiến Đá:', '加点规则': 'Luật cộng điểm',
+  '击败对手时，有机会获得以上物品之一，通关越多，掉落越多': 'Hạ đối thủ có thể nhận 1 món trên, qua càng nhiều ải rơi càng nhiều', '雇佣的宠物只能在究极之洞使用，且数值与其他玩法独立': 'Pet thuê chỉ dùng ở Hang Cực Điểm, chỉ số tính riêng', '只显示究极之洞会出现的宠物，且数值与其他玩法独立': 'Chỉ hiện Pet có ở Hang Cực Điểm, chỉ số tính riêng',
+  '大招攻击敌方特定条件目标': 'Tuyệt Kỹ: đánh mục tiêu theo điều kiện', '天柱之证:': 'Thiên Trụ:', '排名前五的玩家将获得专属称号并组成联盟参与对抗赛': 'Top 5 nhận danh hiệu riêng và lập liên minh đấu đối kháng',
+  '比赛天气': 'Thời tiết', '竞技模式：': 'Thể thức:', '当前分组：': 'Nhóm:', '竞技模式:': 'Thể thức:', '当前分组:': 'Nhóm:',
   '前往挑战': 'Khiêu chiến', '待出发~': 'Chờ đi~', '待出发': 'Chờ đi',
 });
 function patchLangVi(rawBuf) {
@@ -181,6 +191,8 @@ function patchLangVi(rawBuf) {
         obj[k] = EXACT_KEY_VI[k];
       } else if (typeof obj[k] === 'string') {
         obj[k] = translateText(obj[k]);
+        if (/^完成%d|^完成\d+/.test(k)) obj[k] = obj[k].replace(/^Hoàn thành (%d|\d+) nhiệm vụ/, 'Xong $1 NV');
+        obj[k] = obj[k].replace(/^Chế độ cạnh tranh/, 'Thể thức').replace(/^Nhóm hiện tại/, 'Nhóm');
         // chỗ ghi giờ còn lại chỉ vừa 4 chữ Hán: nói gọn để không đè lên số giờ đứng ngay sau
         if (/剩余时间|倒计时|长期有效/.test(k) && k.length < 24) obj[k] = obj[k].replace(/Thời gian còn lại|Thời gian còn(?! lại)/, 'Còn lại').replace(/Hiệu quả lâu dài/, 'Lâu dài');
       }
@@ -298,8 +310,12 @@ function patchThemeJs(rawBuf) {
     part('/HeroFusionPanel.exml', 21000, x => x.replace(/"Hiệu Quả Dị Giới"/g, '"Hiệu Quả"').replace(/"Kỹ Năng Dung Hợp"/g, '"Kỹ Năng"'));
     for (const q of ['/CommonTabButton14.exml', '/CommonTabButton3.exml']) part(q, 4500, x => x.replace(/t\.size = 22;/, 't.size = 20;').replace(/t\.width = 60;/, 't.width = 74;').replace(/t\.x = 18;/, 't.x = 11;'));
     // Thành: sự kiện xếp hàng ngang dưới ảnh đại diện, 7 hình một hàng, dùng khung hình của cột phải cũ (có chấm đỏ, nhãn Mới, giờ còn lại)
-    part('/mainPanel/IconPanel.exml', 36000, x => x.replace(/(_listArea1 = t;[\s\S]{0,60}?)t\.scaleX = 0\.86;(\s*)t\.scaleY = 0\.86;([\s\S]{0,80}?)\$Skin2120;/, '$1t.scaleX = 0.8;$2t.scaleY = 0.8;$3$Skin2122;').replace(/t\.requestedColumnCount = 6;/, 't.requestedColumnCount = 7;')
+    part('/mainPanel/IconPanel.exml', 36000, x => x.replace(/(_scrollListChat = t;[\s\S]{0,120}?)t\.height = 72;([\s\S]{0,120}?)t\.y = 4;/, '$1t.height = 80;$2t.y = -1;').replace(/(_listArea1 = t;[\s\S]{0,60}?)t\.scaleX = 0\.86;(\s*)t\.scaleY = 0\.86;([\s\S]{0,80}?)\$Skin2120;/, '$1t.scaleX = 0.8;$2t.scaleY = 0.8;$3$Skin2122;').replace(/t\.requestedColumnCount = 6;/, 't.requestedColumnCount = 7;')
       .replace(/(_scroller1 = t;\s*)t\.left = 10;([\s\S]{0,90}?)t\.top = 130;/, '$1t.left = 50;$2t.top = 96;').replace(/(_btnFold1 = t;[\s\S]{0,40}?)t\.left = 27;(\s*)t\.top = 93;/, '$1t.left = 4;$2t.top = 112;$2t.scaleX = 0.8;$2t.scaleY = 0.8;'));
+    // Đường Chiến Thắng: mô tả nhiệm vụ tiếng Việt dài, thu chữ để không bị nút che
+    part('/championRoad/ChampionRoadMainPage.exml', 60000, x => x.replace(/(_labelDesc = t;[\s\S]{0,60}?)t\.lineSpacing = 10;(\s*)t\.size = 20;/, '$1t.lineSpacing = 3;$2t.size = 15;'));
+    // Hồ sơ nhân vật: nhãn Máy chủ, Bang Hội, Tiểu Đội nằm trong ô nhỏ vẽ sẵn cho 2 chữ Hán
+    part('/rolePanel/RoleDetailPage.exml', 60000, x => x.replace(/(t\.horizontalCenter = -74;\s*)t\.size = 18;/g, '$1t.size = 14;').replace(/(t\.horizontalCenter = -74;[\s\S]{0,80}?)t\.y = 9;/g, '$1t.y = 11;'));
     // tên vật phẩm dưới ô trong Túi: hai dòng vừa bề ngang ô, không đè sang ô bên
     part('/ItemGrid1.exml', 5600, x => x.replace(/(_labelName = t;[\s\S]{0,160}?)t\.size = 18;([\s\S]{0,200}?)t\.y = 116;/, (m, h, k) => h + 't.size = 14;' + k + 't.width = 114; t.height = 30; t.maxDisplayedLines = 2; t.y = 110;'));
     // thẻ Chiến Thuật đầu trận: tên tiếng Việt dài hơn, thu chữ để không đè biểu tượng và không sót lại khi thẻ trượt đi
@@ -318,6 +334,7 @@ function patchLoadingJs(rawBuf) {
   if (cachedLoadingBuf) return cachedLoadingBuf;
   try {
     let s = String(rawBuf)
+      .replace(/"正在初始化"/g, '"Đang khởi tạo..."').replace(/"正在加载"/g, '"Đang tải "').replace(/"正在进入游戏"/g, '"Đang vào game..."') // màn tải của bản 2024
       .replace(/setLabelTips\("initializing"\)/g, 'setLabelTips("Đang khởi tạo...")')
       .replace(/setLabelTips\("enter the game"\)/g, 'setLabelTips("Đang vào game...")')
       .replace(/setLabelTips\("loading "\+/g, 'setLabelTips("Đang tải "+');

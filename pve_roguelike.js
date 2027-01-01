@@ -158,7 +158,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
       finish_node_list: maze.finishNodes,
       choose_node_id: maze.chooseNodeId,
       buff_list: maze.buffs,
-      end_time: maze.endTime,
+      end_time: again(maze, 2),
     };
   }
 
@@ -302,13 +302,15 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
     }).filter(Boolean);
   }
 
+  // hết đợt thì mở đợt mới, đồng hồ không chạy số âm
+  const again = (o, days) => { const t = now(), d = days * 86400; if (!(o.endTime > t)) o.endTime = o.endTime > 0 ? o.endTime + Math.ceil((t - o.endTime + 1) / d) * d : t + d; return o.endTime; };
   function ugInfoPayload() {
     ensureUgSquad();
     return {
       result: 0,
       now_id: ug.nowId,
       count_pass: ug.countPass,
-      end_time: ug.endTime,
+      end_time: again(ug, 3),
       spe_item_list: [1, 2, 3, 4, 5, 6].map(idx => ({ index: idx, value: ug.speItems[idx] || 0 })),
       draw_list: ug.drawList,
       shop_flag: ug.shopFlag,
@@ -466,7 +468,7 @@ function make(ctx) { // ctx: { role, BAG, B, myTeam, lineup, heroOf, heroes, PVP
     return {
       result: 0,
       status: uw.status,
-      status_end_time: uw.endTime,
+      status_end_time: again(uw, 7),
       node_list: uw.nodes,
       cur_node_id: uw.curNodeId,
       hero_list: uw.heroes,
