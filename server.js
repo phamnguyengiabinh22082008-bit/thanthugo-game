@@ -90,6 +90,7 @@ function patchText(f,d){
   if(/\/js\/main\.min/.test(f)&&PARTS.ready())return PARTS.whole();
   if(/\/js\/main\.min/.test(f))d=String(d) // bỏ màn đăng nhập và chọn máy chủ
     .replace('else if(e.GameCfg.getSdkName()&&"DummySDK"!==','else if(false&&"DummySDK"!==')
+    .replace('return 1===e||7===e||8===e||11===e||10===e||35===e||34===e}','return 1===e||7===e||8===e||11===e||10===e||35===e||34===e||39===e||999===e}') // Tiệm Cổ Đại (39) và Tiệm Dị Giới (999) dùng khung cửa hàng mới
     .replace(/isSystemOpened=function\(([\w,]*)\)\{/g,(m,a)=>m+'return ['+CHUA_LAM+'].indexOf('+a.split(',')[0]+')<0;') // mở khóa mọi tính năng, trừ các chế độ liên server đời 2024 chưa làm
     .replace(/fontFamily([:=])"Microsoft (?:YaHei|JhengHei)"/g,'fontFamily$1"Arial"')
     .replace('_supportLanguageDict={cn:','_supportLanguageDict={vi:"Tiếng Việt",cn:') // bản Trung 2024 bỏ tiếng Việt khỏi danh sách
