@@ -394,7 +394,8 @@ function make(ctx) { // ctx: { role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PV
       }
     },
     4202: (r, send) => {
-      const chan = +r.chan || 1;
+      const chan = +r.chan || 1, room = ctx.chatLog && ctx.chatLog(chan);
+      if (room) return send(4202, { chan, content_list: room });
       if (hub) {
         const gid = ctx.getGuildId ? ctx.getGuildId() : 0;
         return send(4202, { chan, content_list: chan === 2 ? hub.getGuildChat(gid) : hub.getWorldChat() });

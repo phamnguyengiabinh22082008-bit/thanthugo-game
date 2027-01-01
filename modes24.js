@@ -1,7 +1,7 @@
 // Thần Thú GO – gom các chế độ đời 2024 vào một chỗ: khung chung (kit24), nối vào handlers.js, lưu, đếm nhiệm vụ tuần.
 const KIT = require('./kit24');
 const LIST = { // tên trong save -> file
-  champ: './champ24', poke: './pokecatch', misc: './misc25', team: './jointteam', gboss: './crossgb',
+  champ: './champ24', poke: './pokecatch', misc: './misc25', team: './jointteam', gboss: './crossgb', park: './beastpark', ancient: './ancient',
 };
 const MOD = Object.fromEntries(Object.entries(LIST).map(([k, f]) => [k, require(f)]));
 // gói nào thành công thì tính tiến độ nhiệm vụ gì
@@ -20,15 +20,22 @@ function make(ctx) {
   ctx.kit = kit;
   for (const k in MOD) { on[k] = MOD[k].make(ctx, kit, on); Object.assign(handlers, on[k].handlers); }
   const bump = (ev, n) => { on.champ.bump(ev, n); on.team.bump(ev, n); };
-  // kênh chat riêng: 11 Đội Liên Hợp
-  const CHAT = { 11: on.team };
+  // kênh chat riêng: 11 Đội Liên Hợp; 9 Bang ở Chiến Trường Di Tích (chỉ người cùng bang thấy); 3-8, 10 là kênh chung của từng chế độ
+  const CHAT = { 11: on.team }, gid = () => (ctx.GLD ? ctx.GLD.myGuildId() : 0);
+  const room = chan => (chan === 9 ? '9_' + gid() : String(chan)), rooms = () => (ctx.hub ? ctx.hub.chatRooms || (ctx.hub.chatRooms = {}) : ctx.chatRooms || (ctx.chatRooms = {}));
+  const say = (chan, msg, send) => {
+    const l = rooms()[room(chan)] || (rooms()[room(chan)] = []), x = { chan, content_list: [msg] }; l.push(msg); if (l.length > 30) l.shift();
+    if (!ctx.hub) { send(4202, x); return true; }
+    ctx.hub.onlineIds().forEach(id => { if (chan === 9 && ((ctx.hub.getProfile(id) || {}).guild_id || 0) !== gid() && id !== kit.myId()) return; ctx.hub.sendTo(id, 4202, x); }); return true;
+  };
   ctx.bump = bump;
   ctx.privilege = id => on.misc.privilege(id);
   const _take = ctx.BAG.takeItems; // nhiệm vụ "tiêu vật phẩm 10057" (Cột Trụ Trời)
   ctx.BAG.takeItems = (l, send) => { const x = _take(l, send); if (x && x.ok) (l || []).forEach(i => { const id = Array.isArray(i) ? +i[0] : +i.id, n = Array.isArray(i) ? +i[1] : +i.num; if (id === 10057) bump('{item_cost,10057}', n); }); return x; };
   return {
     on, kit, handlers, bump,
-    chat: (chan, msg, send) => { on.misc.onChat(); const c = CHAT[chan]; if (!c || !c.chat(msg)) return false; send(4202, { chan, content_list: [msg] }); return true; },
+    chat: (chan, msg, send) => { on.misc.onChat(); const c = CHAT[chan]; if (c) { if (!c.chat(msg)) return false; send(4202, { chan, content_list: [msg] }); return true; } return chan > 2 && chan < 11 ? say(chan, msg, send) : false; },
+    chatLog: chan => (chan > 2 ? rooms()[room(chan)] || [] : null),
     // bọc hàm gửi để biết gói trả về có thành công không
     spy: (op, r, send) => { const w = WATCH[op]; if (!w) return send; return (o, x) => { if (+o === +op && x && !x.result) { const e = w(r || {}, x); if (e) bump(e[0], e[1]); } send(o, x); }; },
     battle: (dun, type, send) => on.champ.battle(+dun, type, send),

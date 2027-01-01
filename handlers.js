@@ -488,7 +488,7 @@ function createSession(opts = {}) {
   if (sv && sv.activities) ACT.load(sv.activities);
   const RB = RBM.make({ role, heroOf, lineup: () => lineup, myTeam, heroes, BASE_N, POOL, BAG, G, LV, B, PVP, getGuildName: () => GLD ? GLD.myGuildName() : '', hub, isCoopBound: u => OR && OR.isCoopBound(u), onHeroMutated });
   if (sv && sv.rebornModes) RB.load(sv.rebornModes);
-  const SU = SUM.make({ chatHook: (c, m, s) => M25 && M25.chat(c, m, s), role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PVP, isFreshNewbie: isFreshMP && !sv, getCurDun: () => curDun, myTeam, lineup: () => lineup, hub, getGuildId: () => GLD ? GLD.myGuildId() : 0 });
+  const SU = SUM.make({ chatHook: (c, m, s) => M25 && M25.chat(c, m, s), chatLog: c => (M25 ? M25.chatLog(c) : null), role, BAG, B, G, heroes, BASE_N, POOL, heroOf, PVP, isFreshNewbie: isFreshMP && !sv, getCurDun: () => curDun, myTeam, lineup: () => lineup, hub, getGuildId: () => GLD ? GLD.myGuildId() : 0 });
   if (sv && sv.socialUtil) SU.load(sv.socialUtil);
   const PM = PMM.make({ role, BAG, B, myTeam, lineup: () => lineup, heroOf, PVP });
   if (sv && sv.parkMeet) PM.load(sv.parkMeet);
